@@ -21,7 +21,9 @@ def keys():
     root = Path(__file__).resolve().parent.parent
     out = set()
     for p in (root / "web" / "templates").glob("*.html"):
-        out.update(m.replace("\\'", "'") for m in re.findall(r"_\('((?:[^'\\]|\\.)*)'\)", p.read_text(encoding="utf-8")))
+        # Jinja 태그 안의 한글 문자열 리터럴 전부: _('…')와 m.label('…')처럼 매크로가 번역하는 것
+        for tag in re.findall(r"\{[{%].*?[%}]\}", p.read_text(encoding="utf-8"), re.S):
+            out.update(re.sub(r"\\(.)", r"\1", m) for m in re.findall(r"'((?:[^'\\]|\\.)*)'", tag))
     from . import correlate, soar, webcore
     for group, items in webcore.NAV:
         out.add(group)

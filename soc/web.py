@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, db, routes
+from . import auth, config, db, i18n, routes
 from .webcore import COOKIE, ROUTES, Ctx, Redirect, cfg, get_db, need, render, state, templates
 
 log = logging.getLogger("hnsoc.web")
@@ -37,22 +37,27 @@ async def on_redirect(request, exc):
     return RedirectResponse(exc.url, 303)
 
 
+def login_form(request, error=None, status=200):
+    lang = "en" if request.cookies.get("lang") == "en" else "ko"
+    theme = "dark" if request.cookies.get("theme") == "dark" else "light"
+    return templates.TemplateResponse(request, "login.html", {"error": error, "_": i18n.translator(lang), "lang": lang,
+                                                              "theme": theme}, status_code=status)
+
+
 @app.exception_handler(HTTPException)
 async def on_http_error(request: Request, exc: HTTPException):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"error": exc.detail}, exc.status_code)
     user = auth.session_user(get_db(), request.cookies.get(COOKIE))
     if not user:
-        return templates.TemplateResponse(request, "login.html", {"error": str(exc.detail), "_": lambda s: s,
-                                                                  "theme": "light"}, status_code=exc.status_code)
+        return login_form(request, str(exc.detail), exc.status_code)
     return render(Ctx(request, user, {}), "error.html", exc.status_code, code=exc.status_code, detail=exc.detail)
 
 
 # ---- 로그인·계정 ----------------------------------------------------------
 @app.get("/login")
 def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html", {"error": None, "_": lambda s: s,
-                                                              "theme": request.cookies.get("theme", "light")})
+    return login_form(request)
 
 
 @app.post("/login")
@@ -65,8 +70,7 @@ async def login_post(request: Request):
     ip = request.client.host if request.client else "?"
     token, err = auth.login(get_db(), str(form.get("username", ""))[:64], str(form.get("password", ""))[:256], ip)
     if err:
-        return templates.TemplateResponse(request, "login.html", {"error": err, "_": lambda s: s, "theme": "light"},
-                                          status_code=401)
+        return login_form(request, err, 401)
     resp = RedirectResponse("/", 303)
     resp.set_cookie(COOKIE, token, httponly=True, secure=True, samesite="strict", max_age=auth.SESSION_HOURS * 3600)
     return resp

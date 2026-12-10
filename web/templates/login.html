@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="ko" data-theme="{{ theme }}">
+<html lang="{{ lang }}" data-theme="{{ theme }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>로그인 · HackNyang SOC Nexus</title><link rel="stylesheet" href="/static/app.css"><link rel="icon" type="image/png" href="/static/favicon.png"></head>
+<title>{{ _('로그인') }} · HackNyang SOC Nexus</title><link rel="stylesheet" href="/static/app.css"><link rel="icon" type="image/png" href="/static/favicon.png"></head>
 <body class="login">
 <div class="login-wrap">
 <img class="login-banner" src="/static/brand/banner.png" width="880" height="564"
-     alt="HackNyang SOC Nexus(넥서스) — 통합 보안 오케스트레이션: SIEM(보안 이벤트 통합 관리), SOAR(보안 대응 자동화), AI Analysis(AI 기반 보안 분석), 통합 오케스트레이션(통합 운영·연계)">
+     alt="{{ _('HackNyang SOC Nexus(넥서스) — 통합 보안 오케스트레이션: SIEM(보안 이벤트 통합 관리), SOAR(보안 대응 자동화), AI Analysis(AI 기반 보안 분석), 통합 오케스트레이션(통합 운영·연계)') }}">
 <main>
   <h1>HackNyang SOC Nexus <small>넥서스</small></h1>
-  <p class="sub">실제 Wazuh 엔진 위의 통합 보안 관제 — SIEM, SOAR, AI 분석, 통합 오케스트레이션</p>
+  <p class="sub">{{ _('실제 Wazuh 엔진 위의 통합 보안 관제 — SIEM, SOAR, AI 분석, 통합 오케스트레이션') }}</p>
   {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/login" autocomplete="on">
-    <label>아이디 <input name="username" required autofocus autocomplete="username" maxlength="64"></label>
-    <label>비밀번호 <input name="password" type="password" required autocomplete="current-password" maxlength="256"></label>
-    <button class="primary">로그인</button>
+    <label>{{ _('아이디') }} <input name="username" required autofocus autocomplete="username" maxlength="64"></label>
+    <label>{{ _('비밀번호') }} <input name="password" type="password" required autocomplete="current-password" maxlength="256"></label>
+    <button class="primary">{{ _('로그인') }}</button>
   </form>
-  <p class="hint">초기 관리자 비밀번호는 설치 시 서버의 root 전용 파일에 기록됩니다. 최초 로그인 후 반드시 변경합니다.</p>
+  <p class="hint">{{ _('초기 관리자 비밀번호는 설치할 때 서버의 파일에 기록됩니다(서버 관리자만 읽을 수 있음). 첫 로그인 때 반드시 바꿉니다.') }}</p>
 </main>
 </div>
 </body></html>
