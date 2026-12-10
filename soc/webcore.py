@@ -118,6 +118,14 @@ def fmt_ts(ms, fmt="%Y-%m-%d %H:%M:%S"):
     return datetime.fromtimestamp(ms / 1000, timezone.utc).astimezone(tz()).strftime(fmt)
 
 
+def fmt_iso(s):
+    """Wazuh API의 ISO 시각(UTC) → 설정한 시간대. Manager 자신의 keepalive는 9999년 표식이라 '-'로 둔다."""
+    try:
+        return "-" if not s or s.startswith("9999") else fmt_ts(int(datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() * 1000))
+    except (ValueError, AttributeError):
+        return str(s)
+
+
 def ago(ms):
     if not ms:
         return "-"
@@ -152,7 +160,7 @@ def qs(base=None, **over):
     return urlencode(d)
 
 
-templates.env.filters.update(masked=lambda s: masking.mask(s or '')[0], ts=fmt_ts, ago=ago, dur=dur, sev=sev_of_level,
+templates.env.filters.update(masked=lambda s: masking.mask(s or '')[0], ts=fmt_ts, iso=fmt_iso, ago=ago, dur=dur, sev=sev_of_level,
                              fromjson=lambda s: json.loads(s) if s else None,
                              pretty=lambda o: json.dumps(o, ensure_ascii=False, indent=2),
                              size=lambda n: "-" if n is None else next(

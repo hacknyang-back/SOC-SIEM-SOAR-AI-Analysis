@@ -119,7 +119,7 @@ def rules(ctx: Ctx = Depends(need())):
         params = {"rule_ids": ids, "limit": 100} if ids else None
     else:
         params = {"search": q.get("search") or None, "limit": 100, "offset": int(q.get("offset", 0)),
-                  "filename": "local_rules.xml" if view == "custom" else None, "sort": "id"}
+                  "relative_dirname": "etc/rules" if view == "custom" else None, "sort": "id"}
     if params and w:
         try:
             d = w.get("/rules", **params)

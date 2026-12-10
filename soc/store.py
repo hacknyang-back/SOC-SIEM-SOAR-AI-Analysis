@@ -71,6 +71,10 @@ def where(f, fts_newest=None, probe=False):
             raise QueryError("level must be a number")
     if not f.get("test"):
         w.append("e.test=0")
+    if f.get("no_twins"):
+        # 경보가 된 로그는 archives에도 같은 Wazuh id·규칙으로 한 번 더 있다(실데이터 확인). 그 이벤트 쪽을 뺀다.
+        w.append("NOT (e.kind='event' AND e.rule_id IS NOT NULL AND EXISTS (SELECT 1 FROM ev.events a"
+                 " WHERE a.uid = 'a:' || json_extract(e.raw, '$.id') AND a.rule_id = e.rule_id))")
     q = fts_query(f.get("q"))
     if q and fts_newest:
         # rowid는 반입 순서라 시각과 거의 같은 순서다. 기간 끝 시각의 rowid를 상한으로 두고 그 아래에서 최근 N건만 본다.

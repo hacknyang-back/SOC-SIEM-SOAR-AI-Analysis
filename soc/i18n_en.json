@@ -103,7 +103,7 @@
  "값": "Value",
  "같은 사건의 증거에 함께 등장": "Appears together in the evidence of the same incident",
  "같은 자산·사용자·IP × 시간 창": "Same asset · user · IP × time window",
- "같은 자산에서 15분 안에 level 7 이상인 서로 다른 규칙 3종 이상": "3 or more different rules at level 7 or higher on the same asset within 15 minutes",
+ "같은 자산에서 15분 안에 level 7 이상인 서로 다른 규칙 3종 이상 (설정 점검 SCA 결과는 제외)": "3 or more different rules at level 7 or higher on the same asset within 15 minutes (SCA configuration-check results excluded)",
  "같은 출발지 IP(없으면 자산+사용자)에서 10분 안에 인증 실패 3건 이상 뒤 인증 성공": "3 or more authentication failures within 10 minutes from the same source IP (or asset + user if none), followed by a successful authentication",
  "같은 출발지 IP(없으면 자산+사용자)에서 10분 안에 인증 실패 경보 5건 이상": "5 or more authentication failure alerts within 10 minutes from the same source IP (or asset + user if none)",
  "개 파일 감시 중": " files being watched",

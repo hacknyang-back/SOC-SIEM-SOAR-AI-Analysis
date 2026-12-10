@@ -162,6 +162,7 @@ def startup():
 def main():
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # 15초마다의 API 폴링이 요청마다 한 줄씩 남기지 않게
     w = cfg["web"]
     if not (w["tls_cert"] and w["tls_key"]):
         raise SystemExit("web.tls_cert / web.tls_key가 설정되지 않았습니다. 세션 쿠키는 HTTPS에서만 전송되므로 "

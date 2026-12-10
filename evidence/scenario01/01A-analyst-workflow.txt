@@ -1,0 +1,11 @@
+# Scenario 01A — 분석가 작업(웹 콘솔 HTTP, 계정 soc-verify) 2026-12-10 17:11:56
+PASS 담당자 지정: HTTP 303
+PASS 조사 중으로 변경: HTTP 303
+PASS 분석 의견 기록: HTTP 303
+PASS IOC 추가: HTTP 303
+PASS 분류 없이 종료 시도(거부되어야 함): HTTP 400
+PASS 분류(test)와 사유를 적고 종료: HTTP 303
+보고서 md: HTTP 200, 5507자, 제품명 포함=True
+보고서 html: HTTP 200, 27604자, 제품명 포함=True
+검색 API(전문 hnsoc-lab-nouser, 경보): 8 건, 1.1 ms
+SOC 지표 화면: 200

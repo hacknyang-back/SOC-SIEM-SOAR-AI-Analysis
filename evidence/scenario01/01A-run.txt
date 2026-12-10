@@ -1,0 +1,50 @@
+# Scenario 01A — 실제 sshd 로그 → 경보 → 사건 → 플레이북  (2026-12-10T17:10:27+09:00)
+## 발생시킨 것: 이 VM(192.168.111.155)에 존재하지 않는 계정 hnsoc-lab-nouser로 SSH 접속 8회
+## journald(sshd) 원본
+16
+12월 10 17:10:14 dev-linux-01 sshd[71759]: Invalid user hnsoc-lab-nouser from 192.168.111.155 port 36996
+12월 10 17:10:14 dev-linux-01 sshd[71759]: Connection closed by invalid user hnsoc-lab-nouser 192.168.111.155 port 36996 [preauth]
+12월 10 17:10:14 dev-linux-01 sshd[71765]: Invalid user hnsoc-lab-nouser from 192.168.111.155 port 37004
+## events.db: 이 실험의 경보·이벤트
+   {'kind': 'alert', 'rule_id': '5710', 'rule_level': 5, 'n': 7, 'dmin': 143, 'dmax': 144}
+   {'kind': 'alert', 'rule_id': '5712', 'rule_level': 10, 'n': 1, 'dmin': 1151, 'dmax': 1151}
+   {'kind': 'event', 'rule_id': None, 'rule_level': None, 'n': 8, 'dmin': 146, 'dmax': 1151}
+   {'kind': 'event', 'rule_id': '5710', 'rule_level': 5, 'n': 7, 'dmin': 146, 'dmax': 1151}
+   {'kind': 'event', 'rule_id': '5712', 'rule_level': 10, 'n': 1, 'dmin': 1151, 'dmax': 1151}
+## 사건
+   {'id': 1, 'title': '반복 인증 실패 — 192.168.111.155', 'severity': 'high', 'status': 'new', 'source': 'correlation', 'corr_rule': 'auth_bruteforce', 'corr_key': 'ip:192.168.111.155', 'risk_score': 65, 'created': 1796890221269}
+   증거 16 건
+    tl status correlation automation 사건 생성 (correlation)
+    tl analysis correlation automation 상관 규칙 '반복 인증 실패' 충족: 같은 출발지 IP(없으면 자산+사용자)에서 10분 안에 인증 실패 경보 5건 이상 (관측 8건, 기준 5)
+    tl response automation automation 플레이북 '증거 보강 및 알림' 실행 요청 (#1)
+    tl response automation automation 자동 증거 보강 완료. 분석가 확인 필요 — 사건 #1 (반복 인증 실패 — 192.168.111.155)
+    tl response soar automation 플레이북 실행 #1 종료: succeeded
+   {'id': 2, 'title': '한 자산의 다중 신호 — 000', 'severity': 'high', 'status': 'new', 'source': 'correlation', 'corr_rule': 'host_multi_signal', 'corr_key': 'agent:000', 'risk_score': 80, 'created': 1796890221351}
+   증거 140 건
+    tl status correlation automation 사건 생성 (correlation)
+    tl analysis correlation automation 상관 규칙 '한 자산의 다중 신호' 충족: 같은 자산에서 15분 안에 level 7 이상인 서로 다른 규칙 3종 이상 (관측 5건, 기준 3)
+    tl response automation automation 플레이북 '증거 보강 및 알림' 실행 요청 (#2)
+    tl response automation automation 자동 증거 보강 완료. 분석가 확인 필요 — 사건 #2 (한 자산의 다중 신호 — 000)
+    tl response soar automation 플레이북 실행 #2 종료: succeeded
+## 플레이북 실행
+Traceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+sqlite3.OperationalError: no such column: playbook_id
+   {'id': 1, 'playbook': 'pb-enrich-notify', 'incident_id': 1, 'status': 'succeeded', 'requested_by': 'automation', 'actor_type': 'automation', 'error': None}
+    step {'idx': 0, 'step_id': 'enrich', 'action': 'enrich.search', 'status': 'succeeded', 'verification': '증거 8 → 16건 (스냅샷 저장 확인)', 'error': None}
+    step {'idx': 1, 'step_id': 'notify', 'action': 'notify.note', 'status': 'succeeded', 'verification': None, 'error': None}
+   {'id': 2, 'playbook': 'pb-enrich-notify', 'incident_id': 2, 'status': 'succeeded', 'requested_by': 'automation', 'actor_type': 'automation', 'error': None}
+    step {'idx': 0, 'step_id': 'enrich', 'action': 'enrich.search', 'status': 'succeeded', 'verification': '증거 112 → 140건 (스냅샷 저장 확인)', 'error': None}
+    step {'idx': 1, 'step_id': 'notify', 'action': 'notify.note', 'status': 'succeeded', 'verification': None, 'error': None}
+## 감사 로그(자동화·시스템)
+   ('system', 'system', 'bootstrap.admin', 'admin')
+   ('system', 'system', 'web.start', '0.1.0')
+   ('system', 'system', 'user.create', 'soc-verify')
+   ('system', 'system', 'web.start', '0.1.0')
+   ('correlation', 'automation', 'incident.create', '1')
+   ('automation', 'automation', 'soar.request', 'run:1')
+   ('soar', 'automation', 'soar.finish', 'run:1')
+   ('correlation', 'automation', 'incident.create', '2')
+   ('automation', 'automation', 'soar.request', 'run:2')
+   ('soar', 'automation', 'soar.finish', 'run:2')
+   ('system', 'system', 'web.start', '0.1.0')

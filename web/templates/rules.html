@@ -2,7 +2,7 @@
 {% block title %}{{ _('탐지 규칙') }}{% endblock %}
 {% block main %}
 <h1>{{ _('탐지 규칙') }}</h1>
-{{ m.chain([('/var/ossec/ruleset/rules', _('Wazuh 기본 규칙')), ('/var/ossec/etc/rules/local_rules.xml', _('HackNyang 사용자 규칙 100000~120000')), ('wazuh-analysisd', _('디코더 → 규칙 평가')), ('Wazuh Server API', '/rules · /logtest'), ('events.db', _('규칙별 탐지 이력 (7일)'))],
+{{ m.chain([('/var/ossec/ruleset/rules', _('Wazuh 기본 규칙')), ('/var/ossec/etc/rules/', _('HackNyang 사용자 규칙 100000~120000')), ('wazuh-analysisd', _('디코더 → 규칙 평가')), ('Wazuh Server API', '/rules · /logtest'), ('events.db', _('규칙별 탐지 이력 (7일)'))],
    _('규칙 변경 절차: 저장소(deploy/wazuh)에서 편집 → wazuh-logtest로 샘플 검증 → 배포 → Manager 재시작 → 실제 이벤트로 확인. 화면에서의 규칙 편집은 제공하지 않습니다.')) }}
 <nav class="tabs">{% for v, t in [('fired', _('최근 탐지된 규칙')), ('all', _('전체 규칙')), ('custom', _('사용자 규칙')), ('logtest', _('로그 테스트 (wazuh-logtest)'))] %}<a href="/rules?view={{ v }}" {{ 'aria-current=page' if view == v }}>{{ t }}</a>{% endfor %}</nav>
 {% if view == 'logtest' %}

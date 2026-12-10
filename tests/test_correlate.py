@@ -14,13 +14,13 @@ def env(tmp_path):
     correlate.run_once(c)  # 커서를 '지금'으로
     state = {"n": 0}
 
-    def alert(groups, level=5, rule="5710", ip="203.0.113.7", agent="001", sec=0, test_ok=False, **data):
+    def alert(groups, level=5, rule="5710", ip="203.0.113.7", agent="001", sec=0, test_ok=False, kind="alert", wid=None, **data):
         state["n"] += 1
-        line = json.dumps({"timestamp": f"2026-12-10T10:{sec // 60:02d}:{sec % 60:02d}.000+0000", "id": f"t.{state['n']}",
+        line = json.dumps({"timestamp": f"2026-12-10T10:{sec // 60:02d}:{sec % 60:02d}.000+0000", "id": wid or f"t.{state['n']}",
                            "agent": {"id": agent, "name": f"node-{agent}"}, "rule": {"id": rule, "level": level,
                            "description": "d", "groups": groups}, "data": {"srcip": ip, **data},
                            "full_log": "HNSOC-LOADTEST x" if test_ok else "x"})
-        ev.execute(INSERT_SQL, normalize(line, "alert", 1, state["n"], db.now_ms(), test_ok))
+        ev.execute(INSERT_SQL, normalize(line, kind, 1, state["n"], db.now_ms(), test_ok))
     return c, alert
 
 
@@ -54,6 +54,20 @@ def test_fail_then_success_and_high_severity(env):
     assert sorted(r for r, _ in incidents_of(c)) == ["auth_fail_then_success", "high_severity"]
     tl = [r["body"] for r in c.execute("SELECT body FROM timeline WHERE type='analysis'")]
     assert any("인증 실패 뒤 성공" in b and "기준 3" in b for b in tl)  # 어떤 기준이 충족됐는지 기록
+
+
+def test_multi_signal_ignores_configuration_checks(env):
+    c, alert = env
+    for i, rule in enumerate(("19007", "19004", "19008", "19009")):   # SCA만으로는 사건이 되지 않는다
+        alert(["sca"], level=7, rule=rule, ip=None, sec=i)
+    alert(["syslog", "adduser"], level=8, rule="5902", ip=None, sec=5)
+    alert(["syslog", "adduser"], level=8, rule="5901", ip=None, sec=6)
+    correlate.run_once(c)
+    assert incidents_of(c) == []
+    alert(["syslog", "sshd", "authentication_failures"], level=10, rule="5712", ip=None, sec=7)
+    correlate.run_once(c)
+    assert incidents_of(c) == [("host_multi_signal", "agent:001")]
+    assert c.execute("SELECT count(*) FROM evidence").fetchone()[0] == 3   # SCA 경보는 증거로 딸려 오지 않는다
 
 
 def test_suppressed_alerts_are_kept_but_not_used(env):
@@ -92,3 +106,15 @@ def test_ai_answer_validation():
     for broken in ({}, {**ok, "verdict": "definitely-malicious"}, {**ok, "confidence": "high"}, {**ok, "findings": "none"}):
         with pytest.raises(ai.AIError):
             ai.validate(dict(broken), ["E1"])
+
+
+def test_enrichment_search_skips_the_archive_copy_of_an_alert(env):
+    from soc import store
+    c, alert = env
+    alert(["sshd"], wid="100.5", sec=1)                         # 경보
+    alert(["sshd"], wid="100.5", sec=1, kind="event")           # 같은 로그의 archives 사본(같은 id·규칙)
+    alert(["sshd"], wid="100.5", sec=1, kind="event", rule=None, level=None)  # 같은 초의 다른 로그(규칙 없음)는 남는다
+    f = {"from": 0, "to": 2 ** 42, "ip": "203.0.113.7"}
+    assert len(store.search(c, f)[0]) == 3
+    rows = store.search(c, {**f, "no_twins": "1"})[0]
+    assert sorted((r["kind"], r["rule_id"] or "") for r in rows) == [("alert", "5710"), ("event", "")]

@@ -43,10 +43,12 @@ RULES = [
      "match": lambda a: (a["rule_level"] or 0) >= 12,
      "key": lambda a: (f"agent:{a['agent_id']}/rule:{a['rule_id']}", "agent_id=? AND rule_id=?", [a["agent_id"], a["rule_id"]]),
      "members": "rule_level>=12"},
+    # SCA(설정 점검) 결과는 뺀다: 점검 때마다 level 7 경보가 수십~수백 건 나오지만 침해 신호가 아니다(실데이터에서 확인)
     {"id": "host_multi_signal", "name": "한 자산의 다중 신호", "window": 900, "threshold": 3, "distinct": "rule_id",
-     "desc": "같은 자산에서 15분 안에 level 7 이상인 서로 다른 규칙 3종 이상",
-     "match": lambda a: (a["rule_level"] or 0) >= 7,
-     "key": lambda a: (f"agent:{a['agent_id']}", "agent_id=?", [a["agent_id"]]), "members": "rule_level>=7"},
+     "desc": "같은 자산에서 15분 안에 level 7 이상인 서로 다른 규칙 3종 이상 (설정 점검 SCA 결과는 제외)",
+     "match": lambda a: (a["rule_level"] or 0) >= 7 and "sca" not in _groups(a),
+     "key": lambda a: (f"agent:{a['agent_id']}", "agent_id=?", [a["agent_id"]]),
+     "members": "rule_level>=7 AND ifnull(rule_groups,'') NOT LIKE '%,sca,%'"},
 ]
 
 

@@ -61,7 +61,7 @@ def _enrich_search(ctx, p):
     found = {}
     for typ, val, _ in ents:
         if typ in col and typ in p["by"]:
-            rows, _ = store.search(c, {"from": lo, "to": hi, col[typ][1]: val}, int(p["limit"]))
+            rows, _ = store.search(c, {"from": lo, "to": hi, col[typ][1]: val, "no_twins": "1"}, int(p["limit"]))
             found.update((r["uid"], None) for r in rows)
     before = c.execute("SELECT count(*) FROM evidence WHERE incident_id=?", (iid,)).fetchone()[0]
     added, missing = incidents.add_evidence(c, iid, list(found)[: int(p["limit"])], ctx["actor"], ctx["actor_type"],
