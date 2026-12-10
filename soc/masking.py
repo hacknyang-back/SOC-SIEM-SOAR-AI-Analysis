@@ -2,13 +2,14 @@
 import re
 
 # 비밀 이름: 본문(kv_secret)과 JSON 키(_SECRET_KEY)가 같은 목록을 쓴다. passed·bypass 같은 단어는 제외.
-_KW = r"pass(?:word|wd|phrase)?(?![a-z])|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key"
+_KW = (r"pass(?:word|wd|phrase|code|key)|pass(?![a-z])|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key"
+       r"|auth[_-]?(?:key|code|pass|string|data)|(?<![a-z])auth(?:orization)?(?![a-z])")
 
 RULES = [
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|$)", re.S)),
     ("bearer", re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}")),
     # 키 이름 앞뒤에 접두·접미가 붙어도(db_password, api_token_v2) 잡는다. 접두 길이를 제한해 역추적 비용을 묶는다.
-    ("kv_secret", re.compile(r"(?i)([A-Za-z0-9_.-]{0,40}(?:" + _KW + r")[A-Za-z0-9_-]{0,20}|\bauth(?:orization)?)"
+    ("kv_secret", re.compile(r"(?i)([A-Za-z0-9_.-]{0,40}(?:" + _KW + r")[A-Za-z0-9_-]{0,20})"
                              r"(\\?[\"']?\s*[=:]\s*\\?[\"']?)"
                              r"((?<=\")[^\"]{3,}(?=\")|(?<=')[^']{3,}(?=')|[^\s\"'\\,;&}]{3,})")),
     ("url_cred", re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+):([^\s@/]+)@")),
@@ -37,7 +38,7 @@ def mask(text):
     return text, n
 
 
-_SECRET_KEY = re.compile(r"(?i)" + _KW + r"|^auth(?:orization)?$")
+_SECRET_KEY = re.compile(r"(?i)" + _KW)
 
 
 def mask_obj(o):

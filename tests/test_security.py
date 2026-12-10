@@ -20,6 +20,12 @@ def test_masking_prefixed_keys_and_quoted_values():
     out, n = masking.mask_obj({"auth": "s3cretvalue", "db_password_v2": ["a", "b"], "passed": 51, "authenticationPackageName": "NTLM"})
     assert out == {"auth": "[MASKED:secret]", "db_password_v2": "[MASKED:secret]", "passed": 51, "authenticationPackageName": "NTLM"}
     assert masking.mask("passed=120 failed=3")[1] == 0
+    for text in ["auth_key=abc123x", "authkey=abc123x", "smtp_auth=abc123x", "_auth=abc123x", "X-Auth-Key: abc123x",
+                 "passwordHash=abc123x", "userPasswordNew=abc123x", "passwords=abc123x", "passcode=abc123x"]:
+        assert "abc123x" not in masking.mask(text)[0], text
+    for text in ["author=tolkien", "passenger=alice", "authenticationPackageName: NTLM",
+                 "pam_unix(sshd:auth): authentication failure; logname= uid=0"]:
+        assert masking.mask(text)[1] == 0, text
 
 
 def test_loadtest_marker_in_log_is_not_trusted(tmp_path):
