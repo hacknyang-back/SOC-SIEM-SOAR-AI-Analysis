@@ -1,0 +1,163 @@
+"""SQLite 연결과 스키마. events.db(반입기 단일 writer, 보존 삭제 대상)와 soc.db(제품 상태, 삭제 대상 아님)를 분리한다."""
+import sqlite3
+import time
+
+EVENTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS events(
+  id INTEGER PRIMARY KEY,
+  uid TEXT NOT NULL UNIQUE,          -- alert: 'a:'+wazuh id / event: 'e:'+sha256(line)+파일정체성+offset
+  kind TEXT NOT NULL,                -- 'alert'(alerts.json) | 'event'(archives.json) — 합산 금지
+  ts INTEGER NOT NULL,               -- Manager 처리 시각(Wazuh timestamp), epoch ms UTC
+  orig_ts TEXT,                      -- 원본 발생 시각(원문 표기 그대로)
+  ingested_at INTEGER NOT NULL,      -- SOC 반입 시각, epoch ms UTC
+  agent_id TEXT, agent_name TEXT, agent_ip TEXT,
+  rule_id TEXT, rule_level INTEGER, rule_desc TEXT, rule_groups TEXT, mitre TEXT,
+  src_ip TEXT, dst_ip TEXT, user TEXT,
+  decoder TEXT, program TEXT, location TEXT,
+  message TEXT,                      -- full_log 또는 (Windows 등) 대표 메시지
+  test INTEGER NOT NULL DEFAULT 0,   -- 1 = HNSOC-LOADTEST 표식(부하·합성)
+  raw TEXT NOT NULL                  -- 원본 Wazuh JSON 줄 (수정하지 않음)
+);
+CREATE INDEX IF NOT EXISTS ev_kind_ts ON events(kind, ts);
+CREATE INDEX IF NOT EXISTS ev_agent_ts ON events(agent_id, ts);
+CREATE INDEX IF NOT EXISTS ev_rule_ts ON events(rule_id, ts) WHERE rule_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ev_src_ts ON events(src_ip, ts) WHERE src_ip IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ev_user_ts ON events(user, ts) WHERE user IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ev_level_ts ON events(rule_level, ts) WHERE kind='alert';
+CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
+  message, rule_desc, content='events', content_rowid='id', tokenize='{tokenizer}');
+CREATE TRIGGER IF NOT EXISTS events_ai AFTER INSERT ON events BEGIN
+  INSERT INTO events_fts(rowid, message, rule_desc) VALUES (new.id, new.message, new.rule_desc);
+END;
+CREATE TRIGGER IF NOT EXISTS events_ad AFTER DELETE ON events BEGIN
+  INSERT INTO events_fts(events_fts, rowid, message, rule_desc) VALUES ('delete', old.id, old.message, old.rule_desc);
+END;
+CREATE TABLE IF NOT EXISTS checkpoints(
+  path TEXT PRIMARY KEY, inode INTEGER, offset INTEGER NOT NULL, head_hash TEXT, updated INTEGER);
+CREATE TABLE IF NOT EXISTS ingest_errors(
+  id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, path TEXT, offset INTEGER, error TEXT, line TEXT);
+CREATE TABLE IF NOT EXISTS ingest_status(
+  path TEXT PRIMARY KEY, kind TEXT, state TEXT, last_ingest_at INTEGER, last_event_ts INTEGER,
+  lag_bytes INTEGER, eps REAL, total INTEGER DEFAULT 0, errors INTEGER DEFAULT 0, updated INTEGER);
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+"""
+
+SOC_SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, pw_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('admin','analyst','viewer')),
+  responder INTEGER NOT NULL DEFAULT 0, must_change INTEGER NOT NULL DEFAULT 0,
+  disabled INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(
+  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, csrf TEXT NOT NULL,
+  created INTEGER NOT NULL, expires INTEGER NOT NULL, ip TEXT);
+CREATE TABLE IF NOT EXISTS audit(
+  id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, actor TEXT NOT NULL,
+  actor_type TEXT NOT NULL DEFAULT 'human',   -- human | ai | automation | system
+  action TEXT NOT NULL, target TEXT, detail TEXT, ip TEXT);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS alert_state(
+  uid TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'new',  -- new|ack|closed|false_positive
+  assignee TEXT, incident_id INTEGER, suppressed_by INTEGER, updated INTEGER);
+CREATE INDEX IF NOT EXISTS as_incident ON alert_state(incident_id);
+CREATE TABLE IF NOT EXISTS suppressions(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, rule_id TEXT, agent_id TEXT, src_ip TEXT, user TEXT,
+  reason TEXT NOT NULL, created_by TEXT NOT NULL, approved_by TEXT, created INTEGER NOT NULL,
+  expires INTEGER NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, hits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS incidents(
+  id INTEGER PRIMARY KEY, title TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'medium',
+  status TEXT NOT NULL DEFAULT 'new',          -- new|investigating|contained|closed
+  assignee TEXT, source TEXT NOT NULL,         -- correlation | manual | hunt
+  corr_rule TEXT, corr_key TEXT, risk_score INTEGER NOT NULL DEFAULT 0, risk_detail TEXT,
+  classification TEXT, close_reason TEXT, is_test INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL, created_by TEXT, acked_at INTEGER, closed_at INTEGER,
+  first_event_ts INTEGER, last_event_ts INTEGER, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS inc_corr ON incidents(corr_rule, corr_key, status);
+CREATE TABLE IF NOT EXISTS evidence(
+  id INTEGER PRIMARY KEY, incident_id INTEGER NOT NULL, event_uid TEXT NOT NULL, kind TEXT NOT NULL,
+  event_ts INTEGER NOT NULL, summary TEXT, snapshot TEXT NOT NULL,  -- 보호된 원본 JSON 스냅샷
+  sha256 TEXT NOT NULL, added_by TEXT NOT NULL, actor_type TEXT NOT NULL DEFAULT 'human',
+  added_at INTEGER NOT NULL, note TEXT, UNIQUE(incident_id, event_uid));
+CREATE TABLE IF NOT EXISTS timeline(
+  id INTEGER PRIMARY KEY, incident_id INTEGER NOT NULL, ts INTEGER NOT NULL,
+  type TEXT NOT NULL,                          -- note|status|analysis|response (관측 사실은 evidence에서 합성)
+  actor TEXT NOT NULL, actor_type TEXT NOT NULL DEFAULT 'human', body TEXT NOT NULL, ref TEXT);
+CREATE INDEX IF NOT EXISTS tl_inc ON timeline(incident_id, ts);
+CREATE TABLE IF NOT EXISTS iocs(
+  id INTEGER PRIMARY KEY, incident_id INTEGER NOT NULL, type TEXT NOT NULL, value TEXT NOT NULL,
+  note TEXT, added_by TEXT NOT NULL, ts INTEGER NOT NULL, UNIQUE(incident_id, type, value));
+CREATE TABLE IF NOT EXISTS watchlist(
+  id INTEGER PRIMARY KEY, type TEXT NOT NULL,  -- asset|user|ip|domain
+  value TEXT NOT NULL, label TEXT, weight INTEGER NOT NULL DEFAULT 10, note TEXT,
+  added_by TEXT NOT NULL, ts INTEGER NOT NULL, UNIQUE(type, value));
+CREATE TABLE IF NOT EXISTS saved_searches(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, query TEXT NOT NULL, owner TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS playbook_runs(
+  id INTEGER PRIMARY KEY, playbook TEXT NOT NULL, incident_id INTEGER, target TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL,   -- pending|running|waiting_approval|verifying|succeeded|failed|cancelled|rolled_back|interrupted
+  params TEXT NOT NULL, params_hash TEXT NOT NULL, definition TEXT NOT NULL,
+  requested_by TEXT NOT NULL, actor_type TEXT NOT NULL DEFAULT 'human',
+  approved_by TEXT, approved_at INTEGER, created INTEGER NOT NULL, started INTEGER, finished INTEGER,
+  cancel_requested INTEGER NOT NULL DEFAULT 0, error TEXT);
+-- 중복 실행 방지: 사건+플레이북+대상 단위로 활성 실행은 하나만
+CREATE UNIQUE INDEX IF NOT EXISTS run_lock ON playbook_runs(playbook, ifnull(incident_id,0), target)
+  WHERE status IN ('pending','running','waiting_approval','verifying');
+CREATE TABLE IF NOT EXISTS run_steps(
+  id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, idx INTEGER NOT NULL, step_id TEXT NOT NULL,
+  action TEXT, status TEXT NOT NULL DEFAULT 'pending',  -- pending|running|waiting_approval|verifying|succeeded|failed|skipped|cancelled
+  request TEXT, response TEXT, verification TEXT, error TEXT, started INTEGER, finished INTEGER,
+  UNIQUE(run_id, idx));
+CREATE TABLE IF NOT EXISTS ai_analyses(
+  id INTEGER PRIMARY KEY, incident_id INTEGER NOT NULL, provider TEXT NOT NULL, model TEXT,
+  requested_by TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'assisted',  -- assisted | monitoring
+  status TEXT NOT NULL, created INTEGER NOT NULL, duration_ms INTEGER, tokens_in INTEGER, tokens_out INTEGER,
+  sent_evidence TEXT, masked_count INTEGER, result TEXT, invalid_refs TEXT, error TEXT);
+CREATE TABLE IF NOT EXISTS ai_evaluations(
+  id INTEGER PRIMARY KEY, analysis_id INTEGER NOT NULL, analyst TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK(verdict IN ('adopt','modify','reject')),
+  human_classification TEXT, evidence_fit INTEGER, notes TEXT, ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS connectors(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, type TEXT NOT NULL, base_url TEXT,
+  collect INTEGER NOT NULL DEFAULT 0, respond INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'NOT CONNECTED', last_test INTEGER, detail TEXT);
+"""
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def _connect(path, readonly=False, sync="NORMAL"):
+    uri = f"file:{path}?mode=ro" if readonly else f"file:{path}"
+    c = sqlite3.connect(uri, uri=True, timeout=10, isolation_level=None, check_same_thread=False)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA busy_timeout=10000")
+    c.execute("PRAGMA cache_size=-32768")      # 프로세스당 캐시 상한 32 MiB
+    c.execute("PRAGMA mmap_size=0")
+    if not readonly:
+        c.execute(f"PRAGMA synchronous={sync}")
+    return c
+
+
+def init_events(path, tokenizer="unicode61"):
+    """반입기 전용 RW 연결. 스키마가 없으면 생성한다."""
+    import os
+    new = not os.path.exists(path)
+    c = _connect(path)
+    if new:
+        c.execute("PRAGMA auto_vacuum=INCREMENTAL")  # DB 생성 시에만 유효
+    c.execute("PRAGMA journal_mode=WAL")
+    c.executescript(EVENTS_SCHEMA.replace("{tokenizer}", tokenizer))
+    c.execute("INSERT OR IGNORE INTO meta VALUES('fts_tokenizer', ?)", (tokenizer,))
+    return c
+
+
+def open_soc(path, events_path=None):
+    """웹 프로세스 연결: soc.db RW(synchronous=FULL — 증거·감사·대응 상태 내구성), events.db는 읽기 전용 ATTACH."""
+    c = _connect(path, sync="FULL")
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA foreign_keys=ON")
+    c.executescript(SOC_SCHEMA)
+    if events_path:
+        c.execute("ATTACH DATABASE ? AS ev", (f"file:{events_path}?mode=ro",))
+    return c

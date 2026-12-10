@@ -1,0 +1,30 @@
+{# 공통 매크로 #}
+{% macro chain(nodes, note='') %}
+{# 이 화면의 데이터가 어디서 오는가 — 교육의 최소 단위. nodes = [(이름, 설명)] #}
+<details class="chain" open>
+  <summary>{{ _('이 화면의 데이터는 어디서 오는가') }}</summary>
+  <ol>{% for name, desc in nodes %}<li><b>{{ name }}</b><span>{{ desc }}</span></li>{% endfor %}</ol>
+  {% if note %}<p>{{ note }}</p>{% endif %}
+</details>
+{% endmacro %}
+
+{% macro sevlabel(level) %}<span class="sev {{ level|sev }}" title="rule.level {{ level }}">{{ level if level is not none else '-' }}</span>{% endmacro %}
+
+{% macro label(text, cls='') %}<span class="lab {{ cls or text|lower|replace(' ', '-') }}">{{ _(text) }}</span>{% endmacro %}
+
+{% macro hist(h, f) %}
+{% set mx = h.buckets|map(attribute='event')|max %}{% set mxa = h.buckets|map(attribute='alert')|max %}{% set m = [mx, mxa, 1]|max %}
+<svg class="hist" viewBox="0 0 {{ h.buckets|length * 10 }} 64" preserveAspectRatio="none" role="img" aria-label="{{ _('시간대별 건수') }}">
+{% for b in h.buckets %}{% set he = (b.event / m * 60)|round(1) %}{% set ha = (b.alert / m * 60)|round(1) %}
+<a href="/explorer?{{ qs(f, range='', **{'from': b.t, 'to': b.t + h.step}) }}"><title>{{ b.t|ts('%m-%d %H:%M') }} — {{ _('이벤트') }} {{ b.event }}, {{ _('경보') }} {{ b.alert }}</title>
+<rect class="hit" x="{{ loop.index0 * 10 }}" y="0" width="10" height="64"/>
+<rect class="ev" x="{{ loop.index0 * 10 + 1 }}" y="{{ 62 - he }}" width="4" height="{{ he }}"/>
+<rect class="al" x="{{ loop.index0 * 10 + 5 }}" y="{{ 62 - ha }}" width="4" height="{{ ha }}"/></a>{% endfor %}
+<line x1="0" y1="62.5" x2="{{ h.buckets|length * 10 }}" y2="62.5"/>
+</svg>
+<p class="hist-legend"><i class="ev"></i>{{ _('이벤트(archives)') }} <i class="al"></i>{{ _('경보(alerts)') }} — {{ h.buckets[0].t|ts('%m-%d %H:%M') }} ~ {{ (h.buckets[-1].t + h.step)|ts('%m-%d %H:%M') }}, {{ _('막대를 누르면 그 구간으로 좁힙니다') }}</p>
+{% endmacro %}
+
+{% macro empty(title, hint) %}<div class="empty"><h3>{{ title }}</h3><p>{{ hint }}</p>{{ caller() if caller }}</div>{% endmacro %}
+
+{% macro kv(pairs) %}<dl class="kv">{% for k, v in pairs %}<dt>{{ k }}</dt><dd>{{ v if v is not none and v != '' else '-' }}</dd>{% endfor %}</dl>{% endmacro %}

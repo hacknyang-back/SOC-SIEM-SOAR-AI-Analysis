@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ a.name }}{% endblock %}
+{% block main %}
+<p><a href="/agents">{{ _('자산·에이전트') }}</a> /</p>
+<h1>{{ a.name }} <small class="num">{{ a.id }}</small> {{ m.label(a.status) }}</h1>
+{{ m.chain([('Syscollector / FIM / SCA', _('에이전트 모듈이 수집')), ('wazuh-db', _('에이전트별 인벤토리 DB')), ('Wazuh Server API', '/syscollector, /syscheck, /sca')], _('Indexer에 상태를 저장하는 인벤토리·취약점 기능은 Lab Edition에서 지원하지 않습니다. 아래는 Server API로 조회되는 범위입니다.')) }}
+<div class="cols">
+<section class="panel"><h2>{{ _('기본 정보') }}</h2>{{ m.kv([('IP', a.ip), ('OS', (a.os.name ~ ' ' ~ a.os.version) if a.os else '-'), (_('에이전트 버전'), a.version), (_('그룹'), a.group|join(', ') if a.group else '-'), (_('등록'), a.dateAdd), (_('마지막 keepalive'), a.lastKeepAlive)]) }}
+<p><a class="btn" href="/explorer?agent={{ a.id }}&range=24h">{{ _('이 자산의 로그') }}</a> <a class="btn" href="/alerts?agent={{ a.id }}&view=list">{{ _('이 자산의 경보') }}</a></p></section>
+<section class="panel"><h2>{{ _('하드웨어·OS (Syscollector)') }}</h2>
+{% if errors.get('hardware') %}<p class="err">{{ errors.hardware }}</p>{% elif info.hardware and info.hardware['items'] %}{% set h = info.hardware['items'][0] %}{% set o = info.os['items'][0] if info.os and info.os['items'] else {} %}
+{{ m.kv([('CPU', h.cpu.name if h.cpu else '-'), (_('코어'), h.cpu.cores if h.cpu else '-'), ('RAM', ((h.ram.total / 1048576)|round(1) ~ ' GiB') if h.ram else '-'), (_('커널'), o.release), (_('호스트 이름'), o.hostname), (_('설치 패키지 수'), info.packages.total if info.packages else '-')]) }}
+{% else %}<p class="hint">{{ _('아직 인벤토리가 수집되지 않았습니다(에이전트 시작 후 첫 스캔까지 기다립니다).') }}</p>{% endif %}</section>
+<section class="panel"><h2>{{ _('수집 중인 데이터 소스 (24시간)') }}</h2>
+{% if sources %}<table class="grid">{% for s in sources %}<tr><td><a href="/explorer?agent={{ a.id }}&location={{ s.location|urlencode }}">{{ s.location }}</a></td><td class="r num">{{ s.n24 }}</td><td class="num">{{ s.last_ts|ago }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('24시간 동안 이 자산에서 받은 이벤트가 없습니다.') }}</p>{% endif %}</section>
+</div>
+<div class="cols">
+<section><h2>{{ _('최근 변경된 감시 파일 (FIM)') }}</h2>
+{% if errors.get('fim') %}<p class="err">{{ errors.fim }}</p>{% elif info.fim and info.fim['items'] %}<table class="grid"><thead><tr><th>{{ _('경로') }}</th><th>{{ _('수정 시각') }}</th><th>{{ _('소유자') }}</th><th>{{ _('권한') }}</th></tr></thead>
+{% for f in info.fim['items'] %}<tr><td><code>{{ f.file }}</code></td><td class="num">{{ f.mtime[:19]|replace('T', ' ') if f.mtime else '-' }}</td><td>{{ f.uname }}</td><td class="num">{{ f.perm }}</td></tr>{% endfor %}</table><p class="hint">{{ _('전체') }} {{ info.fim.total }}{{ _('개 파일 감시 중') }}</p>{% else %}<p class="hint">{{ _('FIM 데이터가 없습니다.') }}</p>{% endif %}</section>
+<section><h2>{{ _('열린 포트') }} · SCA</h2>
+{% if info.ports and info.ports['items'] %}<table class="grid"><thead><tr><th>{{ _('프로토콜') }}</th><th>{{ _('로컬 주소') }}</th><th>{{ _('프로세스') }}</th></tr></thead>{% for p in info.ports['items'] if p.state == 'listening' or not p.state %}<tr><td>{{ p.protocol }}</td><td class="num">{{ p.local.ip }}:{{ p.local.port }}</td><td>{{ p.process or '-' }}</td></tr>{% endfor %}</table>{% elif errors.get('ports') %}<p class="err">{{ errors.ports }}</p>{% endif %}
+{% if info.sca and info.sca['items'] %}<table class="grid"><thead><tr><th>SCA {{ _('정책') }}</th><th>{{ _('통과') }}</th><th>{{ _('실패') }}</th><th>{{ _('점수') }}</th></tr></thead>{% for s in info.sca['items'] %}<tr><td>{{ s.name }}</td><td class="num">{{ s.pass }}</td><td class="num">{{ s.fail }}</td><td class="num">{{ s.score }}%</td></tr>{% endfor %}</table>{% elif errors.get('sca') %}<p class="err">{{ errors.sca }}</p>{% endif %}
+<p>{{ m.label('PLANNED') }} {{ _('취약점 탐지(Vulnerability Detection)는 Indexer가 필요해 Extended Edition 범위입니다.') }}</p></section>
+</div>
+{% endblock %}

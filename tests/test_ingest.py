@@ -1,0 +1,144 @@
+"""Ingestor 단위 테스트 — Fixture는 코드 검증용이며 실연동 증거가 아니다."""
+import gzip
+import json
+import os
+import shutil
+
+import pytest
+
+from soc import db
+from soc.ingest import Tail, retention
+
+ICFG = {"batch_lines": 3, "max_read_bytes": 1 << 20}
+
+
+def alert(i, ts="2026-12-10T15:07:08.123+0900", **extra):
+    d = {"timestamp": ts, "id": f"1765346828.{i}", "rule": {"id": "5710", "level": 5, "description": "sshd: invalid user",
+         "groups": ["syslog", "sshd", "authentication_failed"]}, "agent": {"id": "000", "name": "soc"},
+         "data": {"srcip": "10.0.0.9", "srcuser": "bob"}, "full_log": f"Failed password for invalid user bob {i}",
+         "location": "/var/log/auth.log", "decoder": {"name": "sshd"}}
+    d.update(extra)
+    return json.dumps(d) + "\n"
+
+
+@pytest.fixture
+def env(tmp_path):
+    d = tmp_path / "alerts"
+    d.mkdir()
+    c = db.init_events(str(tmp_path / "events.db"))
+    path = str(d / "alerts.json")
+    return c, path, tmp_path
+
+
+def count(c):
+    return c.execute("SELECT count(*) FROM events").fetchone()[0]
+
+
+def test_basic_partial_and_restart(env):
+    c, path, _ = env
+    with open(path, "w") as f:
+        f.write(alert(1) + alert(2) + alert(3)[:20])  # 마지막 줄은 부분 기록
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    assert count(c) == 2
+    with open(path, "a") as f:
+        f.write(alert(3)[20:] + alert(4))
+    t2 = Tail(c, path, "alert", ICFG)  # 재시작(체크포인트에서 재개)
+    while t2.poll():
+        pass
+    assert count(c) == 4
+    r = c.execute("SELECT * FROM events ORDER BY id").fetchone()
+    assert (r["src_ip"], r["user"], r["rule_id"], r["agent_id"], r["kind"]) == ("10.0.0.9", "bob", "5710", "000", "alert")
+    assert r["ts"] == 1796882828123 and json.loads(r["raw"])["id"] == "1765346828.1"
+    assert c.execute("SELECT count(*) FROM events_fts WHERE events_fts MATCH '\"invalid user\"'").fetchone()[0] == 4
+
+
+def test_reingest_same_file_no_duplicates(env):
+    c, path, _ = env
+    with open(path, "w") as f:
+        f.write("".join(alert(i) for i in range(10)))
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    c.execute("DELETE FROM checkpoints")  # 체크포인트 유실 → 같은 파일 재반입
+    t = Tail(c, path, "event", ICFG)       # archives 방식 uid도 확인
+    while t.poll():
+        pass
+    n = count(c)
+    c.execute("DELETE FROM checkpoints")
+    t = Tail(c, path, "event", ICFG)
+    while t.poll():
+        pass
+    assert n == 20 and count(c) == 20
+
+
+def test_corrupt_line_recorded_and_continues(env):
+    c, path, _ = env
+    with open(path, "w") as f:
+        f.write(alert(1) + "{broken json\n" + '{"no":"timestamp"}\n' + alert(2))
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    assert count(c) == 2
+    errs = c.execute("SELECT line FROM ingest_errors ORDER BY id").fetchall()
+    assert [e["line"] for e in errs] == ["{broken json", '{"no":"timestamp"}']
+    assert c.execute("SELECT errors,total FROM ingest_status").fetchone()[:] == (2, 2)
+
+
+def test_rotation_while_running(env):
+    c, path, tmp = env
+    with open(path, "w") as f:
+        f.write(alert(1))
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    with open(path, "a") as f:
+        f.write(alert(2))  # 회전 직전에 기록된 줄
+    os.rename(path, str(tmp / "alerts" / "old.json"))
+    with open(path, "w") as f:
+        f.write(alert(3) + alert(4))
+    for _ in range(6):
+        t.poll()
+    assert count(c) == 4
+
+
+@pytest.mark.parametrize("gz", [False, True])
+def test_rotation_while_down(env, gz):
+    c, path, tmp = env
+    with open(path, "w") as f:
+        f.write(alert(1) + alert(2))
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    del t
+    with open(path, "a") as f:
+        f.write("".join(alert(i) for i in range(3, 12)))  # 중단 중 기록 + 회전(+압축)
+    rot = tmp / "alerts" / "2026" / "Dec"
+    rot.mkdir(parents=True)
+    dst = str(rot / "ossec-alerts-10.json")
+    os.rename(path, dst)
+    if gz:
+        with open(dst, "rb") as s, gzip.open(dst + ".gz", "wb") as g:
+            shutil.copyfileobj(s, g)
+        os.remove(dst)
+    with open(path, "w") as f:
+        f.write(alert(12))
+    t = Tail(c, path, "alert", {"batch_lines": 3, "max_read_bytes": 300})  # 청크 경계에 줄이 걸리게
+    for _ in range(10):
+        t.poll()
+    assert count(c) == 12
+    assert c.execute("SELECT count(*) FROM ingest_errors").fetchone()[0] == 0
+
+
+def test_retention_keeps_fts_in_sync(env):
+    c, path, tmp = env
+    with open(path, "w") as f:
+        f.write(alert(1, ts="2020-01-01T00:00:00.000+0000") + alert(2, ts=__import__("time").strftime("%Y-%m-%dT%H:%M:%S.000+0000", __import__("time").gmtime())))
+    t = Tail(c, path, "alert", ICFG)
+    while t.poll():
+        pass
+    assert retention(c, str(tmp / "nope.db"), {"retention": {"event_days": 7, "alert_days": 30}}) == 1
+    assert count(c) == 1
+    assert c.execute("SELECT count(*) FROM events_fts WHERE events_fts MATCH 'invalid'").fetchone()[0] == 1
+    c.execute("INSERT INTO events_fts(events_fts) VALUES('integrity-check')")

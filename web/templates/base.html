@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ lang }}" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · HackNyang SOC</title>
+<link rel="stylesheet" href="/static/app.css?v={{ version }}">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="csrf" content="{{ csrf }}">
+</head>
+<body data-tz="{{ tzname }}">
+<a class="skip" href="#main">{{ _('본문으로 건너뛰기') }}</a>
+<header class="top">
+  <a class="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l4 5h8l4-5v10a8 8 0 0 1-16 0z"/><circle cx="9" cy="13" r="1.4" class="eye"/><circle cx="15" cy="13" r="1.4" class="eye"/></svg>HackNyang SOC</a>
+  <form class="gsearch" action="/explorer" method="get" role="search">
+    <input name="q" placeholder="{{ _('전체 로그 검색 — 예: sshd \"Failed password\"') }}" aria-label="{{ _('전체 로그 검색') }}">
+  </form>
+  <nav class="hstat" aria-label="{{ _('엔진 상태') }}">
+    <a href="/health" class="dot {{ health.manager }}" title="Wazuh Manager">Manager</a>
+    <a href="/health" class="dot {{ health.ingest }}" title="hnsoc-ingest">{{ _('반입') }}</a>
+    <a href="/ai/provider" class="dot {{ 'off' if health.ai == 'none' else 'ok' }}" title="AI Provider">AI {{ _('미연결') if health.ai == 'none' else health.ai }}</a>
+  </nav>
+  <form method="post" action="/prefs" class="prefs">{{ csrf_field }}
+    <button name="lang" value="{{ 'en' if lang == 'ko' else 'ko' }}" title="Language">{{ 'EN' if lang == 'ko' else '한국어' }}</button>
+    <button name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}">{{ _('라이트') if theme == 'dark' else _('다크') }}</button>
+  </form>
+  <div class="who"><a href="/account/password">{{ user.username }}</a> <span class="role">{{ user.role }}{% if user.responder %}+responder{% endif %}</span>
+    <form method="post" action="/logout">{{ csrf_field }}<button>{{ _('로그아웃') }}</button></form></div>
+</header>
+<nav class="side" aria-label="{{ _('주 메뉴') }}">
+  {% for group, items in nav %}<h2>{{ _(group) }}</h2>
+  <ul>{% for path, label in items %}<li><a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>{% endfor %}</ul>
+  {% endfor %}
+  <p class="ver">v{{ version }} Lab Edition<br>{{ tzname }}</p>
+</nav>
+<main id="main">
+  {% if flash %}<p class="flash" role="status">{{ flash }}</p>{% endif %}
+  {% block main %}{% endblock %}
+</main>
+<aside id="drawer" hidden aria-label="{{ _('상세') }}"><button class="close" data-close aria-label="{{ _('닫기') }}">×</button><div id="drawer-body"></div></aside>
+<script src="/static/app.js?v={{ version }}" defer></script>
+</body>
+</html>

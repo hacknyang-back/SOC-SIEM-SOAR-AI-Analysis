@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('자산·에이전트') }}{% endblock %}
+{% block main %}
+<h1>{{ _('자산·에이전트') }}</h1>
+{{ m.chain([('Wazuh Agent', _('keepalive (1514/tcp)')), ('wazuh-remoted / wazuh-db', _('연결 상태 기록')), ('Wazuh Server API', 'GET /agents (15s)'), ('events.db', _('자산별 마지막 수집 시각'))],
+   _('연결 상태는 Manager가 판단한 값이고, 마지막 수집은 SOC가 실제로 받은 마지막 이벤트 시각입니다. 둘이 다르면 "연결은 됐지만 조용한 노드"입니다.')) }}
+{% if not w or w.status == 'down' %}<p class="err">{{ _('Wazuh Server API에 연결할 수 없습니다') }}: {{ w.error if w else '' }}</p>{% endif %}
+{% if agents %}
+<table class="grid"><thead><tr><th>ID</th><th>{{ _('이름') }}</th><th>IP</th><th>{{ _('연결 상태') }}</th><th>OS</th><th>{{ _('에이전트 버전') }}</th><th>{{ _('마지막 keepalive') }}</th><th>{{ _('마지막 수집 이벤트') }}</th><th></th></tr></thead>
+{% for a in agents %}<tr><td class="num"><a href="/agents/{{ a.id }}">{{ a.id }}</a></td><td><a href="/agents/{{ a.id }}">{{ a.name }}</a>{% if a.id == '000' %} <span class="lab">Manager</span>{% endif %}</td><td class="num">{{ a.ip }}</td>
+<td>{{ m.label(a.status) }}</td><td>{{ a.os.name if a.os else '-' }} {{ a.os.version if a.os else '' }}</td><td>{{ a.version or '-' }}</td>
+<td class="num">{{ a.lastKeepAlive[:19]|replace('T', ' ') if a.lastKeepAlive and a.id != '000' else '-' }}</td>
+<td class="num">{% if seen.get(a.id) %}{{ seen[a.id]|ago }}{% else %}<span class="lab warn">{{ _('7일간 없음') }}</span>{% endif %}</td>
+<td><a href="/explorer?agent={{ a.id }}&range=24h">{{ _('로그') }}</a></td></tr>{% endfor %}</table>
+{% endif %}
+<h2>{{ _('에이전트 추가') }}</h2>
+<div class="cols">
+<section class="panel"><h3>Linux</h3><p>{{ _('대상 VM에서 저장소의 스크립트를 실행합니다. 등록 비밀번호는 SOC VM의 root 전용 파일에 있습니다.') }}</p>
+<pre>sudo bash install-linux-agent.sh &lt;SOC VM IP&gt; &lt;{{ _('등록 비밀번호') }}&gt; [{{ _('그룹') }}]</pre><p class="hint">deploy/agents/install-linux-agent.sh · {{ _('에이전트 버전은 Manager와 같거나 낮은 4.14.x') }}</p></section>
+<section class="panel"><h3>Windows</h3><p>{{ _('관리자 PowerShell에서 MSI를 설치합니다. Sysmon은 선택입니다.') }}</p>
+<pre>.\install-windows-agent.ps1 -Manager &lt;SOC VM IP&gt; -Password &lt;{{ _('등록 비밀번호') }}&gt;</pre><p class="hint">deploy/agents/install-windows-agent.ps1 · {{ m.label('NOT TESTED') }} {{ _('Windows VM 미제공') }}</p></section>
+<section class="panel"><h3>{{ _('Syslog·JSON 로그') }}</h3><p>{{ _('에이전트를 설치할 수 없는 장비는 Manager의 syslog 수신(remote) 또는 에이전트의 localfile(JSON)로 수집합니다. 설정 예시는 docs/DATA_SOURCES.md.') }}</p></section>
+</div>
+{% endblock %}

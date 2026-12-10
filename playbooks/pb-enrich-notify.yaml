@@ -1,0 +1,14 @@
+# 기본 플레이북: 증거 보강 + 알림. 다른 제품 없이 SOC 단독으로 동작한다(조회·기록만 하므로 자동 수행 가능).
+id: pb-enrich-notify
+name: 증거 보강 및 알림
+description: 사건의 IP·사용자와 관련된 이벤트를 앞뒤 30분에서 찾아 증거로 추가하고 분석가에게 메모를 남긴다.
+trigger:
+  on: incident_created          # 자동화 규칙: 상관분석이 사건을 만들면 자동 실행
+  when: {incident.source: correlation}
+steps:
+  - id: enrich
+    action: enrich.search
+    params: {window_minutes: 30, by: [ip, user], limit: 50}
+  - id: notify
+    action: notify.note
+    params: {message: "자동 증거 보강 완료. 분석가 확인 필요 — 사건 #{{ incident.id }} ({{ incident.title }})"}

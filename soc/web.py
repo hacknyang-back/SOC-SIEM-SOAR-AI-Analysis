@@ -1,0 +1,168 @@
+"""hnsoc-web: 웹 콘솔 + API + 백그라운드(상관분석·SOAR·Wazuh API 폴링). 단일 워커."""
+import importlib
+import logging
+import os
+import pkgutil
+import secrets
+import threading
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import auth, config, db, routes
+from .webcore import COOKIE, ROUTES, Ctx, Redirect, cfg, get_db, need, render, state, templates
+
+log = logging.getLogger("hnsoc.web")
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC")
+app.mount("/static", StaticFiles(directory=str(config.ROOT / "web" / "static")), name="static")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; object-src 'none'; "
+                                               "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "same-origin"
+    resp.headers["Strict-Transport-Security"] = "max-age=31536000"
+    if not request.url.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.exception_handler(Redirect)
+async def on_redirect(request, exc):
+    return RedirectResponse(exc.url, 303)
+
+
+@app.exception_handler(HTTPException)
+async def on_http_error(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": exc.detail}, exc.status_code)
+    user = auth.session_user(get_db(), request.cookies.get(COOKIE))
+    if not user:
+        return templates.TemplateResponse(request, "login.html", {"error": str(exc.detail), "_": lambda s: s,
+                                                                  "theme": "light"}, status_code=exc.status_code)
+    return render(Ctx(request, user, {}), "error.html", exc.status_code, code=exc.status_code, detail=exc.detail)
+
+
+# ---- 로그인·계정 ----------------------------------------------------------
+@app.get("/login")
+def login_page(request: Request):
+    return templates.TemplateResponse(request, "login.html", {"error": None, "_": lambda s: s,
+                                                              "theme": request.cookies.get("theme", "light")})
+
+
+@app.post("/login")
+async def login_post(request: Request):
+    # 로그인 폼은 세션이 없으므로 CSRF 토큰 대신 SameSite=Strict + Origin 검사로 보호한다
+    origin = request.headers.get("origin")
+    if origin and origin.split("//", 1)[-1] != request.headers.get("host"):
+        raise HTTPException(403, "cross-origin login rejected")
+    form = await request.form()
+    ip = request.client.host if request.client else "?"
+    token, err = auth.login(get_db(), str(form.get("username", ""))[:64], str(form.get("password", ""))[:256], ip)
+    if err:
+        return templates.TemplateResponse(request, "login.html", {"error": err, "_": lambda s: s, "theme": "light"},
+                                          status_code=401)
+    resp = RedirectResponse("/", 303)
+    resp.set_cookie(COOKIE, token, httponly=True, secure=True, samesite="strict", max_age=auth.SESSION_HOURS * 3600)
+    return resp
+
+
+@app.post("/logout")
+def logout(ctx: Ctx = Depends(need())):
+    auth.logout(ctx.db, ctx.request.cookies.get(COOKIE))
+    ctx.audit("logout")
+    resp = RedirectResponse("/login", 303)
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+@app.get("/account/password")
+def password_page(ctx: Ctx = Depends(need())):
+    return render(ctx, "password.html", error=None)
+
+
+@app.post("/account/password")
+def password_post(ctx: Ctx = Depends(need())):
+    cur, new, again = ctx.f("current"), ctx.f("new"), ctx.f("again")
+    err = None
+    try:
+        auth.ph.verify(ctx.user["pw_hash"], cur)
+    except Exception:
+        err = "현재 비밀번호가 올바르지 않습니다."
+    err = err or ("새 비밀번호가 서로 다릅니다." if new != again else None) or auth.check_password_policy(new) \
+        or ("현재 비밀번호와 다른 비밀번호를 사용하세요." if new == cur else None)
+    if err:
+        return render(ctx, "password.html", 400, error=err)
+    auth.set_password(ctx.db, ctx.user["id"], new)
+    ctx.audit("password.change")
+    resp = RedirectResponse("/login", 303)
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+@app.post("/prefs")
+def prefs(ctx: Ctx = Depends(need())):
+    resp = RedirectResponse(ctx.request.headers.get("referer") or "/", 303)
+    if ctx.f("lang") in ("ko", "en"):
+        resp.set_cookie("lang", ctx.f("lang"), max_age=31536000, samesite="strict", secure=True)
+    if ctx.f("theme") in ("light", "dark"):
+        resp.set_cookie("theme", ctx.f("theme"), max_age=31536000, samesite="strict", secure=True)
+    return resp
+
+
+# ---- 라우트 모듈 등록 ------------------------------------------------------
+for m in pkgutil.iter_modules(routes.__path__):
+    mod = importlib.import_module(f"{routes.__name__}.{m.name}")
+    app.include_router(mod.router)
+    ROUTES.update(r.path for r in mod.router.routes if "GET" in getattr(r, "methods", ()))
+
+
+def bootstrap_admin(c):
+    """계정이 하나도 없으면 초기 관리자 생성. 비밀번호는 root만 읽는 파일에 기록하고 최초 로그인 시 변경을 강제한다."""
+    if c.execute("SELECT count(*) FROM users").fetchone()[0]:
+        return
+    pw = secrets.token_urlsafe(12) + "!1"
+    auth.create_user(c, "admin", pw, "admin", responder=1, must_change=1)
+    path = os.environ.get("HNSOC_INITIAL_ADMIN_FILE", os.path.join(cfg["data_dir"], "initial-admin-password"))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(f"admin {pw}\n")
+    auth.audit(c, "system", "bootstrap.admin", "admin", actor_type="system")
+    log.warning("initial admin created; password written to %s", path)
+
+
+@app.on_event("startup")
+def startup():
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = 8  # 스레드·연결·메모리 상한
+    os.makedirs(cfg["data_dir"], exist_ok=True)
+    if not os.path.exists(cfg["events_db"]):
+        db.init_events(cfg["events_db"], cfg["ingest"]["fts_tokenizer"]).close()
+    c = get_db()
+    bootstrap_admin(c)
+    for name in ("wazuh", "correlate", "soar", "ai"):  # 있는 구성요소만 시작
+        try:
+            mod = importlib.import_module(f"soc.{name}")
+        except ModuleNotFoundError:
+            continue
+        if hasattr(mod, "start"):
+            mod.start(state)
+    auth.audit(c, "system", "web.start", config.VERSION, actor_type="system")
+
+
+def main():
+    import uvicorn
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    w = cfg["web"]
+    uvicorn.run(app, host=w["host"], port=w["port"], ssl_certfile=w["tls_cert"] or None,
+                ssl_keyfile=w["tls_key"] or None, workers=1, access_log=False, server_header=False,
+                proxy_headers=False)
+
+
+if __name__ == "__main__":
+    main()

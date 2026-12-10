@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('탐지 규칙') }}{% endblock %}
+{% block main %}
+<h1>{{ _('탐지 규칙') }}</h1>
+{{ m.chain([('/var/ossec/ruleset/rules', _('Wazuh 기본 규칙')), ('/var/ossec/etc/rules/local_rules.xml', _('HackNyang 사용자 규칙 100000~120000')), ('wazuh-analysisd', _('디코더 → 규칙 평가')), ('Wazuh Server API', '/rules · /logtest'), ('events.db', _('규칙별 탐지 이력 (7일)'))],
+   _('규칙 변경 절차: 저장소(deploy/wazuh)에서 편집 → wazuh-logtest로 샘플 검증 → 배포 → Manager 재시작 → 실제 이벤트로 확인. 화면에서의 규칙 편집은 제공하지 않습니다.')) }}
+<nav class="tabs">{% for v, t in [('fired', _('최근 탐지된 규칙')), ('all', _('전체 규칙')), ('custom', _('사용자 규칙')), ('logtest', _('로그 테스트 (wazuh-logtest)'))] %}<a href="/rules?view={{ v }}" {{ 'aria-current=page' if view == v }}>{{ t }}</a>{% endfor %}</nav>
+{% if view == 'logtest' %}
+<form method="post" action="/rules/logtest" class="stack">{{ csrf_field }}
+<label>{{ _('샘플 로그 한 줄') }} <textarea name="event" required placeholder="Dec 10 15:00:00 host sshd[123]: Failed password for invalid user test from 203.0.113.5 port 4242 ssh2">{{ test.event if test else '' }}</textarea></label>
+<div class="row"><label>log_format <select name="log_format"><option>syslog</option><option>json</option></select></label><label>location <input name="location" value="/var/log/auth.log"></label>
+<button class="primary" {{ 'disabled' if not can('triage') }}>{{ _('실제 엔진으로 테스트') }}</button></div></form>
+{% if test %}{% if test.ok %}{% set o = test.output %}
+<h2>{{ _('결과') }}</h2>
+{% if o.rule %}<p>{{ m.sevlabel(o.rule.level) }} <b>{{ o.rule.id }}</b> {{ o.rule.description }} {% if o.alert %}<span class="kind alert">{{ _('경보 생성됨') }}</span>{% else %}<span class="kind">{{ _('경보 기준 미만') }}</span>{% endif %}</p>{% else %}<p><span class="lab warn">{{ _('일치하는 규칙 없음') }}</span></p>{% endif %}
+{{ m.kv([(_('디코더'), o.decoder.name if o.decoder else '-'), (_('프로그램'), o.predecoder.program_name if o.predecoder else '-'), (_('그룹'), o.rule.groups|join(', ') if o.rule and o.rule.groups else '-'), ('MITRE', o.rule.mitre.id|join(', ') if o.rule and o.rule.mitre else '-')]) }}
+<pre>{{ o|pretty }}</pre>{% else %}<p class="err">{{ test.error }}</p>{% endif %}{% endif %}
+{% else %}
+<form class="filters" method="get"><input type="hidden" name="view" value="{{ 'all' if view == 'fired' else view }}"><input class="q" name="search" value="{{ search }}" placeholder="{{ _('규칙 설명·ID 검색') }}"><button>{{ _('검색') }}</button></form>
+{% if err %}<p class="err">{{ err }}</p>{% endif %}
+{% if items %}<table class="grid"><thead><tr><th>ID</th><th>Lv</th><th>{{ _('설명') }}</th><th>{{ _('그룹') }}</th><th>MITRE</th><th>{{ _('파일') }}</th><th class="r">{{ _('탐지 (7일)') }}</th><th>{{ _('마지막 탐지') }}</th></tr></thead>
+{% for r in items %}{% set h = hist.get(r.id|string) %}<tr><td class="num">{{ r.id }}</td><td>{{ m.sevlabel(r.level) }}</td><td>{{ r.description }}</td><td class="hint">{{ r.groups[:4]|join(', ') }}</td><td class="num">{{ r.mitre.id|join(', ') if r.mitre else '' }}</td><td class="hint">{{ r.filename }}</td>
+<td class="r num">{% if h %}<a href="/explorer?kind=alert&range=7d&rule={{ r.id }}">{{ h.n }}</a>{% else %}0{% endif %}</td><td class="num">{{ h.last|ago if h else '-' }}</td></tr>{% endfor %}</table>
+<p class="pager">{{ _('전체') }} {{ total }}{% if view != 'fired' and offset + 100 < total %} · <a class="btn" href="/rules?view={{ view }}&search={{ search }}&offset={{ offset + 100 }}">{{ _('다음 100개') }}</a>{% endif %}</p>
+{% elif not err %}<div class="empty"><h3>{{ _('표시할 규칙이 없습니다') }}</h3><p>{% if view == 'fired' %}{{ _('최근 7일 동안 탐지된 규칙이 없습니다. 전체 규칙 탭에서 Wazuh 규칙을 볼 수 있습니다.') }}{% else %}{{ _('검색어를 바꿔 보세요.') }}{% endif %}</p></div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}#{{ inc.id }} {{ inc.title }}{% endblock %}
+{% macro cites(ids, evmap, bad) %}{% for i in ids %}{% if i in evmap %}<button type="button" class="cite" data-evidence="{{ evmap[i].id }}" title="{{ evmap[i].summary|masked }}">{{ i }}</button>{% else %}<span class="cite bad" title="{{ _('근거 불일치: 이 분석에 제공되지 않았거나 존재하지 않는 증거 ID') }}">{{ i }}</span>{% endif %} {% endfor %}{% endmacro %}
+{% block main %}
+<p><a href="/incidents">{{ _('사건 센터') }}</a> /</p>
+<h1>#{{ inc.id }} {{ inc.title }} {% if inc.is_test %}<span class="lab test">{{ _('테스트') }}</span>{% endif %}</h1>
+<div class="cols2">
+<div>
+<p class="row">{{ m.label(inc.severity) }} {{ m.label(inc.status) }} <span>{{ _('담당') }}: <b>{{ inc.assignee or _('없음') }}</b></span> <span class="hint">{{ _('출처') }}: {{ inc.corr_rule or inc.source }} · {{ _('생성') }} {{ inc.created|ts }} · {{ _('관측 구간') }} {{ inc.first_event_ts|ts('%m-%d %H:%M:%S') }} ~ {{ inc.last_event_ts|ts('%m-%d %H:%M:%S') }}</span></p>
+{% if inc.status == 'closed' %}<p class="flash">{{ _('종료') }}: <b>{{ inc.classification }}</b> — {{ inc.close_reason }} ({{ inc.closed_at|ts }})</p>{% endif %}
+<nav class="tabs">{% for k, t in [('timeline', _('타임라인')), ('evidence', _('증거·IOC') ~ ' (' ~ ev|length ~ ')'), ('ai', _('AI 분석')), ('response', _('대응'))] %}<a href="/incidents/{{ inc.id }}?tab={{ k }}" {{ 'aria-current=page' if tab == k }}>{{ t }}</a>{% endfor %}</nav>
+
+{% if tab == 'timeline' %}
+<p class="hint">● {{ _('관측 사실(엔진이 기록한 이벤트)') }} &nbsp; ┆ {{ _('분석 의견(사람·AI·상관분석)') }} &nbsp; ● {{ _('대응') }}</p>
+{% if timeline %}<ol class="tl">{% for t in timeline %}<li class="{{ t.type }}">
+<time>{{ t.ts|ts }}</time>{% if t.type == 'observed' %}<span class="kind {{ t.actor }}">{{ _('경보') if t.actor == 'alert' else _('이벤트') }}</span> <button type="button" class="cite" data-evidence="{{ t.evidence_id }}">E{{ t.evidence_id }}</button> {{ t.body|masked }}
+{% else %}<span class="who">{{ t.actor }} ({{ t.actor_type }}){% if t.type == 'analysis' %} · {{ _('의견') }}{% endif %}</span><br>{{ t.body }}{% if t.ref and t.ref.startswith('run:') %} <a href="/runs/{{ t.ref[4:] }}">{{ _('실행 보기') }}</a>{% endif %}{% endif %}</li>{% endfor %}</ol>{% endif %}
+{% if can('triage') %}<form method="post" action="/incidents/{{ inc.id }}/update" class="stack">{{ csrf_field }}<input type="hidden" name="op" value="note">
+<label>{{ _('메모 추가') }} <textarea name="body" required maxlength="4000"></textarea></label>
+<div class="row"><label class="chk"><input type="checkbox" name="opinion" value="1"> {{ _('분석 의견으로 기록(관측 사실과 구분)') }}</label><button class="primary">{{ _('메모 추가') }}</button></div></form>{% endif %}
+
+{% elif tab == 'evidence' %}
+{{ m.chain([('events.db', _('보존 기간 후 삭제될 수 있음')), ('soc.db evidence', _('원본 JSON 스냅샷 + SHA-256')), (_('마스킹 사본'), _('화면·보고서·AI 전송용'))], _('증거는 사건에 연결하는 순간 원본을 복사해 둡니다. 이벤트 보존 삭제가 증거를 지우지 않습니다. 해시는 저장 후 바뀌지 않았는지 확인하는 수단이며 원본의 진위를 보증하지는 않습니다.')) }}
+{% if ev %}<table class="grid rows-click"><thead><tr><th>ID</th><th>{{ _('시각') }}</th><th>{{ _('유형') }}</th><th>{{ _('요약') }}</th><th>{{ _('연결한 주체') }}</th><th>SHA-256</th></tr></thead>
+{% for e in ev %}<tr data-evidence="{{ e.id }}" tabindex="0"><td class="num">E{{ e.id }}</td><td class="num">{{ e.event_ts|ts }}</td><td><span class="kind {{ e.kind }}">{{ _('경보') if e.kind == 'alert' else _('이벤트') }}</span></td><td class="msg">{{ e.summary|masked }}{% if e.note %}<code>{{ e.note }}</code>{% endif %}</td><td>{{ e.added_by }} <span class="hint">{{ e.actor_type }}</span></td><td class="num" title="{{ e.sha256 }}">{{ e.sha256[:12] }}…</td></tr>{% endfor %}</table>
+<p class="row">{% if can('triage') %}<a class="btn" href="/incidents/{{ inc.id }}/evidence.json">{{ _('증거 원본 내보내기 (JSON, 감사 기록)') }}</a>{% endif %}<a class="btn" href="/incidents/{{ inc.id }}/report.html">{{ _('사건 보고서 HTML') }}</a><a class="btn" href="/incidents/{{ inc.id }}/report.md">Markdown</a></p>
+{% else %}<div class="empty"><h3>{{ _('연결된 증거가 없습니다') }}</h3><p>{{ _('경보 센터나 로그 탐색에서 이벤트를 선택해 이 사건에 연결하세요.') }}</p><p><a href="/alerts">{{ _('경보 센터') }}</a> · <a href="/explorer">{{ _('로그 탐색') }}</a></p></div>{% endif %}
+<h2>IOC</h2>
+{% if iocs %}<table class="grid">{% for i in iocs %}<tr><td><span class="lab">{{ i.type }}</span></td><td><code>{{ i.value }}</code></td><td>{{ i.note }}</td><td>{{ i.added_by }}</td><td>{% if i.type in ['ip', 'user'] %}<a href="/explorer?{{ i.type }}={{ i.value }}&range=7d">{{ _('검색') }}</a>{% endif %}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('등록된 IOC가 없습니다.') }}</p>{% endif %}
+{% if can('triage') %}<form method="post" action="/incidents/{{ inc.id }}/update" class="row">{{ csrf_field }}<input type="hidden" name="op" value="ioc"><select name="type">{% for t in ['ip', 'domain', 'hash', 'user', 'file', 'url'] %}<option>{{ t }}</option>{% endfor %}</select><input name="value" required placeholder="{{ _('값') }}" size="30"><input name="note" placeholder="{{ _('메모') }}" size="30"><button>{{ _('IOC 추가') }}</button></form>{% endif %}
+
+{% elif tab == 'ai' %}
+{{ m.chain([('soc.db evidence', _('최대') ~ ' ' ~ ai.max_events ~ _('건, 마스킹 후')), ('AI Provider', ai.provider), (_('서버 검증'), _('근거 ID가 보낸 범위 안에 있는가')), ('soc.db ai_analyses', _('의견으로 저장'))], _('AI는 탐지 엔진을 대체하지 않으며 도구를 실행할 수 없습니다. 아래 결과는 분석 의견이고, 제안된 조치는 사람이 판단합니다. 근거 표시를 누르면 해당 증거가 열리니 결론과 직접 비교하세요.')) }}
+{% if ai.provider == 'none' %}<div class="empty"><h3>{{ _('AI Provider 미연결') }}</h3><p>{{ _('AI 없이도 타임라인·증거·대응은 모두 동작합니다. 연결하려면 관리자가 AI Provider를 설정합니다.') }}</p><p><a href="/ai/provider">AI Provider</a></p></div>
+{% elif can('triage') %}<form method="post" action="/incidents/{{ inc.id }}/analyze">{{ csrf_field }}<button class="primary" {{ 'disabled' if not ev }}>{{ _('이 사건 AI 분석 요청') }}</button> <span class="hint">{{ ai.provider }} · {{ ai.model or 'default' }} · {{ _('증거') }} {{ [ev|length, ai.max_events]|min }}{{ _('건 전송(마스킹)') }}</span></form>{% endif %}
+{% for a in analyses %}<section class="panel" id="analysis-{{ a.id }}"><h2>{{ _('분석') }} #{{ a.id }} {{ m.label(a.status) }} <small>{{ a.created|ts }} · {{ a.model or a.provider }} · {{ a.mode }} · {{ a.requested_by }}{% if a.duration_ms %} · {{ (a.duration_ms / 1000)|round(1) }}s{% endif %}{% if a.tokens_out %} · {{ a.tokens_in }}→{{ a.tokens_out }} tok{% endif %} · {{ _('마스킹') }} {{ a.masked_count }}</small></h2>
+{% if a.status == 'running' %}<p>{{ _('분석 중입니다. 잠시 후 새로 고치세요.') }}</p>
+{% elif a.status == 'failed' %}<p class="err">{{ a.error }}</p>
+{% else %}{% set r = a.res %}
+<p><b>{{ _('판단') }}: {{ r.verdict }}</b> ({{ _('신뢰도') }} {{ '%.2f'|format(r.confidence) }}) {{ cites(r.evidence_ids, evmap, a.bad) }}</p>
+{% if a.bad %}<p class="err">{{ _('근거 불일치') }} {{ a.bad|length }}{{ _('건: 제공하지 않았거나 없는 증거 ID를 인용했습니다. 해당 인용은 근거로 취급하지 않습니다') }} — {{ a.bad|join(', ') }}</p>{% endif %}
+<p>{{ r.summary }}</p>
+<h3>{{ _('판단 근거') }}</h3><ul class="doc">{% for f in r.findings %}<li>{{ f.statement }} {{ cites(f.evidence_ids, evmap, a.bad) }}{% if not f.evidence_ids %}<span class="lab warn">{{ _('근거 없음') }}</span>{% endif %}</li>{% endfor %}</ul>
+{% if r.missing_info %}<h3>{{ _('부족한 정보·추가 확인') }}</h3><ul class="doc">{% for x in r.missing_info %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if r.suggested_actions %}<h3>{{ _('제안된 조치 (실행되지 않음 — 사람이 판단)') }}</h3><ul class="doc">{% for x in r.suggested_actions %}<li><b>{{ x.action }}</b> — {{ x.reason }}</li>{% endfor %}</ul>{% endif %}
+<h3>{{ _('분석가 평가') }}</h3>
+{% for e in a.evals %}<p>{{ m.label(e.verdict, 'ok' if e.verdict == 'adopt' else 'warn' if e.verdict == 'modify' else 'failed') }} {{ e.analyst }} · {{ e.ts|ts }}{% if e.human_classification %} · {{ _('사람의 판단') }}: {{ e.human_classification }}{% endif %}{% if e.evidence_fit %} · {{ _('근거 적합성') }} {{ e.evidence_fit }}/5{% endif %}{% if e.notes %} — {{ e.notes }}{% endif %}</p>{% endfor %}
+{% if can('triage') %}<form method="post" action="/ai/analyses/{{ a.id }}/evaluate" class="row">{{ csrf_field }}
+<select name="verdict" required><option value="adopt">{{ _('채택') }}</option><option value="modify">{{ _('수정해서 사용') }}</option><option value="reject">{{ _('거부') }}</option></select>
+<select name="human_classification"><option value="">{{ _('사람의 판단(선택)') }}</option>{% for k in classifications %}<option>{{ k }}</option>{% endfor %}</select>
+<select name="evidence_fit"><option value="">{{ _('근거 적합성') }}</option>{% for n in range(1, 6) %}<option>{{ n }}</option>{% endfor %}</select>
+<input name="notes" placeholder="{{ _('오탐·누락·수정 내용') }}" size="40"><button>{{ _('평가 기록') }}</button></form>{% endif %}
+{% endif %}</section>{% endfor %}
+
+{% elif tab == 'response' %}
+{{ m.chain([(_('플레이북'), _('등록된 Action만')), (_('승인'), _('responder, 내용 해시 일치')), (_('실행'), 'Wazuh Active Response'), (_('검증'), _('대상 에이전트의 독립 관측')), (_('이력'), 'soc.db playbook_runs')], _('API가 성공했다고 대응이 성공한 것이 아닙니다. 검증 단계에서 실제 효과가 관측돼야 성공으로 표시합니다.')) }}
+{% if can('respond') %}<form method="post" action="/runs" class="filters">{{ csrf_field }}<input type="hidden" name="incident_id" value="{{ inc.id }}">
+<select name="playbook" required aria-label="{{ _('플레이북') }}">{% for p in playbooks %}<option value="{{ p.id }}">{{ p.name }}{% if p.target %} — {{ _('대상 필요') }}{% endif %}</option>{% endfor %}</select>
+<select name="agent_id" aria-label="{{ _('대상 에이전트') }}"><option value="">{{ _('대상 에이전트(차단 플레이북만)') }}</option>{% for a in agents %}<option value="{{ a.id }}">{{ a.id }} {{ a.name }} ({{ a.status }})</option>{% endfor %}</select>
+<input name="src_ip" list="ips" placeholder="{{ _('차단할 출발지 IP') }}" size="16"><datalist id="ips">{% for t, v, n in ents if t == 'ip' %}<option value="{{ v }}">{% endfor %}</datalist>
+<button class="primary">{{ _('플레이북 실행 요청') }}</button></form>
+<p class="hint">{{ _('Manager 자신(agent 000)과 보호 목록의 주소는 서버에서 차단됩니다. 차단은 대상 에이전트의 호스트 방화벽에 적용되며 timeout 뒤 자동 해제됩니다.') }}</p>{% endif %}
+{% if runs %}<table class="grid"><thead><tr><th>#</th><th>{{ _('플레이북') }}</th><th>{{ _('대상') }}</th><th>{{ _('상태') }}</th><th>{{ _('요청') }}</th><th>{{ _('승인') }}</th><th>{{ _('시작') }}</th><th>{{ _('종료') }}</th></tr></thead>
+{% for r in runs %}<tr><td class="num"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td><a href="/runs/{{ r.id }}">{{ r.playbook }}</a></td><td><code>{{ r.target if r.target != '{}' else '-' }}</code></td><td>{{ m.label(r.status) }}</td><td>{{ r.requested_by }} <span class="hint">{{ r.actor_type }}</span></td><td>{{ r.approved_by or '-' }}</td><td class="num">{{ r.started|ts('%m-%d %H:%M:%S') }}</td><td class="num">{{ r.finished|ts('%m-%d %H:%M:%S') }}</td></tr>{% endfor %}</table>
+{% else %}<p class="hint">{{ _('이 사건의 대응 실행 이력이 없습니다.') }}</p>{% endif %}
+{% endif %}
+</div>
+
+<aside>
+<section class="panel"><h3>{{ _('위험 점수') }} <b class="num">{{ inc.risk_score }}</b></h3>
+{% if risk %}<table class="grid">{% for name, pts, why in risk %}<tr><td>{{ _(name) }}<br><span class="hint">{{ why }}</span></td><td class="r num">+{{ pts }}</td></tr>{% endfor %}<tr><td><b>{{ _('합계') }}</b></td><td class="r num"><b>{{ risk|sum(attribute=1) }}</b></td></tr></table>
+<p class="hint">{{ _('점수 = 근거 항목의 합. 90 이상 critical, 65 high, 40 medium.') }}</p>{% else %}<p class="hint">{{ _('증거가 연결되면 계산됩니다.') }}</p>{% endif %}</section>
+<section class="panel"><h3>{{ _('엔터티') }}</h3>
+{% if ents %}<table class="grid">{% for t, v, n in ents %}<tr><td><span class="lab">{{ t }}</span></td><td>{% if t == 'ip' %}<a href="/explorer?ip={{ v }}&range=7d">{{ v }}</a>{% elif t == 'user' %}<a href="/explorer?user={{ v }}&range=7d">{{ v }}</a>{% elif t == 'host' %}<a href="/explorer?agent_name={{ v }}&range=24h">{{ v }}</a>{% else %}<a href="/explorer?rule={{ v }}&range=7d">{{ v }}</a>{% endif %}</td><td class="r num">{{ n }}</td></tr>{% endfor %}</table>
+<p><a href="/entities?incident={{ inc.id }}">{{ _('관계 보기') }}</a> <span class="hint">{{ _('동시 발생 ≠ 인과') }}</span></p>{% else %}<p class="hint">-</p>{% endif %}</section>
+{% if can('triage') %}<section class="panel"><h3>{{ _('사건 관리') }}</h3>
+<form method="post" action="/incidents/{{ inc.id }}/update" class="stack">{{ csrf_field }}<input type="hidden" name="op" value="assign"><label>{{ _('담당자') }} <select name="assignee"><option value="">{{ _('없음') }}</option>{% for u in users %}<option {{ 'selected' if u == inc.assignee }}>{{ u }}</option>{% endfor %}</select></label><button>{{ _('담당자 지정') }}</button></form>
+<form method="post" action="/incidents/{{ inc.id }}/update" class="stack">{{ csrf_field }}<input type="hidden" name="op" value="status">
+<label>{{ _('상태') }} <select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == inc.status }}>{{ s }}{% if s == 'closed' %} — {{ _('분류·사유 필요') }}{% elif inc.status == 'closed' %} — {{ _('재개') }}{% endif %}</option>{% endfor %}</select></label>
+<label>{{ _('분류(종료 시)') }} <select name="classification"><option value="">-</option>{% for k in classifications %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>{{ _('사유') }} <input name="reason" maxlength="500"></label><button class="primary">{{ _('상태 변경') }}</button></form></section>{% endif %}
+</aside>
+</div>
+{% if can('triage') %}<template id="drawer-actions-tpl"><p class="hint">{{ _('화면에는 마스킹 사본이 표시됩니다.') }}</p></template>{% endif %}
+{% endblock %}

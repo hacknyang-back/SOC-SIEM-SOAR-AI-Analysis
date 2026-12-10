@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}AI Provider{% endblock %}
+{% block main %}
+<h1>AI Provider</h1>
+{{ m.chain([('secrets.env', _('토큰·키 (서버만 읽음)')), ('soc.db settings', _('Provider · 모델 · 한도')), (_('어댑터'), 'claude_cli · anthropic · openai_compat'), (_('연결 테스트'), _('실제 요청 1회'))], _('비밀값은 이 화면에 입력하지 않습니다. 서버의 /etc/hacknyang-soc/secrets.env에 직접 넣고 서비스를 다시 시작합니다. 화면에는 설정 여부만 보입니다.')) }}
+<p>{{ _('현재') }}: <b>{{ providers[s.provider].title if s.provider in providers else _('미연결') }}</b> {{ m.label('연결됨' if last_test and last_test.ok and s.provider in providers else '미연결' if s.provider not in providers else '테스트 필요', 'ok' if last_test and last_test.ok and s.provider in providers else 'not-connected') }}
+{% if last_test %}<span class="hint">{{ _('마지막 테스트') }} {{ last_test.ts|ts }} — {{ last_test.msg }}</span>{% endif %}</p>
+<table class="grid"><thead><tr><th>Provider</th><th>{{ _('비밀값') }}</th><th>{{ _('검증 상태') }}</th><th>{{ _('설명') }}</th></tr></thead>
+<tr><td><code>claude_cli</code><br>{{ providers.claude_cli.title }}</td><td><code>CLAUDE_CODE_OAUTH_TOKEN</code> {{ m.label('설정됨' if has_secret.claude_cli else '없음', 'ok' if has_secret.claude_cli else 'planned') }}</td><td>{{ m.label('VERIFIED') }}</td><td>{{ _('claude setup-token으로 발급한 구독 토큰. 도구 없음(--tools ""), 설정 미상속, 세션 미저장의 분석 전용 세션. 호출당 약 150 MiB RSS를 잠시 사용.') }}</td></tr>
+<tr><td><code>anthropic</code><br>{{ providers.anthropic.title }}</td><td><code>ANTHROPIC_API_KEY</code> {{ m.label('설정됨' if has_secret.anthropic else '없음', 'ok' if has_secret.anthropic else 'planned') }}</td><td>{{ m.label('IMPLEMENTED') }} {{ _('키 미제공으로 실호출 미검증') }}</td><td>{{ _('공식 SDK, 구조화 출력. 가장 가볍지만 API 종량 과금.') }}</td></tr>
+<tr><td><code>openai_compat</code><br>{{ providers.openai_compat.title }}</td><td><code>HNSOC_OPENAI_API_KEY</code> {{ m.label('설정됨' if has_secret.openai_compat else '없음', 'ok' if has_secret.openai_compat else 'planned') }}</td><td>{{ m.label('NOT TESTED') }}</td><td>{{ _('외부 Ollama 서버 등. SOC VM 안에서 로컬 LLM을 돌리지 않습니다.') }}</td></tr></table>
+{% if can('admin') %}<h2>{{ _('설정') }}</h2>
+<form method="post" action="/ai/provider" class="stack narrow">{{ csrf_field }}
+<label>Provider <select name="provider"><option value="none">{{ _('미연결 (수동 분석만)') }}</option>{% for k, p in providers.items() %}<option value="{{ k }}" {{ 'selected' if s.provider == k }}>{{ p.title }}</option>{% endfor %}</select></label>
+<label>{{ _('모델 (비우면 기본값)') }} <input name="model" value="{{ s.model }}" placeholder="claude-opus-5-5"></label>
+<label>base_url ({{ _('openai_compat만') }}) <input name="base_url" value="{{ s.base_url }}" placeholder="http://ollama-host:11434/v1"></label>
+<label>cli_path ({{ _('claude_cli, 비우면 PATH') }}) <input name="cli_path" value="{{ s.cli_path or '' }}"></label>
+<div class="row"><label>{{ _('타임아웃(초)') }} <input name="timeout_seconds" value="{{ s.timeout_seconds }}" size="5"></label><label>{{ _('최대 전송 증거 수') }} <input name="max_events" value="{{ s.max_events }}" size="5"></label></div>
+<label class="chk"><input type="checkbox" name="monitoring" value="1" {{ 'checked' if s.monitoring }}> AI Monitoring — {{ _('조건에 맞는 사건이 생기면 자동으로 분석을 예약(결과 기록만, 대응 없음)') }}</label>
+<label>{{ _('Monitoring 기준: 증거의 최고 rule.level ≥') }} <input name="monitoring_min_level" value="{{ s.monitoring_min_level or 10 }}" size="4"></label>
+<button class="primary">{{ _('AI 설정 저장') }}</button></form>
+<form method="post" action="/ai/provider/test">{{ csrf_field }}<button>{{ _('연결 테스트 (실제 요청 1회)') }}</button></form>{% endif %}
+<h2>{{ _('사용량') }}</h2>
+{% if usage %}<table class="grid"><thead><tr><th>Provider</th><th>{{ _('모델') }}</th><th class="r">{{ _('요청') }}</th><th class="r">{{ _('성공') }}</th><th class="r">{{ _('실패') }}</th><th class="r">{{ _('입력 토큰') }}</th><th class="r">{{ _('출력 토큰') }}</th><th class="r">{{ _('평균 소요') }}</th><th>{{ _('마지막') }}</th></tr></thead>
+{% for u in usage %}<tr><td>{{ u.provider }}</td><td>{{ u.model }}</td><td class="r num">{{ u.n }}</td><td class="r num">{{ u.ok }}</td><td class="r num">{{ u.failed }}</td><td class="r num">{{ u.tin or '-' }}</td><td class="r num">{{ u.tout or '-' }}</td><td class="r num">{{ (u.avg_ms / 1000)|round(1) if u.avg_ms else '-' }}s</td><td class="num">{{ u.last|ago }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('아직 요청이 없습니다.') }}</p>{% endif %}
+{% if errors %}<h2>{{ _('최근 오류') }}</h2><table class="grid">{% for e in errors %}<tr><td class="num">{{ e.created|ts }}</td><td>{{ e.provider }}</td><td>{{ e.error }}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

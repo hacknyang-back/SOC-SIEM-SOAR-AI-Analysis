@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('SOC 지표') }}{% endblock %}
+{% block main %}
+<h1>{{ _('SOC 지표') }}</h1>
+{{ m.chain([('soc.db incidents', _('first_event_ts · created · acked_at · closed_at')), (_('계산'), 'MTTD / MTTA / MTTR')], _('MTTD = 첫 이벤트 → 사건 생성, MTTA = 생성 → 처음 확인(상태가 new를 벗어난 시각), MTTR = 생성 → 종료. 테스트 사건은 제외합니다.')) }}
+<form class="filters" method="get"><label>{{ _('기간') }} <select name="days">{% for d in [7, 30, 90] %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }}{{ _('일') }}</option>{% endfor %}</select></label><button>{{ _('적용') }}</button></form>
+
+<div class="kpis">
+  <a class="kpi" href="/incidents?status=all"><b>{{ mx.total or 0 }}</b><span>{{ _('사건') }} ({{ _('종료') }} {{ mx.closed or 0 }}, {{ _('진행') }} {{ mx.open or 0 }})</span></a>
+  <div class="kpi"><b>{{ mx.mttd|dur if mx.mttd is not none else '-' }}</b><span>MTTD {{ _('평균 탐지 시간') }}</span></div>
+  <div class="kpi"><b>{{ mx.mtta|dur if mx.mtta is not none else '-' }}</b><span>MTTA {{ _('평균 확인 시간') }}</span></div>
+  <div class="kpi"><b>{{ mx.mttr|dur if mx.mttr is not none else '-' }}</b><span>MTTR {{ _('평균 종료 시간') }}</span></div>
+</div>
+{% if not mx.total %}<div class="empty"><h3>{{ _('이 기간에 사건이 없습니다') }}</h3><p>{{ _('사건이 생성·확인·종료되면 그 시각으로 지표가 계산됩니다.') }}</p></div>{% else %}
+<div class="cols">
+<section><h2>{{ _('분석가별 처리 현황') }}</h2><table class="grid"><thead><tr><th>{{ _('담당자') }}</th><th class="r">{{ _('사건') }}</th><th class="r">{{ _('종료') }}</th><th class="r">MTTR</th></tr></thead>
+{% for b in by %}<tr><td>{{ b.who }}</td><td class="r num">{{ b.n }}</td><td class="r num">{{ b.closed }}</td><td class="r num">{{ b.mttr|dur if b.mttr is not none else '-' }}</td></tr>{% endfor %}</table></section>
+<section><h2>{{ _('일별 사건 처리량') }}</h2><table class="grid"><thead><tr><th>{{ _('날짜') }}</th><th class="r">{{ _('생성') }}</th><th class="r">{{ _('종료') }}</th></tr></thead>
+{% for d in daily %}<tr><td class="num">{{ d.d }}</td><td class="r num">{{ d.n }}</td><td class="r num">{{ d.closed }}</td></tr>{% endfor %}</table></section>
+<section><h2>{{ _('종료 분류') }}</h2><table class="grid">{% for k in cls %}<tr><td>{{ k.k }}</td><td class="r num">{{ k.n }}</td></tr>{% else %}<tr><td>{{ _('종료된 사건 없음') }}</td></tr>{% endfor %}</table></section>
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('엔터티 관계') }}{% endblock %}
+{% block main %}
+<h1>{{ _('엔터티 관계') }}</h1>
+{{ m.chain([('soc.db evidence', _('사건별 증거 스냅샷')), (_('엔터티 추출'), 'agent.name · data.srcip/dstip · data.srcuser/dstuser'), (_('관계'), _('같은 사건의 증거에 함께 등장'))], _('선은 "같은 사건의 증거에 함께 나타났다"는 뜻이며 인과 관계가 아닙니다. 여러 사건에 연결된 엔터티가 조사의 출발점입니다.')) }}
+{% if cols.incident %}
+<svg class="graph" viewBox="0 0 1010 {{ height }}" role="img" aria-label="{{ _('사건과 엔터티의 관계') }}">
+{% for a, b, n in edges %}<line x1="{{ a[0] + 200 }}" y1="{{ a[1] + 12 }}" x2="{{ b[0] }}" y2="{{ b[1] + 12 }}" stroke-width="{{ [1 + n / 10, 2.5]|min }}"><title>{{ n }}</title></line>{% endfor %}
+{% for typ, title in [('incident', _('사건')), ('host', _('호스트')), ('user', _('사용자')), ('ip', 'IP')] %}
+<text class="head" x="{{ {'incident': 20, 'host': 330, 'user': 560, 'ip': 790}[typ] }}" y="22">{{ title }}</text>
+{% for key, label, sev in cols[typ] %}{% set p = pos[key] %}<a class="{{ typ }}" href="{% if typ == 'incident' %}/incidents/{{ key[9:] }}{% elif typ == 'host' %}/explorer?agent_name={{ label }}{% elif typ == 'user' %}/explorer?user={{ label }}&range=7d{% else %}/explorer?ip={{ label }}&range=7d{% endif %}">
+<rect x="{{ p[0] }}" y="{{ p[1] }}" width="200" height="24" rx="2"/><text x="{{ p[0] + 8 }}" y="{{ p[1] + 16 }}">{{ label|truncate(26, True, "…", 0) }}</text><title>{{ label }}</title></a>{% endfor %}{% endfor %}
+</svg>
+{% if single %}<p><a href="/entities">{{ _('열린 사건 전체 보기') }}</a></p>{% endif %}
+{% else %}<div class="empty"><h3>{{ _('표시할 사건이 없습니다') }}</h3><p>{{ _('열린 사건에 증거가 연결되면 호스트·사용자·IP 관계가 그려집니다.') }}</p></div>{% endif %}
+{% endblock %}

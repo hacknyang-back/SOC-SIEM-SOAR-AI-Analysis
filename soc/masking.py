@@ -1,0 +1,59 @@
+"""마스킹 사본: UI 표시·내보내기·AI 전송용. 보호된 원본(evidence.snapshot, events.raw)은 바꾸지 않는다."""
+import re
+
+RULES = [
+    ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|$)", re.S)),
+    ("bearer", re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}")),
+    ("kv_secret", re.compile(r"(?i)\b(pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|auth)"
+                             r"(\\?[\"']?\s*[=:]\s*\\?[\"']?)([^\s\"'\\,;&}]{3,})")),
+    ("url_cred", re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+):([^\s@/]+)@")),
+    ("aws_key", re.compile(r"\b(AKIA|ASIA)[A-Z0-9]{16}\b")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")),
+    ("anthropic_key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")),
+    ("kr_rrn", re.compile(r"\b\d{6}-[1-4]\d{6}\b")),
+    ("card", re.compile(r"\b(?:\d{4}[- ]){3}\d{4}\b")),
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+]
+
+
+def mask(text):
+    """반환: (마스킹된 문자열, 마스킹 건수)."""
+    if not text:
+        return text, 0
+    n = 0
+    for name, rx in RULES:
+        if name == "kv_secret":
+            text, k = rx.subn(lambda m: f"{m.group(1)}{m.group(2)}[MASKED:secret]", text)
+        elif name == "url_cred":
+            text, k = rx.subn(lambda m: f"{m.group(1)}:[MASKED:secret]@", text)
+        else:
+            text, k = rx.subn(f"[MASKED:{name}]", text)
+        n += k
+    return text, n
+
+
+_SECRET_KEY = re.compile(r"(?i)pass(word|wd)?$|pwd$|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key")
+
+
+def mask_obj(o):
+    """JSON 객체를 구조를 유지한 채 마스킹. 비밀 이름의 키는 값을 통째로 가린다. 반환: (사본, 건수)."""
+    n = 0
+    if isinstance(o, dict):
+        out = {}
+        for k, v in o.items():
+            if _SECRET_KEY.search(str(k)) and isinstance(v, (str, int, float)) and v not in ("", None):
+                out[k], k_n = "[MASKED:secret]", 1
+            else:
+                out[k], k_n = mask_obj(v)
+            n += k_n
+        return out, n
+    if isinstance(o, list):
+        out = []
+        for v in o:
+            m, k_n = mask_obj(v)
+            out.append(m)
+            n += k_n
+        return out, n
+    if isinstance(o, str):
+        return mask(o)
+    return o, 0

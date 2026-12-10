@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('로그 탐색') }}{% endblock %}
+{% block main %}
+<h1>{{ _('로그 탐색') }}</h1>
+{{ m.chain([('Wazuh Agent / Manager', _('logcollector 수집 → analysisd 디코더·규칙')), ('archives.json', _('전체 이벤트 (logall_json)')), ('alerts.json', _('규칙에 걸린 경보')), ('hnsoc-ingest', _('tail · 체크포인트 · 정규화')), ('events.db', _('SQLite + FTS5, kind로 경보/이벤트 구분'))],
+   _('경보가 없다는 것은 이벤트가 없다는 뜻이 아닙니다. 같은 원본이 경보와 이벤트 양쪽에 있을 수 있어 두 건수는 합산하지 않습니다.')) }}
+<form class="filters" method="get" action="/explorer">
+  <input class="q" name="q" value="{{ f.q }}" placeholder="{{ _('전문 검색: 공백=AND, OR, \"구문\", 접두*') }}" aria-label="{{ _('전문 검색') }}">
+  <select name="kind" aria-label="{{ _('유형') }}"><option value="">{{ _('경보+이벤트') }}</option><option value="alert" {{ 'selected' if f.kind == 'alert' }}>{{ _('경보만') }}</option><option value="event" {{ 'selected' if f.kind == 'event' }}>{{ _('이벤트만') }}</option></select>
+  {% if f.from or f.to %}<input type="hidden" name="from" value="{{ f.from }}"><input type="hidden" name="to" value="{{ f.to }}">
+  <a class="chip" href="/explorer?{{ qs(f, **{'from': '', 'to': '', 'range': '24h'}) }}">{{ window[0]|ts('%m-%d %H:%M') }} ~ {{ window[1]|ts('%m-%d %H:%M') }} ×</a>
+  {% else %}<select name="range" aria-label="{{ _('기간') }}">{% for r in ranges %}<option {{ 'selected' if f.range == r }}>{{ r }}</option>{% endfor %}</select>{% endif %}
+  <input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="6">
+  <input name="user" value="{{ f.user }}" placeholder="{{ _('사용자') }}" size="9">
+  <input name="ip" value="{{ f.ip }}" placeholder="IP" size="13">
+  <input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="7">
+  <input name="level" value="{{ f.level }}" placeholder="level ≥" size="6" inputmode="numeric">
+  <label class="chk"><input type="checkbox" name="test" value="1" {{ 'checked' if f.test }}> {{ _('부하·합성 포함') }}</label>
+  <button class="primary">{{ _('검색') }}</button>
+  <a href="/explorer">{{ _('초기화') }}</a>
+</form>
+{% if err %}<p class="err" role="alert">{{ err }}</p>{% endif %}
+{% if hist %}{{ m.hist(hist, f) }}{% endif %}
+{% if can('triage') and not err %}<form method="post" action="/hunting/save" class="row meta">{{ csrf_field }}{% for k, v in f.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input name="name" required placeholder="{{ _('이 검색의 이름') }}" size="24"><button>{{ _('이 검색 저장') }}</button> <a href="/hunting">{{ _('저장된 검색') }}</a></form>{% endif %}
+<div class="split">
+  <section class="facets" aria-label="{{ _('상위 값') }}">
+    {% for key, title, param in [('agent_name', _('자산'), 'agent_name'), ('rule_id', _('규칙'), 'rule'), ('src_ip', _('출발지 IP'), 'ip'), ('user', _('사용자'), 'user')] %}
+    {% if tops.get(key) %}<h3>{{ title }}</h3><ul>{% for t in tops[key] %}<li><a href="/explorer?{{ qs(f, **{param: t.v}) }}">{{ t.v }}</a><span>{{ t.n }}</span></li>{% endfor %}</ul>{% endif %}
+    {% endfor %}
+  </section>
+  <section>
+    <p class="meta">{% if total is not none %}{{ _('이 조건의 레코드') }} <b>{{ total }}</b>{{ _('건') }} · {% endif %}{{ took }} ms{% if f.q %} · FTS5{% endif %}</p>
+    {% if rows %}
+    <form method="post" action="/explorer/promote">{{ csrf_field }}
+    {% if can('triage') %}<div class="actions"><span>{{ _('선택한 레코드를') }}</span><input name="incident_id" placeholder="{{ _('사건 # (비우면 새 사건)') }}" size="16" inputmode="numeric"><input name="title" placeholder="{{ _('새 사건 제목') }}" size="26"><button class="primary">{{ _('사건의 증거로 승격') }}</button></div>{% endif %}
+    <table class="grid rows-click">
+      <thead><tr><th></th><th>{{ _('시각') }} ({{ tzname }})</th><th>{{ _('유형') }}</th><th>Lv</th><th>{{ _('자산') }}</th><th>{{ _('규칙 / 메시지') }}</th><th>{{ _('출발지') }}</th><th>{{ _('사용자') }}</th></tr></thead>
+      <tbody>{% for r in rows %}
+      <tr data-uid="{{ r.uid }}" tabindex="0">
+        <td><input type="checkbox" name="uid" value="{{ r.uid }}" aria-label="{{ _('선택') }}"></td>
+        <td class="num">{{ r.ts|ts }}</td>
+        <td><span class="kind {{ r.kind }}">{{ _('경보') if r.kind == 'alert' else _('이벤트') }}</span>{% if r.test %} <span class="lab test">{{ _('부하') }}</span>{% endif %}</td>
+        <td>{{ m.sevlabel(r.rule_level) if r.rule_id else '' }}</td>
+        <td class="nw">{{ r.agent_name or r.agent_id or '-' }}</td>
+        <td class="msg">{% if r.rule_id and r.rule_level %}<b>{{ r.rule_id }}</b> {{ r.rule_desc }}<br>{% endif %}<code>{{ (r.message|masked)[:300] }}</code></td>
+        <td>{{ r.src_ip or '' }}</td><td>{{ r.user or '' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></form>
+    {% if nxt %}<p class="pager"><a class="btn" href="/explorer?{{ qs(f, cursor=nxt) }}">{{ _('이전 시각의 다음 100건') }}</a></p>{% endif %}
+    {% elif not err %}
+    <div class="empty"><h3>{{ _('이 조건에 맞는 레코드가 없습니다') }}</h3>
+    <p>{{ _('기간을 넓히거나 필터를 줄여 보세요. 아직 아무 로그도 없다면 엔진 상태에서 Wazuh Manager와 반입기가 동작 중인지 확인합니다.') }}</p>
+    <p><a href="/health">{{ _('엔진 상태 보기') }}</a></p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

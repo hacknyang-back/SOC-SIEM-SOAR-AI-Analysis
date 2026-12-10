@@ -1,0 +1,514 @@
+"""SOAR: 등록된 Action만 실행하는 플레이북 실행기(상태 머신). 범용 원격 셸이 아니다.
+
+pending → running → waiting_approval → running → verifying → succeeded | failed | cancelled | rolled_back
+서비스 재시작 시 진행 중이던 실행은 interrupted로 표시하고 자동 재실행하지 않는다.
+API 성공 ≠ 대응 성공: verify가 독립 관측으로 효과를 확인한 경우에만 succeeded.
+"""
+import glob
+import hashlib
+import ipaddress
+import json
+import logging
+import os
+import re
+import sqlite3
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import yaml
+
+from . import auth, config, incidents, store
+from .db import now_ms
+
+log = logging.getLogger("hnsoc.soar")
+ACTIVE = ("pending", "running", "waiting_approval", "verifying")
+_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="soar")
+_state = {}
+
+
+class ActionError(Exception):
+    pass
+
+
+# ---- 보호 목록: 관리 경로는 서버 측에서 차단 --------------------------------
+def protected_reason(cfg, agent_id=None, ip=None, wazuh=None):
+    p = cfg["protected"]
+    if agent_id is not None and (agent_id in p["agents"] or agent_id == "000"):
+        return f"에이전트 {agent_id}는 보호 대상입니다(Manager 자신·관리 경로)."
+    if ip is not None:
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            return f"IP 형식이 아닙니다: {ip}"
+        if addr.is_loopback or addr.is_unspecified or addr.is_multicast or addr.is_link_local:
+            return f"{ip}는 차단할 수 없는 주소입니다."
+        if ip in p["ips"] or any(addr in ipaddress.ip_network(n, strict=False) for n in p["cidrs"]):
+            return f"{ip}는 보호 목록(관리 경로)에 있습니다."
+        if wazuh and any(a.get("ip") == ip for a in wazuh.agents):
+            return f"{ip}는 등록된 에이전트의 주소입니다(관제 경로 보호)."
+    return None
+
+
+# ---- Action 레지스트리 ------------------------------------------------------
+def _enrich_search(ctx, p):
+    """사건 증거의 엔터티(IP·사용자·자산)가 같은 이벤트를 시간 창에서 찾아 증거로 추가."""
+    c, iid = ctx["db"], ctx["incident_id"]
+    inc = c.execute("SELECT * FROM incidents WHERE id=?", (iid,)).fetchone()
+    lo = (inc["first_event_ts"] or inc["created"]) - int(p["window_minutes"]) * 60_000
+    hi = (inc["last_event_ts"] or inc["created"]) + int(p["window_minutes"]) * 60_000
+    ents = incidents.entities(c, iid)
+    col = {"ip": ("src_ip", "ip"), "user": ("user", "user"), "host": ("agent_name", "agent_name")}
+    found = {}
+    for typ, val, _ in ents:
+        if typ in col and typ in p["by"]:
+            rows, _ = store.search(c, {"from": lo, "to": hi, col[typ][1]: val}, int(p["limit"]))
+            found.update((r["uid"], None) for r in rows)
+    before = c.execute("SELECT count(*) FROM evidence WHERE incident_id=?", (iid,)).fetchone()[0]
+    added, missing = incidents.add_evidence(c, iid, list(found)[: int(p["limit"])], ctx["actor"], ctx["actor_type"],
+                                            note=f"enrich.search ±{p['window_minutes']}분")
+    return {"searched_entities": [f"{t}:{v}" for t, v, _ in ents if t in p["by"]], "window": [lo, hi],
+            "matched": len(found), "added": added, "evidence_before": before}
+
+
+def _enrich_verify(ctx, p, resp):
+    n = ctx["db"].execute("SELECT count(*) FROM evidence WHERE incident_id=?", (ctx["incident_id"],)).fetchone()[0]
+    ok = n >= resp["evidence_before"] + resp["added"]
+    return ok, f"증거 {resp['evidence_before']} → {n}건 (스냅샷 저장 확인)"
+
+
+def _notify_note(ctx, p):
+    incidents.tl(ctx["db"], ctx["incident_id"], "response", ctx["actor"], str(p["message"])[:2000], ctx["actor_type"],
+                 ref=f"run:{ctx['run_id']}")
+    return {"noted": True}
+
+
+def _incident_update(ctx, p):
+    incidents.set_status(ctx["db"], ctx["incident_id"], p["status"], ctx["actor"], actor_type=ctx["actor_type"],
+                         reason=f"플레이북 실행 #{ctx['run_id']}")
+    return {"status": p["status"]}
+
+
+def _fw_drop(ctx, p):
+    w = _state.get("wazuh")
+    why = protected_reason(ctx["cfg"], p["agent_id"], p["src_ip"], w)
+    if why:
+        raise ActionError(f"서버 측 차단: {why}")
+    if not w:
+        raise ActionError("Wazuh API 미연결")
+    ag = w.agent(p["agent_id"])
+    if not ag or ag.get("status") != "active":
+        raise ActionError(f"에이전트 {p['agent_id']}가 active 상태가 아닙니다.")
+    t0 = now_ms()
+    data = w.active_response(p["agent_id"], ctx["cfg"].get("soar", {}).get("firewall_drop_command", "firewall-drop180"),
+                             alert={"data": {"srcip": p["src_ip"]},
+                                    "rule": {"id": "100900", "description": f"HNSOC SOAR run {ctx['run_id']}"}})
+    return {"requested_at": t0, "api": data, "owner": "hnsoc-soar"}
+
+
+def _ar_alert(ctx, p, resp, rule_id):
+    """대상 에이전트의 active-responses.log가 Wazuh를 거쳐 들어온 경보(독립 관측)로 효과를 확인."""
+    r = ctx["db"].execute(
+        "SELECT uid, ts FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id=? AND ts>=? AND raw LIKE ?"
+        " ORDER BY ts LIMIT 1", (p["agent_id"], rule_id, resp["requested_at"] - 2000, f"%{p['src_ip']}%")).fetchone()
+    return r
+
+
+def _fw_verify(ctx, p, resp):
+    r = _ar_alert(ctx, p, resp, "651")
+    if r:
+        incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 적용 관측")
+        return True, f"에이전트 {p['agent_id']}에서 차단 적용 관측 (규칙 651, {r['uid']})"
+    return False, "규칙 651(firewall-drop 적용) 경보가 아직 관측되지 않음"
+
+
+def _await_unblock(ctx, p):
+    step = ctx["db"].execute("SELECT response FROM run_steps WHERE run_id=? AND action='wazuh.ar.firewall_drop'"
+                             " AND status='succeeded' ORDER BY idx DESC LIMIT 1", (ctx["run_id"],)).fetchone()
+    if not step:
+        raise ActionError("확인할 차단 단계가 없습니다.")
+    return {"requested_at": json.loads(step["response"])["requested_at"]}
+
+
+def _unblock_verify(ctx, p, resp):
+    r = _ar_alert(ctx, p, resp, "652")
+    if r:
+        incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 해제 관측")
+        return True, f"timeout 만료로 차단 해제 관측 (규칙 652, {r['uid']})"
+    return False, "규칙 652(firewall-drop 해제) 경보가 아직 관측되지 않음"
+
+
+IP = {"type": "ip", "required": True}
+ACTIONS = {
+    "enrich.search": dict(
+        title="관련 이벤트 검색 후 증거 추가", target="incident", effect="사건에 증거 스냅샷 추가(읽기 위주)",
+        permission="auto", reversible="해당 없음(조회·기록)", method="events.db 검색 → evidence 스냅샷",
+        verify_desc="증거 건수 증가 확인", rollback_desc="-",
+        schema={"window_minutes": {"type": "int", "default": 30, "min": 1, "max": 1440},
+                "by": {"type": "list", "default": ["ip", "user"], "choices": ["ip", "user", "host"]},
+                "limit": {"type": "int", "default": 50, "min": 1, "max": 200}},
+        execute=_enrich_search, verify=_enrich_verify, verify_timeout=5),
+    "notify.note": dict(
+        title="사건 메모·알림", target="incident", effect="사건 타임라인에 메모 기록", permission="auto",
+        reversible="해당 없음", method="timeline 기록", verify_desc="-", rollback_desc="-",
+        schema={"message": {"type": "str", "required": True}}, execute=_notify_note),
+    "incident.update": dict(
+        title="사건 상태 변경", target="incident", effect="사건 상태를 investigating/contained로 변경", permission="auto",
+        reversible="수동으로 되돌릴 수 있음", method="incidents 상태 전이", verify_desc="-", rollback_desc="-",
+        schema={"status": {"type": "str", "required": True, "choices": ["investigating", "contained"]}},
+        execute=_incident_update),
+    "wazuh.ar.firewall_drop": dict(
+        title="Wazuh Active Response: 출발지 IP 차단(시간 제한)", target="agent",
+        effect="대상 에이전트의 호스트 방화벽에서 src_ip를 DROP. timeout 뒤 에이전트(execd)가 자동 해제",
+        permission="approval", reversible="가역(timeout 자동 해제)",
+        method="Wazuh Server API PUT /active-response (대응 전용 RBAC 계정)",
+        verify_desc="대상 에이전트 active-responses.log → 규칙 651 경보 관측",
+        rollback_desc="timeout 만료 시 자동 해제 → 규칙 652 경보로 확인(wazuh.ar.await_unblock)",
+        schema={"agent_id": {"type": "str", "required": True, "pattern": r"^\d{3,}$"}, "src_ip": IP},
+        execute=_fw_drop, verify=_fw_verify, verify_timeout=90),
+    "wazuh.ar.await_unblock": dict(
+        title="차단 만료·복구 확인", target="agent", effect="변경 없음(관측만)", permission="auto",
+        reversible="해당 없음", method="events.db에서 규칙 652 경보 대기", verify_desc="규칙 652 경보 관측", rollback_desc="-",
+        schema={"agent_id": {"type": "str", "required": True, "pattern": r"^\d{3,}$"}, "src_ip": IP},
+        execute=_await_unblock, verify=_unblock_verify, verify_timeout=300),
+}
+# 플레이북으로는 절대 실행할 수 없는 것(문서화 목적의 명시적 목록) — 레지스트리에 없으므로 실행 경로 자체가 없다
+FORBIDDEN = ["관리 경로(Manager·SOC·게이트웨이·보호 목록) 차단", "임의 셸 명령", "증거 원본 수정·삭제", "실험 범위 밖 대상"]
+
+
+def check_params(action, params):
+    """입력 스키마 검증 + 기본값 적용. 정의되지 않은 키는 거부."""
+    schema, out = ACTIONS[action]["schema"], {}
+    extra = set(params) - set(schema)
+    if extra:
+        raise ActionError(f"{action}: 알 수 없는 입력 {sorted(extra)}")
+    for k, s in schema.items():
+        v = params.get(k, s.get("default"))
+        if v in (None, ""):
+            if s.get("required"):
+                raise ActionError(f"{action}: '{k}' 값이 필요합니다.")
+            continue
+        try:
+            if s["type"] == "int":
+                v = int(v)
+                if not s.get("min", v) <= v <= s.get("max", v):
+                    raise ValueError("범위 밖")
+            elif s["type"] == "ip":
+                v = str(ipaddress.ip_address(str(v)))
+            elif s["type"] == "list":
+                v = list(v) if isinstance(v, (list, tuple)) else [x.strip() for x in str(v).split(",")]
+                if any(x not in s["choices"] for x in v):
+                    raise ValueError("허용되지 않은 값")
+            else:
+                v = str(v)
+                if s.get("pattern") and not re.match(s["pattern"], v):
+                    raise ValueError("형식 불일치")
+                if s.get("choices") and v not in s["choices"]:
+                    raise ValueError("허용되지 않은 값")
+        except (ValueError, TypeError) as e:
+            raise ActionError(f"{action}: '{k}' 값이 올바르지 않습니다 ({e}).")
+        out[k] = v
+    return out
+
+
+# ---- 플레이북 정의 ----------------------------------------------------------
+def playbook_dirs(cfg):
+    return [str(config.ROOT / "playbooks"), os.path.join(cfg["data_dir"], "playbooks")]
+
+
+def validate(pb):
+    """플레이북 정의 검증. 문제 목록을 돌려준다(비어 있으면 유효)."""
+    errs = []
+    if not isinstance(pb, dict) or not re.match(r"^[a-z0-9][a-z0-9-]{2,40}$", str(pb.get("id", ""))):
+        return ["id는 소문자·숫자·하이픈 3~41자여야 합니다."]
+    steps = pb.get("steps")
+    if not isinstance(steps, list) or not steps:
+        errs.append("steps가 비어 있습니다.")
+        steps = []
+    seen, approved = set(), False
+    for s in steps:
+        sid = s.get("id") if isinstance(s, dict) else None
+        if not sid or sid in seen:
+            errs.append(f"단계 id가 없거나 중복: {sid}")
+            continue
+        seen.add(sid)
+        if s.get("type") == "approval":
+            approved = True
+            continue
+        a = ACTIONS.get(s.get("action"))
+        if not a:
+            errs.append(f"{sid}: 등록되지 않은 Action '{s.get('action')}' (등록된 Action만 실행할 수 있습니다)")
+            continue
+        if a["permission"] == "approval" and not approved:
+            errs.append(f"{sid}: '{s['action']}'은 앞 단계에 승인(type: approval)이 있어야 합니다.")
+        unknown = set(s.get("params") or {}) - set(a["schema"])
+        if unknown:
+            errs.append(f"{sid}: 알 수 없는 입력 {sorted(unknown)}")
+    trig = pb.get("trigger") or {}
+    if True in trig:  # YAML 1.1은 따옴표 없는 on 키를 불리언 True로 읽는다
+        trig["on"] = trig.pop(True)
+    if trig.get("on") not in (None, "manual", "incident_created"):
+        errs.append("trigger.on은 manual 또는 incident_created여야 합니다.")
+    return errs
+
+
+def load_playbooks(cfg):
+    out = {}
+    for d in playbook_dirs(cfg):
+        for path in sorted(glob.glob(os.path.join(d, "*.yaml"))):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    pb = yaml.safe_load(f)
+                errs = validate(pb)
+            except (yaml.YAMLError, OSError) as e:
+                pb, errs = {"id": os.path.basename(path)}, [str(e)]
+            pb["_path"], pb["_errors"], pb["_builtin"] = path, errs, d == playbook_dirs(cfg)[0]
+            out[pb["id"]] = pb
+    return out
+
+
+def _hash(definition, params, target):
+    return hashlib.sha256(json.dumps([definition, params, target], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def _render(value, scope):
+    """'{{ target.src_ip }}' 같은 자리표시자만 치환한다(표현식 평가 없음)."""
+    if isinstance(value, str):
+        def sub(m):
+            cur = scope
+            for part in m.group(1).split("."):
+                cur = cur.get(part) if isinstance(cur, dict) else None
+            if cur is None:
+                raise ActionError(f"자리표시자 값을 찾을 수 없음: {m.group(1)}")
+            return str(cur)
+        return re.sub(r"\{\{\s*([a-z_.0-9]+)\s*\}\}", sub, value)
+    if isinstance(value, list):
+        return [_render(v, scope) for v in value]
+    if isinstance(value, dict):
+        return {k: _render(v, scope) for k, v in value.items()}
+    return value
+
+
+def _when(cond, scope):
+    """조건 분기: {incident.severity: [high, critical]} 처럼 값(또는 값 목록)과 같을 때만 실행."""
+    for path, want in (cond or {}).items():
+        cur = scope
+        for part in path.split("."):
+            cur = cur.get(part) if isinstance(cur, dict) else None
+        if cur not in (want if isinstance(want, list) else [want]):
+            return False
+    return True
+
+
+# ---- 실행 요청·승인·취소 ----------------------------------------------------
+def request_run(c, cfg, playbook_id, incident_id, target, actor, actor_type="human"):
+    """실행 요청. target = {'agent_id':..., 'src_ip':...} (필요한 플레이북만). 반환: run id."""
+    pb = load_playbooks(cfg).get(playbook_id)
+    if not pb or pb["_errors"]:
+        raise ActionError(f"플레이북을 실행할 수 없습니다: {pb['_errors'] if pb else '없음'}")
+    if not c.execute("SELECT 1 FROM incidents WHERE id=?", (incident_id,)).fetchone():
+        raise ActionError("사건이 없습니다.")
+    definition = {k: v for k, v in pb.items() if not k.startswith("_")}
+    target = {k: str(v) for k, v in (target or {}).items() if v}
+    w = _state.get("wazuh")
+    if any(s.get("action", "").startswith("wazuh.ar.") for s in definition["steps"]):
+        why = protected_reason(cfg, target.get("agent_id", ""), target.get("src_ip", ""), w)
+        if why:
+            auth.audit(c, actor, "soar.blocked", f"incident:{incident_id}", {"playbook": playbook_id, "why": why}, actor_type=actor_type)
+            raise ActionError(f"서버 측 차단: {why}")
+    tkey = json.dumps(target, sort_keys=True)
+    try:
+        cur = c.execute(
+            "INSERT INTO playbook_runs(playbook,incident_id,target,status,params,params_hash,definition,requested_by,"
+            "actor_type,created) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (playbook_id, incident_id, tkey, "pending", tkey, _hash(definition, target, tkey),
+             json.dumps(definition, ensure_ascii=False), actor, actor_type, now_ms()))
+    except sqlite3.IntegrityError:
+        raise ActionError("같은 사건·플레이북·대상의 실행이 이미 진행 중입니다(중복 실행 방지).")
+    run_id = cur.lastrowid
+    for i, s in enumerate(definition["steps"]):
+        c.execute("INSERT INTO run_steps(run_id,idx,step_id,action) VALUES (?,?,?,?)",
+                  (run_id, i, s["id"], s.get("action") or "approval"))
+    auth.audit(c, actor, "soar.request", f"run:{run_id}", {"playbook": playbook_id, "incident": incident_id, "target": target},
+               actor_type=actor_type)
+    incidents.tl(c, incident_id, "response", actor, f"플레이북 '{pb.get('name', playbook_id)}' 실행 요청 (#{run_id})", actor_type,
+                 ref=f"run:{run_id}")
+    _pool.submit(_safe_execute, run_id)
+    return run_id
+
+
+def approve(c, run_id, approver, seen_hash, approve_it=True, reason=""):
+    run = c.execute("SELECT * FROM playbook_runs WHERE id=?", (run_id,)).fetchone()
+    if not run or run["status"] != "waiting_approval":
+        raise ActionError("승인 대기 중인 실행이 아닙니다.")
+    current = _hash(json.loads(run["definition"]), json.loads(run["params"]), run["target"])
+    if seen_hash != run["params_hash"] or current != run["params_hash"]:
+        raise ActionError("승인 화면의 내용과 실행 내용이 다릅니다(승인 후 파라미터 변경 불가). 다시 확인하세요.")
+    step = c.execute("SELECT * FROM run_steps WHERE run_id=? AND status='waiting_approval'", (run_id,)).fetchone()
+    now = now_ms()
+    if not approve_it:
+        c.execute("UPDATE run_steps SET status='failed', error=?, finished=? WHERE id=?", (f"거부: {reason}", now, step["id"]))
+        c.execute("UPDATE run_steps SET status='skipped' WHERE run_id=? AND status='pending'", (run_id,))
+        c.execute("UPDATE playbook_runs SET status='cancelled', error=?, finished=? WHERE id=?",
+                  (f"{approver}가 승인 거부: {reason}", now, run_id))
+        auth.audit(c, approver, "soar.reject", f"run:{run_id}", {"reason": reason})
+        incidents.tl(c, run["incident_id"], "response", approver, f"대응 승인 거부 (#{run_id}): {reason}", ref=f"run:{run_id}")
+        return
+    c.execute("UPDATE run_steps SET status='succeeded', response=?, finished=? WHERE id=?",
+              (json.dumps({"approved_by": approver, "hash": seen_hash, "reason": reason}, ensure_ascii=False), now, step["id"]))
+    c.execute("UPDATE playbook_runs SET status='running', approved_by=?, approved_at=? WHERE id=?", (approver, now, run_id))
+    auth.audit(c, approver, "soar.approve", f"run:{run_id}", {"hash": seen_hash, "reason": reason})
+    incidents.tl(c, run["incident_id"], "response", approver, f"대응 승인 (#{run_id})", ref=f"run:{run_id}")
+    _pool.submit(_safe_execute, run_id)
+
+
+def cancel(c, run_id, actor):
+    """플레이북 중지. 이미 엔진에 적용된 변경(차단 등)은 제거하지 않는다 — 그것은 만료/롤백의 일이다."""
+    run = c.execute("SELECT * FROM playbook_runs WHERE id=?", (run_id,)).fetchone()
+    if not run or run["status"] not in ACTIVE:
+        raise ActionError("진행 중인 실행이 아닙니다.")
+    c.execute("UPDATE playbook_runs SET cancel_requested=1 WHERE id=?", (run_id,))
+    if run["status"] in ("waiting_approval", "pending"):
+        _finish(c, run, "cancelled", f"{actor}가 중지")
+    auth.audit(c, actor, "soar.cancel", f"run:{run_id}")
+
+
+# ---- 실행기 -----------------------------------------------------------------
+def _finish(c, run, status, error=None):
+    now = now_ms()
+    c.execute("UPDATE run_steps SET status=? WHERE run_id=? AND status IN ('pending','waiting_approval')",
+              ("cancelled" if status == "cancelled" else "skipped", run["id"]))
+    c.execute("UPDATE playbook_runs SET status=?, error=?, finished=? WHERE id=?", (status, error, now, run["id"]))
+    applied = c.execute("SELECT count(*) FROM run_steps WHERE run_id=? AND action='wazuh.ar.firewall_drop'"
+                        " AND status IN ('succeeded','verifying','failed') AND response IS NOT NULL", (run["id"],)).fetchone()[0]
+    note = " — 이미 요청된 차단은 timeout 만료 전까지 대상에 남아 있을 수 있음" if applied and status != "succeeded" else ""
+    incidents.tl(c, run["incident_id"], "response", "soar", f"플레이북 실행 #{run['id']} 종료: {status}"
+                 + (f" ({error})" if error else "") + note, "automation", ref=f"run:{run['id']}")
+    auth.audit(c, "soar", "soar.finish", f"run:{run['id']}", {"status": status, "error": error}, actor_type="automation")
+
+
+def _safe_execute(run_id):
+    from .webcore import get_db
+    c = get_db()
+    try:
+        execute(c, _state["cfg"], run_id)
+    except Exception as e:  # 실행기 자체 오류도 이력에 남긴다
+        log.exception("run %s crashed", run_id)
+        run = c.execute("SELECT * FROM playbook_runs WHERE id=?", (run_id,)).fetchone()
+        if run and run["status"] in ACTIVE:
+            _finish(c, run, "failed", f"실행기 오류: {type(e).__name__}: {e}")
+
+
+def execute(c, cfg, run_id, sleep=time.sleep):
+    run = c.execute("SELECT * FROM playbook_runs WHERE id=?", (run_id,)).fetchone()
+    if not run or run["status"] not in ("pending", "running"):
+        return
+    definition, target = json.loads(run["definition"]), json.loads(run["params"])
+    if _hash(definition, target, run["target"]) != run["params_hash"]:
+        return _finish(c, run, "failed", "실행 내용이 요청·승인된 내용과 다릅니다(무결성 검사 실패).")
+    c.execute("UPDATE playbook_runs SET status='running', started=ifnull(started,?) WHERE id=?", (now_ms(), run_id))
+    inc = dict(c.execute("SELECT * FROM incidents WHERE id=?", (run["incident_id"],)).fetchone())
+    scope = {"target": target, "incident": inc, "run": {"id": run_id}}
+    ctx = {"db": c, "cfg": cfg, "run_id": run_id, "incident_id": run["incident_id"],
+           "actor": run["requested_by"], "actor_type": run["actor_type"]}
+
+    def cancelled():
+        return c.execute("SELECT cancel_requested FROM playbook_runs WHERE id=?", (run_id,)).fetchone()[0]
+
+    for i, s in enumerate(definition["steps"]):
+        st = c.execute("SELECT * FROM run_steps WHERE run_id=? AND idx=?", (run_id, i)).fetchone()
+        if st["status"] in ("succeeded", "skipped"):
+            continue
+        if cancelled():
+            return _finish(c, run, "cancelled", "사용자 중지")
+        if not _when(s.get("when"), scope):
+            c.execute("UPDATE run_steps SET status='skipped', error='조건 불일치(when)', finished=? WHERE id=?", (now_ms(), st["id"]))
+            continue
+        if s.get("type") == "approval":
+            c.execute("UPDATE run_steps SET status='waiting_approval', started=? WHERE id=?", (now_ms(), st["id"]))
+            c.execute("UPDATE playbook_runs SET status='waiting_approval' WHERE id=?", (run_id,))
+            incidents.tl(c, run["incident_id"], "response", "soar", f"플레이북 실행 #{run_id}: 승인 대기", "automation", ref=f"run:{run_id}")
+            return
+        act = ACTIONS[s["action"]]
+        if act["permission"] == "approval" and not c.execute(
+                "SELECT approved_by FROM playbook_runs WHERE id=?", (run_id,)).fetchone()[0]:
+            return _finish(c, run, "failed", f"{s['id']}: 승인 없이 실행할 수 없는 Action")
+        try:
+            params = check_params(s["action"], _render(dict(s.get("params") or {}), scope))
+        except ActionError as e:
+            c.execute("UPDATE run_steps SET status='failed', error=?, finished=? WHERE id=?", (str(e), now_ms(), st["id"]))
+            return _finish(c, run, "failed", str(e))
+        c.execute("UPDATE run_steps SET status='running', request=?, started=? WHERE id=?",
+                  (json.dumps(params, ensure_ascii=False), now_ms(), st["id"]))
+        resp, err = None, None
+        for attempt in range(1 + min(int(s.get("retries", 0)), 2)):  # 재시도 상한 2
+            try:
+                resp, err = act["execute"](ctx, params), None
+                break
+            except Exception as e:
+                err = f"{type(e).__name__}: {e}"
+                if isinstance(e, ActionError) and "서버 측 차단" in str(e):
+                    break
+                sleep(2)
+        if err:
+            c.execute("UPDATE run_steps SET status='failed', error=?, finished=? WHERE id=?", (err, now_ms(), st["id"]))
+            return _finish(c, run, "failed", f"{s['id']}: {err}")
+        c.execute("UPDATE run_steps SET response=? WHERE id=?", (json.dumps(resp, ensure_ascii=False, default=str), st["id"]))
+        if act.get("verify"):
+            c.execute("UPDATE run_steps SET status='verifying' WHERE id=?", (st["id"],))
+            c.execute("UPDATE playbook_runs SET status='verifying' WHERE id=?", (run_id,))
+            deadline = time.time() + int(s.get("verify_timeout", act.get("verify_timeout", 30)))
+            ok, msg = False, ""
+            while True:
+                ok, msg = act["verify"](ctx, params, resp)
+                if ok or time.time() >= deadline:
+                    break
+                if cancelled():
+                    c.execute("UPDATE run_steps SET status='cancelled', verification=?, finished=? WHERE id=?",
+                              ("검증 중 중지됨: " + msg, now_ms(), st["id"]))
+                    return _finish(c, run, "cancelled", "검증 중 사용자 중지")
+                sleep(2)
+            c.execute("UPDATE run_steps SET status=?, verification=?, finished=? WHERE id=?",
+                      ("succeeded" if ok else "failed", msg, now_ms(), st["id"]))
+            if not ok:  # 검증하지 못한 대응은 성공이 아니다
+                return _finish(c, run, "failed", f"{s['id']}: 검증 실패 — {msg}")
+            c.execute("UPDATE playbook_runs SET status='running' WHERE id=?", (run_id,))
+        else:
+            c.execute("UPDATE run_steps SET status='succeeded', finished=? WHERE id=?", (now_ms(), st["id"]))
+    _finish(c, run, "succeeded")
+
+
+def mark_interrupted(c):
+    """서비스 시작 시: 실행 중이던 작업을 interrupted로. 자동 재실행하지 않는다(승인 대기는 그대로 둔다)."""
+    rows = c.execute("SELECT * FROM playbook_runs WHERE status IN ('pending','running','verifying')").fetchall()
+    for run in rows:
+        c.execute("UPDATE run_steps SET status='failed', error='서비스 재시작으로 중단됨' WHERE run_id=? AND status IN ('running','verifying')",
+                  (run["id"],))
+        _finish(c, run, "interrupted", "서비스 재시작으로 중단됨 — 대상의 실제 상태를 다시 확인해야 함")
+    return len(rows)
+
+
+def on_incident_created(c, incident_id):
+    """자동화 규칙: trigger.on=incident_created 이고 when 조건이 맞는 플레이북을 실행 요청(actor=automation).
+    승인이 필요한 단계는 여기서도 승인 대기에서 멈춘다."""
+    cfg = _state["cfg"]
+    inc = dict(c.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone())
+    for pb in load_playbooks(cfg).values():
+        trig = pb.get("trigger") or {}
+        if pb["_errors"] or trig.get("on") != "incident_created" or not _when(trig.get("when"), {"incident": inc}):
+            continue
+        if any(s.get("action", "").startswith("wazuh.ar.") for s in pb["steps"]):
+            continue  # 대상이 필요한 대응은 자동 트리거하지 않는다(사람이 대상을 지정)
+        try:
+            request_run(c, cfg, pb["id"], incident_id, {}, "automation", "automation")
+        except ActionError as e:
+            log.warning("auto playbook %s for incident %s: %s", pb["id"], incident_id, e)
+
+
+def start(state):
+    from .webcore import cfg, get_db
+    import sys
+    _state.update(cfg=cfg, wazuh=state.get("wazuh"))
+    state["soar_mod"] = sys.modules[__name__]
+    n = mark_interrupted(get_db())
+    if n:
+        log.warning("%d run(s) marked interrupted", n)

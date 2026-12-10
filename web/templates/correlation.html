@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ _('상관분석') }}{% endblock %}
+{% block main %}
+<h1>{{ _('상관분석') }}</h1>
+{{ m.chain([('events.db', _('새 경보 (id 순 커서)')), (_('억제 규칙'), _('억제된 경보는 근거에서 제외')), (_('상관 규칙'), _('같은 자산·사용자·IP × 시간 창')), ('soc.db', _('사건 생성 + 증거 스냅샷 + 근거 기록'))],
+   _('상관분석은 Wazuh 탐지를 대체하지 않고 그 결과(경보)를 묶습니다. 사건마다 어떤 규칙의 어떤 기준이 충족됐는지 타임라인에 남습니다. 동시 발생은 인과가 아닙니다.')) }}
+<p class="meta">{{ _('처리 위치') }}: {{ _('경보 커서') }} {{ cursor if cursor is not none else '-' }} / events.db max id {{ max_id }}</p>
+<table class="grid"><thead><tr><th>{{ _('규칙') }}</th><th>{{ _('기준') }}</th><th class="r">{{ _('시간 창') }}</th><th class="r">{{ _('임계') }}</th><th class="r">{{ _('만든 사건') }}</th><th class="r">{{ _('열림') }}</th><th>{{ _('마지막') }}</th></tr></thead>
+{% for r in rules %}{% set s = stats.get(r.id) %}<tr><td><b>{{ _(r.name) }}</b><br><code>{{ r.id }}</code></td><td>{{ _(r.desc) }}</td><td class="r num">{{ r.window // 60 }}{{ _('분') }}</td><td class="r num">{{ r.threshold }}</td>
+<td class="r num">{{ s.n if s else 0 }}</td><td class="r num">{{ s.open if s else 0 }}</td><td class="num">{{ s.last|ago if s else '-' }}</td></tr>{% endfor %}</table>
+<h2>{{ _('상관분석이 만든 사건') }}</h2>
+{% if recent %}<table class="grid"><thead><tr><th>#</th><th>{{ _('제목') }}</th><th>{{ _('규칙') }}</th><th>{{ _('묶음 키') }}</th><th>{{ _('위험') }}</th><th>{{ _('상태') }}</th><th>{{ _('생성') }}</th></tr></thead>
+{% for i in recent %}<tr><td class="num">{{ i.id }}</td><td><a href="/incidents/{{ i.id }}">{{ i.title }}</a></td><td><code>{{ i.corr_rule }}</code></td><td><code>{{ i.corr_key }}</code></td><td class="num">{{ i.risk_score }}</td><td>{{ m.label(i.status) }}</td><td class="num">{{ i.created|ts }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty"><h3>{{ _('아직 상관 규칙이 충족된 적이 없습니다') }}</h3><p>{{ _('실습 랩의 Scenario 01A를 따라 인증 실패 이벤트를 만들면 "반복 인증 실패" 규칙이 사건을 생성합니다.') }}</p><p><a href="/lab">{{ _('실습 랩 열기') }}</a></p></div>{% endif %}
+{% endblock %}
