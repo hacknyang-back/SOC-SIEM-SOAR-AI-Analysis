@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+var/
+secrets.env
+*.key
+*.pem
+evidence/**/raw/
+evidence/**/*.csv.gz
+.pytest_cache/
+.playwright-mcp/
