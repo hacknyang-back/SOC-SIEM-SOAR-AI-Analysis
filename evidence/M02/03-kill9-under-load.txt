@@ -1,0 +1,18 @@
+# D3 — 부하 중 반입기 kill -9 두 번 (실제 경로: /dev/log → journald → Wazuh → archives.json → hnsoc-ingest)  2026-12-10T17:13:49+09:00
+run=bf8f047a01 eps=50.0 seconds=60 total=3000
+t+15s kill -9 hnsoc-ingest pid 72945
+t+35s 새 pid 73088 → 다시 kill -9
+sent=3000 elapsed=60.0s
+{'run': 'bf8f047a01', 'sent': 3000, 'ingested_distinct': 3000, 'lost': 0, 'duplicates': 0, 'ingest_delay_p50_ms': 611, 'ingest_delay_p95_ms': 1548, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 오차가 있다.'}
+[1]+  완료                  ( sudo -n -u hnsoc /opt/hacknyang-soc/.venv/bin/python /opt/hacknyang-soc/scripts/loadgen.py --eps 50 --seconds 60 --verify 2>&1 )
+loadgen exit 0
+## 재시작 기록
+NRestarts=2
+ActiveState=active
+12월 10 17:13:31 dev-linux-01 python[72945]: 2026-12-10 17:13:31,478 hnsoc.ingest INFO ingest started: ['/var/ossec/logs/alerts/alerts.json', '/var/ossec/logs/archives/archives.json']
+12월 10 17:14:04 dev-linux-01 systemd[1]: hnsoc-ingest.service: Main process exited, code=killed, status=9/KILL
+12월 10 17:14:07 dev-linux-01 systemd[1]: hnsoc-ingest.service: Scheduled restart job, restart counter is at 1.
+12월 10 17:14:08 dev-linux-01 python[73088]: 2026-12-10 17:14:08,081 hnsoc.ingest INFO ingest started: ['/var/ossec/logs/alerts/alerts.json', '/var/ossec/logs/archives/archives.json']
+12월 10 17:14:24 dev-linux-01 systemd[1]: hnsoc-ingest.service: Main process exited, code=killed, status=9/KILL
+12월 10 17:14:27 dev-linux-01 systemd[1]: hnsoc-ingest.service: Scheduled restart job, restart counter is at 2.
+12월 10 17:14:28 dev-linux-01 python[73104]: 2026-12-10 17:14:28,086 hnsoc.ingest INFO ingest started: ['/var/ossec/logs/alerts/alerts.json', '/var/ossec/logs/archives/archives.json']

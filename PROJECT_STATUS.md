@@ -2,21 +2,21 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## 현재 위치 (2026-12-10)
-- **M1 BLOCKED**: `sudo -n true` 실패(`/etc/sudoers.d/90-hnsoc-dev` 없음). Wazuh 설치부터의 실연동 검증 전체가 여기에 걸려 있다.
-- sudo 없이 가능한 일은 끝냈다: 애플리케이션 전 계층, 38개 화면(한국어·영어), 자동 테스트 39건, 설치·운영·측정 스크립트, 합성 벤치(10만·100만 건), 문서 전체(`docs/TEST_REPORT.md`에 D1~D13 현황).
-- Wazuh 4.14.11 패키지를 내려받아 읽는 것으로 가정 다수를 미리 확인했다(설치 아님, `docs/DECISIONS.md` 15번).
-- 다음 순서(sudo 확보 즉시): Wazuh 4.14.11-1 설치 → `deploy/wazuh/apply-lab-config.sh` → `scripts/install.sh --no-start` → `deploy/wazuh/setup-api.sh` → `soc-ctl start` → `scripts/verify_slice.sh` → 증거 수집.
-- 실제 Wazuh에서 확인할 미확정 사항: 회전 파일 형태(하드링크·날짜 파일·gz), archives 항목의 id, **없는 규칙 번호(100900)를 참조하는 active-response를 analysisd가 받아들이는지와 ar.conf에 `firewall-drop180`이 생기는지**(DECISIONS 16), `setup-api.sh`의 RBAC 자체 확인 통과 여부, Indexer를 끈 뒤 남는 경고.
+## 현재 위치 (2026-12-10 저녁)
+- **실제 Wazuh Manager 4.14.11-1이 이 VM에 설치·고정되어 동작 중**이고, 제품은 `/opt/hacknyang-soc`에 서비스(`hnsoc-ingest`, `hnsoc-web`)로 설치되어 https://192.168.111.155:8443 에서 응답한다.
+- 실증 끝: API 보안·RBAC(M1), logger→이벤트·경보(M2), 원본 줄 수=DB 건수, 부하 중 kill -9 두 번에 유실 0·중복 0(D3), Scenario 01A(실제 sshd 실패→5712→사건→플레이북→종료→보고서).
+- 검증 전용 콘솔 계정 `soc-verify`(비밀번호 `/etc/hacknyang-soc/verify-account.pass`, root 전용). **최종 보고 전에 삭제**한다. 초기 관리자 `admin`의 비밀번호는 `/var/lib/hacknyang-soc/initial-admin-password`.
+- 코드를 고치면 `sudo soc-ctl update $PWD`로 배포한다(백업 → 코드 복사 → 재시작).
+- 남은 것: db2(192.168.111.30) 에이전트 연결(사용자가 직접 설치) → D4 에이전트 중지 실험, Scenario 01B·02 / AI 실분석(사용자 토큰) / 4 GiB S1~S4·1시간 / 백업·복구·재설치 / 자정 회전 대조 / 최종 보고서.
 
 ## 마일스톤
 | M | 상태 | 비고 |
 |---|---|---|
 | M0 환경·저장소 | 완료 | `docs/ENVIRONMENT.md` |
-| M1 Wazuh 4.14.11 Lab Edition | BLOCKED (sudo) | 스크립트 준비됨, 미실행 |
-| M2 수직 슬라이스 | 코드 완료 / 실증 대기 | `scripts/verify_slice.sh` |
+| M1 Wazuh 4.14.11 Lab Edition | VERIFIED | `evidence/M01` |
+| M2 수직 슬라이스 | VERIFIED | `evidence/M02` (자정 회전 대조만 남음) |
 | M3 SIEM Core | 코드 완료 / 실증 대기 | 벤치 10만·100만 건 완료(`evidence/M08`) |
-| M4 사건·상관분석 | 코드 완료 / 실증 대기 | Fixture 테스트 통과 |
+| M4 사건·상관분석 | 01A VERIFIED | `evidence/scenario01` |
 | M5 SOAR | 코드 완료 / 실증 대기 | 01B는 Linux 에이전트 필요 |
 | M6 AI | 코드 완료 / 실증 대기 | 서비스 계정용 토큰 필요 |
 | M7 Windows·일반 소스 | 스크립트만 | Windows VM 나중에 제공 |
@@ -30,7 +30,7 @@
 - 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
 
 ## 사용자 대기 항목
-1. `/etc/sudoers.d/90-hnsoc-dev` 생성 (명령은 ENVIRONMENT.md)
-2. Linux 에이전트 VM에서 `deploy/agents/install-linux-agent.sh` 실행 (M1 이후 안내)
+1. (완료) sudo — 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev`
+2. db2(192.168.111.30)에서 `deploy/agents/install-linux-agent.sh 192.168.111.155 <등록 비밀번호>` 실행 (안내함, 대기 중)
 3. `claude setup-token` → `/etc/hacknyang-soc/secrets.env` (M6에서 안내)
 4. Windows VM (나중)
