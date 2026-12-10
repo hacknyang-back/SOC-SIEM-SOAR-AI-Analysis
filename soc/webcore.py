@@ -15,6 +15,7 @@ from . import auth, config, db, i18n, masking, store
 cfg = config.load()
 _local = threading.local()
 templates = Jinja2Templates(directory=str(config.ROOT / "web" / "templates"))
+templates.env.autoescape = True  # 확장자와 무관하게(.j2 보고서 포함) 항상 이스케이프
 COOKIE = "hnsoc_session"
 state = {"wazuh": None, "executor": None}  # 백그라운드 구성요소(web.py에서 채움)
 

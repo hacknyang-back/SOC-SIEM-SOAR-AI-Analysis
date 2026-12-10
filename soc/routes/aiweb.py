@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from .. import ai, auth, config
 from ..db import now_ms
-from ..webcore import Ctx, need, render
+from ..webcore import Ctx, cfg, need, render
 from .siem import go
 
 router = APIRouter()
@@ -67,12 +67,16 @@ def provider_save(ctx: Ctx = Depends(need("admin"))):
     if p != "none" and p not in ai.PROVIDERS:
         raise HTTPException(400, "알 수 없는 Provider")
     try:
-        s = {"provider": p, "model": ctx.f("model")[:80], "base_url": ctx.f("base_url")[:200], "cli_path": ctx.f("cli_path")[:200],
+        s = {"provider": p, "model": ctx.f("model")[:80], "base_url": ctx.f("base_url")[:200],
              "timeout_seconds": max(10, min(int(ctx.f("timeout_seconds") or 120), 600)),
              "max_events": max(1, min(int(ctx.f("max_events") or 50), 200)),
              "monitoring": bool(ctx.f("monitoring")), "monitoring_min_level": max(1, min(int(ctx.f("monitoring_min_level") or 10), 15))}
     except ValueError:
         raise HTTPException(400, "숫자 항목을 확인하세요")
+    if p == "openai_compat":
+        err = ai.base_url_error(s["base_url"], cfg["ai"].get("allowed_hosts"))
+        if err:
+            return go("/ai/provider", err)
     auth.set_setting(ctx.db, "ai", s)
     ctx.audit("settings.ai", None, s)
     return go("/ai/provider", "AI 설정을 저장했습니다")

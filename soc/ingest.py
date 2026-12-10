@@ -29,11 +29,23 @@ def head_hash_of(f):
     return hashlib.sha256(head[:nl]).hexdigest()[:16] if nl >= 0 else None
 
 
+def loadtest_active(cfg, now_ms):
+    """부하 시험 모드: 운영자가 만든 표식 파일(만료 epoch 초)이 유효할 때만 HNSOC-LOADTEST 표식을 인정한다."""
+    if cfg.get("loadtest") is True:  # bench.py 전용(별도 DB)
+        return True
+    try:
+        with open(cfg["loadtest_flag"]) as f:
+            return float(f.read().strip()) * 1000 > now_ms
+    except (KeyError, OSError, ValueError):
+        return False
+
+
 class Tail:
     def __init__(self, conn, path, kind, cfg):
         self.c, self.path, self.kind = conn, path, kind
         self.batch = cfg["batch_lines"]
         self.max_read = cfg["max_read_bytes"]
+        self.cfg = cfg
         self.f = None
         self.inode = self.head = None
         self.offset = 0
@@ -143,13 +155,14 @@ class Tail:
         while pos < end:
             rows, errs, n, start, inserted = [], [], 0, pos, 0
             now = db.now_ms()
+            test_ok = loadtest_active(self.cfg, now)
             while pos < end and n < self.batch:
                 nl = data.find(b"\n", pos, end)
                 nxt = end if nl < 0 else nl + 1
                 raw = data[pos:nl if nl >= 0 else end]
                 if raw.strip():
                     try:
-                        rows.append(normalize(raw.decode("utf-8", "replace"), self.kind, file_id, base + pos, now))
+                        rows.append(normalize(raw.decode("utf-8", "replace"), self.kind, file_id, base + pos, now, test_ok))
                     except (ValueError, TypeError, AttributeError) as e:  # 손상 줄: 원문 보존 후 계속
                         errs.append((now, self.path, base + pos, str(e)[:300], raw.decode("utf-8", "replace")[:20000]))
                     n += 1
@@ -238,7 +251,7 @@ def retention(c, soc_db_path, cfg):
 
 def run(cfg=None, once=False):
     cfg = cfg or config.load()
-    icfg = cfg["ingest"]
+    icfg = {**cfg["ingest"], "loadtest_flag": os.path.join(cfg["data_dir"], "loadtest.until")}
     os.makedirs(cfg["data_dir"], exist_ok=True)
     c = db.init_events(cfg["events_db"], icfg["fts_tokenizer"])
     logs = cfg["wazuh"]["logs_dir"]

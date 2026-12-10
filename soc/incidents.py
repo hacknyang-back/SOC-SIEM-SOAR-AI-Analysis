@@ -87,14 +87,14 @@ def score(c, incident_id):
     levels, agents, users, ips, tactics, alerts = [], set(), set(), set(), set(), 0
     for e in ev:
         j = json.loads(e["snapshot"])
-        rule, data = j.get("rule") or {}, j.get("data") or {}
+        rule, data = (j.get(k) if isinstance(j.get(k), dict) else {} for k in ("rule", "data"))
         if e["kind"] == "alert":
             alerts += 1
-            levels.append(rule.get("level") or 0)
-            tactics.update((rule.get("mitre") or {}).get("tactic") or [])
-        agents.add((j.get("agent") or {}).get("name"))
-        users.update(v for v in (data.get("dstuser"), data.get("srcuser")) if v)
-        ips.update(v for v in (data.get("srcip"), data.get("dstip")) if v)
+            levels.append(rule.get("level") if isinstance(rule.get("level"), int) else 0)
+            tactics.update(t for t in ((rule.get("mitre") or {}).get("tactic") or []) if isinstance(t, str))
+        agents.add(str((j.get("agent") or {}).get("name")))
+        users.update(v for v in (data.get("dstuser"), data.get("srcuser")) if v and isinstance(v, str))
+        ips.update(v for v in (data.get("srcip"), data.get("dstip")) if v and isinstance(v, str))
     items = []
     if levels:
         m = max(levels)

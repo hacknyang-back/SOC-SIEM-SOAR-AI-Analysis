@@ -148,6 +148,15 @@ def test_close_requires_classification(site):
     assert c.execute("SELECT status FROM incidents WHERE id=1").fetchone()[0] == "closed"
 
 
+def test_report_escapes_log_content(site):
+    """보고서(.j2)에서도 로그 내용이 HTML로 해석되지 않는다."""
+    a, c = site["analyst"], site["db"]
+    a.post("/incidents/1/update", data={"op": "note", "body": "<script>alert(1)</script>", "_csrf": a.csrf})
+    for fmt in ("html", "md"):
+        r = a.get(f"/incidents/1/report.{fmt}")
+        assert r.status_code == 200 and "<script>alert(1)" not in r.text and "&lt;script&gt;" in r.text
+
+
 def test_security_headers(site):
     h = site["admin"].get("/").headers
     assert "default-src 'self'" in h["content-security-policy"] and h["x-frame-options"] == "DENY"

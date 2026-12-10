@@ -33,7 +33,7 @@ def parse_ts(s):
     raise ValueError(f"bad timestamp: {s!r}")
 
 
-def normalize(line, kind, file_id, offset, now_ms):
+def normalize(line, kind, file_id, offset, now_ms, test_ok=False):
     """한 줄(str) → INSERT용 튜플. 파싱 실패 시 ValueError."""
     j = json.loads(line)
     if not isinstance(j, dict):
@@ -65,7 +65,7 @@ def normalize(line, kind, file_id, offset, now_ms):
                "syscheck.uname_after"),
         _first(j, "decoder.name"), _first(j, "predecoder.program_name"), j.get("location"),
         message,
-        1 if LOADTEST_MARK in line else 0,
+        1 if test_ok and LOADTEST_MARK in line else 0,  # 로그 내용만으로는 test가 되지 않는다(탐지 우회 방지)
         line,
     )
 

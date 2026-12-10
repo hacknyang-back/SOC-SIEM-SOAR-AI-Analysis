@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import auth, config, incidents
 from .db import now_ms
-from .masking import mask
+from .masking import mask, mask_obj
 
 log = logging.getLogger("hnsoc.ai")
 _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai")  # 동시 1건: 메모리·비용 상한
@@ -59,7 +59,20 @@ def settings(c):
     from .webcore import cfg
     s = dict(cfg["ai"])
     s.update(auth.setting(c, "ai", {}))
+    for k in ("cli_path", "allowed_hosts"):  # 실행 파일 경로·허용 호스트는 root 소유 soc.yaml에서만
+        s[k] = cfg["ai"].get(k)
     return s
+
+
+def base_url_error(url, allowed):
+    """openai_compat 주소 검사(SSRF·키 유출 방지): 호스트가 soc.yaml ai.allowed_hosts에 있어야 한다."""
+    from urllib.parse import urlparse
+    u = urlparse(url or "")
+    if u.scheme not in ("https", "http") or not u.hostname:
+        return "base_url은 http(s) 주소여야 합니다."
+    if u.hostname not in (allowed or []):
+        return f"호스트 {u.hostname}가 허용 목록(soc.yaml ai.allowed_hosts)에 없습니다."
+    return None
 
 
 def build_context(c, incident_id, max_events=50):
@@ -78,9 +91,10 @@ def build_context(c, incident_id, max_events=50):
                 "rule": rule.get("description"), "groups": rule.get("groups"),
                 "mitre": (rule.get("mitre") or {}).get("id"), "data": j.get("data"), "location": j.get("location"),
                 "log": (j.get("full_log") or "")[:1500]}
-        text, n = mask(json.dumps({k: v for k, v in item.items() if v not in (None, "", [], {})}, ensure_ascii=False))
+        item, n = mask_obj({k: v for k, v in item.items() if v not in (None, "", [], {})})
         masked += n
-        lines.append(text)
+        # 로그가 </untrusted_log_data>를 흉내 내 블록을 빠져나가지 못하게 꺾쇠를 JSON 이스케이프한다
+        lines.append(json.dumps(item, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e"))
         ids.append(f"E{e['id']}")
     title, n = mask(inc["title"])
     masked += n
@@ -166,11 +180,12 @@ def _openai_compat(system, prompt, s):
     """OpenAI 호환 /v1/chat/completions (OpenAI, 외부 Ollama 서버 등 Claude가 아닌 Provider용)."""
     import httpx
     base = (s.get("base_url") or "").rstrip("/")
-    if not base.startswith(("https://", "http://")):
-        raise AIError("ai.base_url이 필요합니다 (예: http://ollama-host:11434/v1).")
+    err = base_url_error(base, s.get("allowed_hosts"))
+    if err:
+        raise AIError(err)
     headers = {"Authorization": f"Bearer {config.secret('HNSOC_OPENAI_API_KEY')}"} if config.secret("HNSOC_OPENAI_API_KEY") else {}
     try:
-        r = httpx.post(base + "/chat/completions", headers=headers, timeout=float(s["timeout_seconds"]), json={
+        r = httpx.post(base + "/chat/completions", headers=headers, timeout=float(s["timeout_seconds"]), follow_redirects=False, json={
             "model": s.get("model"), "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "analysis", "schema": SCHEMA, "strict": True}}})
         r.raise_for_status()

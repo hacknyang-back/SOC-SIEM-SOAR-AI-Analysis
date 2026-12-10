@@ -14,7 +14,7 @@
 <label>Provider <select name="provider"><option value="none">{{ _('미연결 (수동 분석만)') }}</option>{% for k, p in providers.items() %}<option value="{{ k }}" {{ 'selected' if s.provider == k }}>{{ p.title }}</option>{% endfor %}</select></label>
 <label>{{ _('모델 (비우면 기본값)') }} <input name="model" value="{{ s.model }}" placeholder="claude-opus-5-5"></label>
 <label>base_url ({{ _('openai_compat만') }}) <input name="base_url" value="{{ s.base_url }}" placeholder="http://ollama-host:11434/v1"></label>
-<label>cli_path ({{ _('claude_cli, 비우면 PATH') }}) <input name="cli_path" value="{{ s.cli_path or '' }}"></label>
+<p class="hint">{{ _('claude 실행 파일 경로(ai.cli_path)와 openai_compat 허용 호스트(ai.allowed_hosts)는 서버의 soc.yaml에서만 설정합니다') }}: <code>{{ s.cli_path or 'PATH' }}</code> · <code>{{ s.allowed_hosts|join(', ') or '-' }}</code></p>
 <div class="row"><label>{{ _('타임아웃(초)') }} <input name="timeout_seconds" value="{{ s.timeout_seconds }}" size="5"></label><label>{{ _('최대 전송 증거 수') }} <input name="max_events" value="{{ s.max_events }}" size="5"></label></div>
 <label class="chk"><input type="checkbox" name="monitoring" value="1" {{ 'checked' if s.monitoring }}> AI Monitoring — {{ _('조건에 맞는 사건이 생기면 자동으로 분석을 예약(결과 기록만, 대응 없음)') }}</label>
 <label>{{ _('Monitoring 기준: 증거의 최고 rule.level ≥') }} <input name="monitoring_min_level" value="{{ s.monitoring_min_level or 10 }}" size="4"></label>

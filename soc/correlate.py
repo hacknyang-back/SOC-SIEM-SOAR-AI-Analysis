@@ -115,7 +115,12 @@ def run_once(c, on_incident=None, limit=2000):
                       " SET suppressed_by=excluded.suppressed_by", (a["uid"], s["id"], now_ms()))
             c.execute("UPDATE suppressions SET hits=hits+1 WHERE id=?", (s["id"],))
             continue
-        for iid, new in evaluate(c, a):
+        try:
+            hits = evaluate(c, a)
+        except Exception:  # 한 건의 비정상 경보가 상관분석 전체를 멈추지 못하게(커서는 계속 전진)
+            log.exception("correlation failed for alert %s", a["uid"])
+            continue
+        for iid, new in hits:
             if new and on_incident:
                 try:
                     on_incident(c, iid)
