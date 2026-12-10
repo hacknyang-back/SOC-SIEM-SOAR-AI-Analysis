@@ -1,0 +1,13 @@
+[Unit]
+Description=HackNyang SOC Nexus - resource measurement (%i)
+# 사용: systemctl start 'hnsoc-measure@S1:900.service'  → 라벨 S1, 900초. 결과: /var/lib/hacknyang-soc/measure/
+
+[Service]
+Type=oneshot
+User=hnsoc
+Group=hnsoc
+Environment=HNSOC_CONFIG=/etc/hacknyang-soc/soc.yaml
+ExecStart=/opt/hacknyang-soc/.venv/bin/python /opt/hacknyang-soc/scripts/measure --spec %i --out /var/lib/hacknyang-soc/measure
+TimeoutStartSec=infinity
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hacknyang-soc

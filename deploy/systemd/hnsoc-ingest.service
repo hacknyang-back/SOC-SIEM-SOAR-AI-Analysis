@@ -1,0 +1,33 @@
+[Unit]
+Description=HackNyang SOC Nexus - ingest (Wazuh alerts/archives -> SQLite)
+Documentation=file:/opt/hacknyang-soc/docs/ARCHITECTURE.md
+After=wazuh-manager.service
+Wants=wazuh-manager.service
+
+[Service]
+Type=simple
+User=hnsoc
+Group=hnsoc
+WorkingDirectory=/opt/hacknyang-soc
+Environment=HNSOC_CONFIG=/etc/hacknyang-soc/soc.yaml PYTHONUNBUFFERED=1
+ExecStart=/opt/hacknyang-soc/.venv/bin/python -m soc.ingest
+Restart=always
+RestartSec=3
+# 자원 상한: 폭주해도 Wazuh를 굶기지 않는다. Wazuh 유닛에는 제한을 걸지 않는다.
+MemoryHigh=160M
+MemoryMax=256M
+CPUWeight=50
+# 최소 권한
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/var/lib/hacknyang-soc
+ReadOnlyPaths=/var/ossec/logs
+
+[Install]
+WantedBy=multi-user.target

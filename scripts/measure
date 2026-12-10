@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""자원·지연 측정기. N초 동안 5초 간격으로 표본을 CSV에 쓰고 요약(JSON)을 남긴다.
+  scripts/measure --label S1 --seconds 900 --out evidence/M08
+측정 항목: MemAvailable, swap 사용, 프로세스군별 RSS(wazuh / hnsoc-web / hnsoc-ingest), load, 디스크,
+events.db 크기·건수 증가(EPS), 반입 지연(최근 1분 p95), OOM kill 횟수(/proc/vmstat).
+swap·탐지 설정은 건드리지 않는다. 읽기만 한다."""
+import argparse
+import csv
+import json
+import os
+import sqlite3
+import sys
+import time
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from soc import config  # noqa: E402
+
+
+def meminfo():
+    out = {}
+    for line in open("/proc/meminfo"):
+        k, v = line.split(":")
+        out[k] = int(v.split()[0])  # kB
+    return out
+
+
+def oom_kills():
+    for line in open("/proc/vmstat"):
+        if line.startswith("oom_kill "):
+            return int(line.split()[1])
+    return 0
+
+
+def rss_by_group():
+    """프로세스군별 RSS 합(MiB). 공유 페이지가 중복 계산될 수 있어 상한값이다."""
+    g = {"wazuh": 0, "hnsoc_web": 0, "hnsoc_ingest": 0, "claude": 0}
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            cmd = open(f"/proc/{pid}/cmdline", "rb").read().replace(b"\0", b" ").decode("utf-8", "replace")
+            rss = next(int(x.split()[1]) for x in open(f"/proc/{pid}/status") if x.startswith("VmRSS:"))
+        except (OSError, StopIteration):
+            continue
+        key = ("hnsoc_web" if "soc.web" in cmd else "hnsoc_ingest" if "soc.ingest" in cmd else
+               "wazuh" if "/var/ossec/" in cmd or cmd.startswith("wazuh-") else
+               "claude" if "claude" in cmd.split(" ")[0] else None)
+        if key:
+            g[key] += rss
+    return {k: round(v / 1024, 1) for k, v in g.items()}
+
+
+def db_stats(path):
+    """(전체 건수, 최근 1분 반입 지연 p95 ms, 표본 수). 읽기 전용."""
+    try:
+        c = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        total = c.execute("SELECT ifnull(max(id),0) FROM events").fetchone()[0]
+        now = int(time.time() * 1000)
+        d = [r[0] for r in c.execute("SELECT ingested_at - ts FROM events WHERE ingested_at > ? ORDER BY 1", (now - 60000,))]
+        c.close()
+        return total, (d[min(len(d) - 1, int(len(d) * .95))] if d else None), len(d)
+    except sqlite3.Error:
+        return None, None, 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--label", default="run")
+    ap.add_argument("--seconds", type=int, default=900)
+    ap.add_argument("--interval", type=float, default=5)
+    ap.add_argument("--out", default="evidence/M08")
+    ap.add_argument("--spec", help="LABEL:SECONDS (systemd 템플릿용)")
+    a = ap.parse_args()
+    if a.spec:
+        a.label, _, s = a.spec.partition(":")
+        a.seconds = int(s or 900)
+    cfg = config.load()
+    os.makedirs(a.out, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    base = os.path.join(a.out, f"measure-{a.label}-{stamp}")
+    cols = ["time", "mem_available_mib", "swap_used_mib", "rss_wazuh_mib", "rss_hnsoc_web_mib", "rss_hnsoc_ingest_mib",
+            "rss_claude_mib", "load1", "disk_free_gib", "events_db_mib", "events_total", "eps", "ingest_delay_p95_ms", "oom_kills"]
+    rows, oom0, last_total, last_t = [], oom_kills(), None, None
+    end = time.monotonic() + a.seconds
+    with open(base + ".csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        while True:
+            m, g = meminfo(), rss_by_group()
+            total, p95, _n = db_stats(cfg["events_db"])
+            t = time.monotonic()
+            eps = round((total - last_total) / (t - last_t), 1) if total is not None and last_total is not None else 0
+            last_total, last_t = total, t
+            st = os.statvfs(cfg["data_dir"])
+            size = sum(os.path.getsize(p) for p in (cfg["events_db"], cfg["events_db"] + "-wal") if os.path.exists(p))
+            row = [datetime.now(timezone.utc).isoformat(timespec="seconds"), round(m["MemAvailable"] / 1024),
+                   round((m["SwapTotal"] - m["SwapFree"]) / 1024), g["wazuh"], g["hnsoc_web"], g["hnsoc_ingest"], g["claude"],
+                   os.getloadavg()[0], round(st.f_bavail * st.f_frsize / 2**30, 1), round(size / 2**20, 1), total, eps,
+                   p95, oom_kills() - oom0]
+            w.writerow(row)
+            f.flush()
+            rows.append(dict(zip(cols, row)))
+            if time.monotonic() >= end:
+                break
+            time.sleep(a.interval)
+
+    def col(k):
+        return [r[k] for r in rows if r[k] is not None]
+    delays = sorted(col("ingest_delay_p95_ms"))
+    summary = {
+        "label": a.label, "seconds": a.seconds, "samples": len(rows), "started": rows[0]["time"], "ended": rows[-1]["time"],
+        "mem_total_mib": round(meminfo()["MemTotal"] / 1024), "mem_available_min_mib": min(col("mem_available_mib")),
+        "swap_used_max_mib": max(col("swap_used_mib")), "swap_used_start_mib": rows[0]["swap_used_mib"],
+        "rss_max_mib": {k: max(col(f"rss_{k}_mib")) for k in ("wazuh", "hnsoc_web", "hnsoc_ingest", "claude")},
+        "load1_max": max(col("load1")), "eps_avg": round(sum(col("eps")) / max(len(rows) - 1, 1), 1), "eps_max": max(col("eps")),
+        "events_added": (rows[-1]["events_total"] or 0) - (rows[0]["events_total"] or 0),
+        "ingest_delay_p95_ms_worst": delays[-1] if delays else None,
+        "ingest_delay_p95_ms_median": delays[len(delays) // 2] if delays else None,
+        "oom_kills": rows[-1]["oom_kills"],
+        "criteria": {"mem_available_min>=300MiB": min(col("mem_available_mib")) >= 300, "oom_kills==0": rows[-1]["oom_kills"] == 0,
+                     "ingest_delay_p95<=10s": (delays[-1] <= 10000) if delays else None},
+    }
+    with open(base + ".json", "w") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1)
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

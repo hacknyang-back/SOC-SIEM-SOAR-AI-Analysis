@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>}
+set -euo pipefail
+APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
+UNITS="hnsoc-ingest hnsoc-web"
+need_root() { [ "$(id -u)" = 0 ] || { echo "root 권한이 필요합니다: sudo soc-ctl $*" >&2; exit 1; }; }
+py() { sudo -u hnsoc env HNSOC_CONFIG=$ETC/soc.yaml "$APP/.venv/bin/python" "$@"; }
+
+case "${1:-}" in
+  start)   need_root "$@"; systemctl start $UNITS;;
+  stop)    need_root "$@"; systemctl stop $UNITS;;
+  restart) need_root "$@"; systemctl restart $UNITS;;
+  status)
+    for u in wazuh-manager $UNITS; do printf '%-16s %s\n' "$u" "$(systemctl is-active "$u" 2>/dev/null || true)"; done
+    ss -ltnH 2>/dev/null | awk '$4 ~ /:(8443|55000|1514|1515)$/ {print "listen", $4}' | sort -u
+    grep -E '^(MemAvailable|SwapFree)' /proc/meminfo
+    df -h "$DATA" 2>/dev/null | tail -1
+    ;;
+  backup)
+    # SQLite 온라인 백업(서비스 중에도 일관). 설정·플레이북 포함, 비밀값(secrets.env)과 TLS 키는 포함하지 않는다.
+    need_root "$@"
+    out="$DATA/backups/hnsoc-backup-$(date +%Y%m%d-%H%M%S)"
+    install -d -o hnsoc -g hnsoc -m 0750 "$out"
+    py - "$DATA" "$out" "${2:-}" <<'PY'
+import sqlite3, sys
+data, out, with_events = sys.argv[1], sys.argv[2], sys.argv[3] == "--with-events"
+for name in ["soc.db"] + (["events.db"] if with_events else []):
+    src = sqlite3.connect(f"file:{data}/{name}?mode=ro", uri=True)
+    dst = sqlite3.connect(f"{out}/{name}")
+    src.backup(dst)
+    assert dst.execute("PRAGMA integrity_check").fetchone()[0] == "ok", name
+    dst.close(); src.close()
+    print("backed up", name)
+PY
+    cp -p "$ETC/soc.yaml" "$out/"; cp -rp "$DATA/playbooks" "$out/" 2>/dev/null || true
+    tar -C "$(dirname "$out")" -czf "$out.tar.gz" "$(basename "$out")" && rm -rf "$out"
+    chown hnsoc:hnsoc "$out.tar.gz"; chmod 640 "$out.tar.gz"
+    echo "$out.tar.gz"
+    ;;
+  restore)
+    need_root "$@"
+    f="${2:?사용: soc-ctl restore <백업.tar.gz>}"
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    tar -C "$tmp" -xzf "$f"
+    d="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)"
+    [ -f "$d/soc.db" ] || { echo "백업에 soc.db가 없습니다" >&2; exit 1; }
+    [ "$(sqlite3 "$d/soc.db" 'PRAGMA integrity_check' 2>/dev/null || python3 -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('PRAGMA integrity_check').fetchone()[0])" "$d/soc.db")" = ok ] || { echo "백업 무결성 검사 실패" >&2; exit 1; }
+    systemctl stop $UNITS
+    keep="$DATA/backups/pre-restore-$(date +%Y%m%d-%H%M%S)"; install -d -o hnsoc -g hnsoc -m 0750 "$keep"
+    for n in soc.db events.db; do
+      [ -f "$d/$n" ] || continue
+      for s in "" -wal -shm; do [ -f "$DATA/$n$s" ] && mv "$DATA/$n$s" "$keep/"; done   # 현재 상태는 지우지 않고 옮겨 둔다
+      install -o hnsoc -g hnsoc -m 0640 "$d/$n" "$DATA/$n"
+    done
+    [ -d "$d/playbooks" ] && cp -rp "$d/playbooks/." "$DATA/playbooks/" && chown -R hnsoc:hnsoc "$DATA/playbooks"
+    systemctl start $UNITS
+    echo "복구 완료. 직전 상태는 $keep 에 보관했습니다."
+    ;;
+  update)
+    # 새 소스 디렉터리로 코드를 교체한다. 데이터·설정은 그대로. 실패하면 서비스가 뜨지 않으므로 직전 백업으로 되돌린다.
+    need_root "$@"
+    src="${2:?사용: soc-ctl update <소스 디렉터리>}"
+    "$0" backup >/dev/null
+    bash "$src/scripts/install.sh" --no-start
+    systemctl restart $UNITS; sleep 4; "$0" status
+    ;;
+  *) echo "사용: soc-ctl {start|stop|restart|status|backup [--with-events]|restore <파일>|update <소스 디렉터리>}"; exit 1;;
+esac

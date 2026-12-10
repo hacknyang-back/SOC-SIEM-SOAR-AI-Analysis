@@ -1,0 +1,32 @@
+[Unit]
+Description=HackNyang SOC Nexus - web console, correlation, SOAR, AI
+Documentation=file:/opt/hacknyang-soc/README.md
+After=network-online.target hnsoc-ingest.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hnsoc
+Group=hnsoc
+WorkingDirectory=/opt/hacknyang-soc
+Environment=HNSOC_CONFIG=/etc/hacknyang-soc/soc.yaml PYTHONUNBUFFERED=1 HOME=/var/lib/hacknyang-soc
+# 비밀값(Wazuh API 계정, AI 토큰)은 이 파일에서만 읽는다. root:hnsoc 0640.
+EnvironmentFile=-/etc/hacknyang-soc/secrets.env
+ExecStart=/opt/hacknyang-soc/.venv/bin/python -m soc.web
+Restart=always
+RestartSec=3
+# AI 분석용 claude CLI 자식 프로세스(호출당 약 150 MiB)를 포함한 상한
+MemoryHigh=420M
+MemoryMax=640M
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/hacknyang-soc
+ReadOnlyPaths=/etc/hacknyang-soc
+
+[Install]
+WantedBy=multi-user.target

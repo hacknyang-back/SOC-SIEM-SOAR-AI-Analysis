@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# HackNyang SOC Nexus 설치 (root). 여러 번 실행해도 안전하며 기존 설정·데이터를 덮어쓰지 않는다.
+#   sudo bash scripts/install.sh [--bind <IP>] [--no-start]
+# 전제: Wazuh Manager 4.14.x가 설치되어 있고 deploy/wazuh/apply-lab-config.sh, setup-api.sh를 실행했다.
+# 배치: /opt/hacknyang-soc(코드, root 소유·읽기 전용), /etc/hacknyang-soc(설정·비밀값),
+#       /var/lib/hacknyang-soc(DB·백업, hnsoc 소유). 서비스 계정 hnsoc는 로그인할 수 없다.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "root로 실행하세요: sudo bash $0" >&2; exit 1; }
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
+BIND="" START=1
+while [ $# -gt 0 ]; do case "$1" in --bind) BIND="$2"; shift 2;; --no-start) START=0; shift;; *) echo "알 수 없는 옵션 $1" >&2; exit 1;; esac; done
+[ -n "$BIND" ] || BIND="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -1)"
+[ -n "$BIND" ] || BIND=127.0.0.1
+
+echo "== 1/7 패키지"
+command -v setfacl >/dev/null && python3 -c 'import venv, ensurepip' 2>/dev/null || {
+  apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq acl python3-venv openssl >/dev/null; }
+
+echo "== 2/7 계정·디렉터리"
+getent passwd hnsoc >/dev/null || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin hnsoc
+install -d -o root -g root -m 0755 "$APP"
+install -d -o root -g hnsoc -m 0750 "$ETC"
+install -d -o hnsoc -g hnsoc -m 0750 "$DATA" "$DATA/backups" "$DATA/playbooks" "$DATA/measure"
+
+echo "== 3/7 코드 배치 ($SRC → $APP)"
+if [ "$SRC" != "$APP" ]; then
+  tar -C "$SRC" --exclude=.git --exclude=.venv --exclude=var --exclude=evidence --exclude=__pycache__ --exclude=.pytest_cache -cf - . | tar -C "$APP" -xf -
+fi
+chown -R root:root "$APP"; chmod -R go-w "$APP"
+[ -x "$APP/.venv/bin/python" ] || python3 -m venv "$APP/.venv"
+"$APP/.venv/bin/pip" install -q --disable-pip-version-check -r "$APP/requirements.txt"
+
+echo "== 4/7 설정 ($ETC)"
+bash "$APP/scripts/gen-tls.sh" "$ETC/tls" "$BIND" "$(hostname)" >/dev/null
+chgrp -R hnsoc "$ETC/tls"; chmod 750 "$ETC/tls"; chmod 640 "$ETC/tls/server.key"; chmod 600 "$ETC/tls/ca.key"
+if [ ! -f "$ETC/soc.yaml" ]; then
+  cat > "$ETC/soc.yaml" <<YAML
+# HackNyang SOC Nexus 설정. 바꾼 뒤: sudo soc-ctl restart
+data_dir: $DATA
+timezone: Asia/Seoul
+wazuh:
+  logs_dir: /var/ossec/logs
+  api_url: https://127.0.0.1:55000
+  api_cert: $ETC/wazuh-api.crt
+web:
+  host: $BIND          # 실습망 주소에만 바인딩. 0.0.0.0으로 두지 않는다
+  port: 8443
+  tls_cert: $ETC/tls/server.crt
+  tls_key: $ETC/tls/server.key
+  advertise_ip: $BIND
+retention: {event_days: 7, alert_days: 30}
+protected:             # 대응(차단) 대상이 될 수 없는 관리 경로
+  agents: ["000"]
+  ips: ["127.0.0.1", "$BIND"]
+  cidrs: []
+ai:
+  cli_path: ""         # claude_cli Provider의 실행 파일 경로(웹에서 바꿀 수 없음)
+  allowed_hosts: []    # openai_compat Provider가 접속할 수 있는 호스트
+connectors: {allowed_hosts: []}
+YAML
+fi
+chown root:hnsoc "$ETC/soc.yaml"; chmod 640 "$ETC/soc.yaml"
+[ -f "$ETC/secrets.env" ] || { install -o root -g hnsoc -m 0640 /dev/null "$ETC/secrets.env"; echo "  secrets.env가 비어 있습니다 → deploy/wazuh/setup-api.sh 실행 필요"; }
+chown root:hnsoc "$ETC/secrets.env"; chmod 640 "$ETC/secrets.env"
+[ -f "$ETC/wazuh-api.crt" ] && chmod 644 "$ETC/wazuh-api.crt"
+
+echo "== 5/7 Wazuh 로그 읽기 권한 (ACL, 읽기 전용)"
+# wazuh 그룹에 넣지 않는다(그룹은 설정·키까지 읽을 수 있다). 필요한 두 디렉터리만 읽기 ACL을 준다.
+if [ -d /var/ossec/logs ]; then
+  setfacl -m u:hnsoc:x /var/ossec /var/ossec/logs
+  for d in alerts archives; do
+    [ -d "/var/ossec/logs/$d" ] || continue
+    setfacl -R -m u:hnsoc:rX "/var/ossec/logs/$d"
+    find "/var/ossec/logs/$d" -type d -exec setfacl -d -m u:hnsoc:rX {} +   # 회전으로 새로 생기는 파일·디렉터리
+  done
+else
+  echo "  /var/ossec/logs가 없습니다(Wazuh 미설치). 설치 후 이 스크립트를 다시 실행하세요."
+fi
+
+echo "== 6/7 systemd"
+install -m 0644 "$APP"/deploy/systemd/*.service /etc/systemd/system/
+install -m 0755 "$APP/scripts/soc-ctl" /usr/local/bin/soc-ctl
+systemctl daemon-reload
+systemctl enable -q hnsoc-ingest hnsoc-web
+if [ "$START" = 1 ]; then systemctl restart hnsoc-ingest hnsoc-web; sleep 4; fi
+
+echo "== 7/7 확인"
+systemctl is-active hnsoc-ingest hnsoc-web || true
+if [ -f "$DATA/initial-admin-password" ]; then
+  echo "초기 관리자 비밀번호 파일: $DATA/initial-admin-password (sudo cat 으로 확인, 첫 로그인 때 변경)"
+fi
+echo "웹 콘솔: https://$BIND:8443/   (브라우저에 $ETC/tls/ca.crt 를 신뢰 CA로 등록하면 경고가 없어집니다)"
+if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+  echo "ufw가 켜져 있습니다. 실습망에서만 열려면(예): ufw allow from <실습망 CIDR> to any port 8443,1514,1515 proto tcp"
+else
+  echo "방화벽(ufw)은 건드리지 않았습니다. 켤 때는 SSH부터 허용하세요: ufw allow OpenSSH"
+fi
