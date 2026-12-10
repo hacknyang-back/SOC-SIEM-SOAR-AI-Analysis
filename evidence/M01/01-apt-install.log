@@ -1,0 +1,24 @@
+패키지 목록을 읽는 중입니다...
+의존성 트리를 만드는 중입니다...
+상태 정보를 읽는 중입니다...
+다음 패키지가 자동으로 설치되었지만 더 이상 필요하지 않습니다:
+  libfwupd2 libfwupdplugin5 libgcab-1.0-0 libsmbios-c2
+  linux-headers-6.8.0-40-generic linux-hwe-6.8-headers-6.8.0-40
+  linux-hwe-6.8-tools-6.8.0-40 linux-image-6.8.0-40-generic
+  linux-modules-6.8.0-40-generic linux-modules-extra-6.8.0-40-generic
+  linux-tools-6.8.0-40-generic
+'sudo apt autoremove'를 이용하여 제거하십시오.
+제안하는 패키지:
+  expect
+다음 새 패키지를 설치할 것입니다:
+  wazuh-manager
+0개 업그레이드, 1개 새로 설치, 0개 제거 및 19개 업그레이드 안 함.
+642 M바이트 아카이브를 받아야 합니다.
+이 작업 후 1,244 M바이트의 디스크 공간을 더 사용하게 됩니다.
+받기:1 https://packages.wazuh.com/4.x/apt stable/main amd64 wazuh-manager amd64 4.14.11-1 [642 MB]
+내려받기 642 M바이트, 소요시간 55초 (11.6 M바이트/초)
+Selecting previously unselected package wazuh-manager.
+(데이터베이스 읽는중 ...(데이터베이스 읽는중 ...5%(데이터베이스 읽는중 ...10%(데이터베이스 읽는중 ...15%(데이터베이스 읽는중 ...20%(데이터베이스 읽는중 ...25%(데이터베이스 읽는중 ...30%(데이터베이스 읽는중 ...35%(데이터베이스 읽는중 ...40%(데이터베이스 읽는중 ...45%(데이터베이스 읽는중 ...50%(데이터베이스 읽는중 ...55%(데이터베이스 읽는중 ...60%(데이터베이스 읽는중 ...65%(데이터베이스 읽는중 ...70%(데이터베이스 읽는중 ...75%(데이터베이스 읽는중 ...80%(데이터베이스 읽는중 ...85%(데이터베이스 읽는중 ...90%(데이터베이스 읽는중 ...95%(데이터베이스 읽는중 ...100%(데이터베이스 읽는중 ...현재 266342개의 파일과 디렉터리가 설치되어 있습니다.)
+Preparing to unpack .../wazuh-manager_4.14.11-1_amd64.deb ...
+Unpacking wazuh-manager (4.14.11-1) ...
+wazuh-manager (4.14.11-1) 설정하는 중입니다 ...

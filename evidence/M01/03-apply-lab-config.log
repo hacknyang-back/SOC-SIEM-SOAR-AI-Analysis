@@ -1,0 +1,11 @@
+OK  global/jsonout_output=yes
+OK  global/alerts_log=yes
+OK  global/logall=no
+OK  global/logall_json=yes
+OK  vulnerability-detection/enabled=no
+OK  indexer/enabled=no
+OK  auth/use_password=yes
+에이전트 등록 비밀번호를 만들었습니다: /var/ossec/etc/authd.pass (sudo cat 으로 확인)
+2026/12/10 17:04:06 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 31690400 nodes: 25% of 3868 MiB of physical memory, 32 bytes per node.
+active
+적용 완료. 오류 확인: grep -E 'ERROR|CRITICAL' /var/ossec/logs/ossec.log | tail

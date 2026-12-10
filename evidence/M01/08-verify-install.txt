@@ -1,0 +1,13 @@
+PASS  서비스 wazuh-manager active
+PASS  서비스 hnsoc-ingest active
+PASS  서비스 hnsoc-web active
+PASS  서비스 계정 hnsoc는 로그인 불가
+PASS  hnsoc는 wazuh 그룹이 아님
+PASS  hnsoc-web이 root가 아님
+PASS  Wazuh API가 127.0.0.1에만 바인딩
+PASS  웹 콘솔이 0.0.0.0에 바인딩되지 않음
+PASS  secrets.env 권한 640 root:hnsoc
+PASS  Indexer·Dashboard·Filebeat 미설치
+PASS  wazuh-manager 버전 고정(apt-mark hold)
+PASS  웹 응답(로그인 화면)
+PASS  기본 Wazuh API 비밀번호(wazuh/wazuh) 거부

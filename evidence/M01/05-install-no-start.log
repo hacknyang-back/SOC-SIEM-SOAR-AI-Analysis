@@ -1,0 +1,12 @@
+== 1/7 패키지
+== 2/7 계정·디렉터리
+== 3/7 코드 배치 (/home/guru/security-operations-center → /opt/hacknyang-soc)
+== 4/7 설정 (/etc/hacknyang-soc)
+  secrets.env가 비어 있습니다 → deploy/wazuh/setup-api.sh 실행 필요
+== 5/7 Wazuh 로그 읽기 권한 (ACL, 읽기 전용)
+== 6/7 systemd
+== 7/7 확인
+inactive
+inactive
+웹 콘솔: https://192.168.111.155:8443/   (브라우저에 /etc/hacknyang-soc/tls/ca.crt 를 신뢰 CA로 등록하면 경고가 없어집니다)
+방화벽(ufw)은 건드리지 않았습니다. 켤 때는 SSH부터 허용하세요: ufw allow OpenSSH

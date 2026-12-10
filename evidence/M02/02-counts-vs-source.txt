@@ -1,0 +1,11 @@
+# 원본 줄 수 vs DB 건수 2026-12-10 17:08:24
+/var/ossec/logs/alerts/alerts.json
+  checkpoint offset 2148495, 줄 295, DB alert 295건, 반입 오류 0건, id 있는 줄 295 → 일치
+/var/ossec/logs/archives/archives.json
+  checkpoint offset 2148489, 줄 565, DB event 565건, 반입 오류 0건, id 있는 줄 214 → 일치
+ingest_status: [('/var/ossec/logs/alerts/alerts.json', 'alert', 'ok', 1796890095122, 1796890094419, 0, 0.0, 295, 0, 1796890104140), ('/var/ossec/logs/archives/archives.json', 'event', 'ok', 1796890103137, 1796890102422, 0, 1.5, 565, 0, 1796890104140)]
+지연(ingested_at - ts) ms, 최근 500건:  (627, 132087.976, 178082)
+ts 파싱 실패(0/NULL): 0
+종류×location: [('event', 'sca', 422), ('alert', 'sca', 209), ('event', 'journald', 135), ('alert', 'journald', 84), ('event', 'rootcheck', 4), ('alert', 'wazuh-monitord', 2), ('event', 'last -n 20', 2), ('event', 'wazuh-monitord', 2)]
+archives 항목의 id 유무 예: [('1796890102.876355', ['timestamp', 'agent', 'manager', 'id', 'full_log', 'predecoder', 'decoder', 'location']), ('1796890102.876355', ['timestamp', 'agent', 'manager', 'id', 'full_log', 'predecoder', 'decoder', 'location'])]
+RESULT PASS

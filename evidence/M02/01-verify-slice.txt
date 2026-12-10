@@ -1,0 +1,5 @@
+보냄: HNSOC-TEST-030eb49e-df8b-4b8e-819d-57d3dd008ea9
+   ('alert', '100100', 3, '000', 'journald', 1796890068410, 1796890069073)
+   ('event', '100100', 3, '000', 'journald', 1796890068410, 1796890069076)
+KINDS alert,event
+PASS: 이벤트(archives)와 경보(alerts) 모두 반입됨 — 1139 ms

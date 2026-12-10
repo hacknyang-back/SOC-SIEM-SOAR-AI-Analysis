@@ -1,0 +1,20 @@
+# Wazuh API 보안 확인 2026-12-10T17:07:11+09:00
+## 바인딩
+LISTEN 0      2048       127.0.0.1:55000 0.0.0.0:*
+## 기본 비밀번호 로그인(실패해야 함)
+wazuh: {"title": "Unauthorized", "detail": "Invalid credentials"}
+
+wazuh-wui: {"title": "Unauthorized", "detail": "Invalid credentials"}
+
+## hnsoc-ro
+GET /manager/status → OK analysisd=running
+GET /agents → [{'name': 'dev-linux-01', 'status': 'active', 'id': '000'}]
+PUT /active-response agents_list=000 → Permission Denied
+POST /security/users (계정 생성 시도) → Permission Denied
+PUT /logtest → rule 5710 level 5
+## hnsoc-ar
+GET /manager/status → Permission Denied
+GET /agents → [{'name': 'dev-linux-01', 'status': 'active', 'id': '000'}]
+PUT /active-response agents_list=000 → Permission Denied
+POST /security/users (계정 생성 시도) → Permission Denied
+PUT /logtest → Permission Denied

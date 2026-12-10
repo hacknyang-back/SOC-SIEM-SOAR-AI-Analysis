@@ -1,0 +1,32 @@
+# 설치 전 기준 2026-12-10T17:00:17+09:00
+## uname
+Linux dev-linux-01 6.8.0-149-generic #149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC  x86_64 x86_64 x86_64 GNU/Linux
+## os
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+VERSION_ID="22.04"
+## free -m
+               총계         사용        여분      공유    버퍼/캐시    가용
+메모리:       3868        1266        1498          23        1103        2298
+스  왑:       3897         867        3030
+## meminfo
+MemTotal:        3961300 kB
+MemAvailable:    2354144 kB
+SwapTotal:       3991548 kB
+SwapFree:        3102728 kB
+## df
+파일 시스템     크기  사용  가용 사용% 마운트위치
+/dev/sda3        39G   20G   18G   53% /
+## packages
+(wazuh/filebeat/opensearch 없음)
+## listening
+LISTEN 0.0.0.0:22
+LISTEN 127.0.0.1:46111
+LISTEN 127.0.0.1:631
+LISTEN 127.0.0.1:8443
+LISTEN 127.0.0.53%lo:53
+LISTEN [::1]:631
+LISTEN [::]:22
+## ufw
+상태: 비활성
+## oom_kill
+oom_kill 0

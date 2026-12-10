@@ -1,0 +1,5 @@
+  hnsoc-ro (id 100) roles=2,100
+  hnsoc-ar (id 101) roles=101
+  hnsoc-ar active-response:command = {'agent:id:*': 'allow', 'agent:id:000': 'deny'}
+API 인증서 SHA-256: 83:C7:BD:0C:6C:F9:6D:E0:6F:A7:26:6E:F9:10:C2:00:46:A0:3D:C8:BC:FE:61:03:01:D7:67:13:93:D5:37:95
+완료. 바인딩 확인: ss -ltnp | grep 55000

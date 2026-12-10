@@ -1,0 +1,63 @@
+# Manager 기동 후 2026-12-10T17:04:37+09:00
+## wazuh-control status
+wazuh-clusterd not running...
+wazuh-modulesd is running...
+wazuh-monitord is running...
+wazuh-logcollector is running...
+wazuh-remoted is running...
+wazuh-syscheckd is running...
+wazuh-analysisd is running...
+wazuh-maild not running...
+wazuh-execd is running...
+wazuh-db is running...
+wazuh-authd is running...
+wazuh-agentlessd not running...
+wazuh-integratord not running...
+wazuh-csyslogd not running...
+wazuh-apid is running...
+## ar.conf
+restart-ossec0 - restart-ossec.sh - 0
+restart-ossec0 - restart-ossec.cmd - 0
+restart-wazuh0 - restart-ossec.sh - 0
+restart-wazuh0 - restart-ossec.cmd - 0
+restart-wazuh0 - restart-wazuh - 0
+restart-wazuh0 - restart-wazuh.exe - 0
+firewall-drop180 - firewall-drop - 180
+## listening
+0.0.0.0:55000 users:(("python3",pid=67079,fd=46))
+0.0.0.0:1514 users:(("wazuh-remoted",pid=67219,fd=4))
+0.0.0.0:1515 users:(("wazuh-authd",pid=67113,fd=6))
+[::]:55000 users:(("python3",pid=67079,fd=48))
+## ossec.log ERROR/CRITICAL/WARNING
+2026/12/10 17:04:24 indexer-connector: WARNING: No username and password found in the keystore, using default values.
+2026/12/10 17:04:24 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-packages-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:24 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-system-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:24 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-processes-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-ports-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-hotfixes-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-hardware-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-protocols-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-interfaces-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-networks-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-users-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:25 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-groups-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:26 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-browser-extensions-dev-linux-01', retrying until the connection is successful.
+2026/12/10 17:04:26 indexer-connector: WARNING: IndexerConnector initialization failed for index 'wazuh-states-inventory-services-dev-linux-01', retrying until the connection is successful.
+## logs dir
+/var/ossec/logs/alerts:
+합계 1308
+drwxr-x--- 3 wazuh wazuh   4096 12월 10 17:04 .
+drwxrwx--- 8 wazuh wazuh   4096 12월 10 17:04 ..
+drwxr-x--- 3 wazuh wazuh   4096 12월 10 17:04 2026
+-rw-r----- 2 wazuh wazuh 496165 12월 10 17:04 alerts.json
+-rw-r----- 2 wazuh wazuh 827080 12월 10 17:04 alerts.log
+
+/var/ossec/logs/archives:
+합계 904
+drwxr-x--- 3 wazuh wazuh   4096 12월 10 17:04 .
+drwxrwx--- 8 wazuh wazuh   4096 12월 10 17:04 ..
+drwxr-x--- 3 wazuh wazuh   4096 12월 10 17:04 2026
+-rw-r----- 2 wazuh wazuh 913067 12월 10 17:04 archives.json
+-rw-r----- 2 wazuh wazuh      0 12월 10 17:04 archives.log
+## packages
+hi wazuh-manager 4.14.11-1

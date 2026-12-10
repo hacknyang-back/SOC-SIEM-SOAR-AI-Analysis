@@ -39,21 +39,25 @@ PIN="sha256//$(openssl x509 -in "$CRT" -pubkey -noout | openssl pkey -pubin -out
 # 2) 관리자 인증: 저장된 비밀번호가 있으면 그것으로, 없으면 설치 기본값으로 로그인해 즉시 변경
 ADMIN_PASS_FILE="$ETC/wazuh-admin.pass"
 login() { api -K <(printf 'user = "%s:%s"\n' "${2:-wazuh}" "$1") -X POST "$API/security/user/authenticate?raw=true"; }
+userid() { call GET "/security/users?search=$1" | jget "[u['id'] for u in d['data']['affected_items'] if u['username']=='$1'][0]"; }
 if [ -s "$ADMIN_PASS_FILE" ]; then
   TOKEN="$(login "$(cat "$ADMIN_PASS_FILE")")"
 else
   TOKEN="$(login wazuh)"
   case "$TOKEN" in eyJ*) ;; *) echo "기본 계정으로 로그인하지 못했습니다: $TOKEN" >&2; exit 1;; esac
   NEW="$(genpw)"
-  (umask 077; printf '%s' "$NEW" > "$ADMIN_PASS_FILE")
-  for name in wazuh wazuh-wui; do
-    uid="$(call GET "/security/users?search=$name" | jget "[u['id'] for u in d['data']['affected_items'] if u['username']=='$name'][0]")"
-    pw="$NEW"; [ "$name" = wazuh-wui ] && pw="$(genpw)"   # wazuh-wui는 쓰지 않으므로 버리는 무작위 값
-    call PUT "/security/users/$uid" "{\"password\": \"$pw\"}" | jget "'  '+'$name'+' password changed: '+str(d.get('error'))"
-  done
-  TOKEN="$(login "$NEW")"
+  call PUT "/security/users/$(userid wazuh)" "{\"password\": \"$NEW\"}" | jget "d['error']" | grep -qx 0 \
+    || { echo "wazuh 비밀번호 변경 실패" >&2; exit 1; }
+  (umask 077; printf '%s' "$NEW" > "$ADMIN_PASS_FILE")   # 바뀐 것을 확인한 뒤에만 기록
+  echo "  wazuh password changed"
+  sleep 2; TOKEN="$(login "$NEW")"                         # 비밀번호를 바꾸면 기존 토큰은 무효가 된다
 fi
 case "$TOKEN" in eyJ*) ;; *) echo "관리자 로그인 실패: $TOKEN" >&2; exit 1;; esac
+
+# wazuh-wui(쓰지 않는 계정): 기본 비밀번호로 로그인되면 버리는 무작위 값으로 바꾼다
+case "$(login wazuh-wui wazuh-wui)" in eyJ*)
+  call PUT "/security/users/$(userid wazuh-wui)" "{\"password\": \"$(genpw)\"}" | jget "'  wazuh-wui password changed: '+str(d['error'])";;
+esac
 
 # 3) RBAC: 정책·역할·사용자를 이름으로 찾아 없으면 만든다
 ensure() { # ensure KIND NAME JSON → id   (KIND: policies|roles|users)
@@ -61,12 +65,14 @@ ensure() { # ensure KIND NAME JSON → id   (KIND: policies|roles|users)
   [ "$kind" = users ] && key=username
   id="$(call GET "/security/$kind?search=$name&limit=500" | jget "next((str(x['id']) for x in d['data']['affected_items'] if x['$key']=='$name'), '')")"
   if [ -z "$id" ]; then
-    id="$(call POST "/security/$kind" "$body" | jget "str(d['data']['affected_items'][0]['id']) if d.get('data',{}).get('affected_items') else 'ERR '+str(d)")"
+    id="$(call POST "/security/$kind" "$body" | jget "str(d['data']['affected_items'][0]['id']) if d.get('data',{}).get('affected_items') else ''")"
   fi
+  [ -n "$id" ] || { echo "$kind '$name'을(를) 만들지 못했습니다" >&2; return 1; }
   echo "$id"
 }
-P_LOGTEST="$(ensure policies hnsoc_logtest '{"name":"hnsoc_logtest","policy":{"actions":["logtest:run"],"resources":["*:*:*"],"effect":"allow"}}')"
-P_AR="$(ensure policies hnsoc_ar_allow '{"name":"hnsoc_ar_allow","policy":{"actions":["active-response:command"],"resources":["agent:id:*"],"effect":"allow"}}')"
+# Wazuh는 내용이 같은 정책을 두 번 만들 수 없다(오류 4009). 기본 정책에 같은 것이 있는 둘은 그것을 쓴다.
+P_LOGTEST="$(ensure policies logtest_all_logtest '{}')"        # logtest:run / *:*:* / allow
+P_AR="$(ensure policies agents_commands_agents '{}')"          # active-response:command / agent:id:* / allow
 P_AR_DENY="$(ensure policies hnsoc_ar_deny_manager '{"name":"hnsoc_ar_deny_manager","policy":{"actions":["active-response:command"],"resources":["agent:id:000"],"effect":"deny"}}')"
 P_AGENT_READ="$(ensure policies hnsoc_agent_read '{"name":"hnsoc_agent_read","policy":{"actions":["agent:read"],"resources":["agent:id:*"],"effect":"allow"}}')"
 R_RO_BUILTIN="$(call GET '/security/roles?search=readonly&limit=500' | jget "next(str(x['id']) for x in d['data']['affected_items'] if x['name']=='readonly')")"
@@ -93,6 +99,7 @@ mkuser hnsoc-ar "$R_AR" HNSOC_WAZUH_AR
 
 # 대응 계정으로 직접 로그인해, 적용된 정책에서 Manager(000)가 거부인지 확인한다(읽기 전용 조회)
 AR_PASS="$(grep '^HNSOC_WAZUH_AR_PASS=' "$SECRETS" | cut -d= -f2-)"
+sleep 2   # Wazuh는 보안 설정이 바뀐 초(秒)와 같거나 이전에 발급된 토큰을 무효로 본다
 TOKEN="$(login "$AR_PASS" hnsoc-ar)" call GET /security/users/me/policies | python3 -c '
 import json, sys
 p = json.load(sys.stdin)["data"].get("active-response:command", {})
