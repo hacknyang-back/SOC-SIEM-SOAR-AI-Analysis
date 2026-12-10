@@ -93,5 +93,5 @@
 | 실습 랩 Scenario 01B | P0 | BLOCKED Wazuh·Linux 에이전트 필요 | |
 | 실습 랩 Scenario 02 | P1 | BLOCKED Wazuh 설치 후 | |
 | 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | NOT TESTED | Windows VM 미제공. 설치 스크립트만 준비 |
-| 한국어/영어 전환 | P1 | PARTIAL | 한국어 완성, 영어 문자열 사전은 비어 있음 |
+| 한국어/영어 전환 | P1 | IMPLEMENTED | 화면 문자열 827개 영어 사전(자동 테스트로 누락 검사). 서버 알림 문구 일부는 한국어 |
 | 라이트/다크 테마 | P1 | IMPLEMENTED | 화면 확인 |

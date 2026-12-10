@@ -176,3 +176,14 @@ def test_auto_playbook_ran_on_correlated_incident(site):
     assert site["admin"].get(f"/runs/{run['id']}").status_code == 200
     note = c.execute("SELECT request FROM run_steps WHERE run_id=? AND step_id='notify'", (run["id"],)).fetchone()[0]
     assert "{{" not in note and "사건 #1" in note  # 자리표시자가 실제 값으로 치환됨
+
+
+def test_english_dictionary_covers_every_ui_string(site):
+    from soc import i18n
+    missing = [k for k in i18n.keys() if k not in i18n.EN]
+    assert not missing, missing[:10]
+    site["admin"].cookies.set("lang", "en")
+    try:
+        assert "Security dashboard" in site["admin"].get("/").text
+    finally:
+        site["admin"].cookies.delete("lang")
