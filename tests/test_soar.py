@@ -1,0 +1,133 @@
+"""SOAR 실행기 테스트. Wazuh는 스텁이다(실제 차단·해제 실증은 Scenario 01B에서 실제 에이전트로 한다).
+스텁이 확인해 주는 것은 실행기의 논리다: 승인 전 미실행, 해시 무결성, 독립 관측이 없으면 실패, 중복 실행 잠금."""
+import json
+
+import pytest
+
+from soc import config, db, incidents, soar
+from soc.normalize import INSERT_SQL, normalize
+
+IP = "203.0.113.7"
+
+
+class StubWazuh:
+    agents = [{"id": "000", "name": "soc", "status": "active", "ip": "127.0.0.1"},
+              {"id": "001", "name": "web-01", "status": "active", "ip": "192.168.111.161"}]
+
+    def __init__(self, ev, observe=True):
+        self.ev, self.observe, self.calls = ev, observe, []
+
+    def agent(self, agent_id):
+        return next((a for a in self.agents if a["id"] == agent_id), None)
+
+    def active_response(self, agent_id, command, arguments=None, alert=None):
+        self.calls.append((agent_id, command, alert))
+        if self.observe:  # 에이전트의 active-responses.log가 경보로 돌아온 상황(적용 651, 만료 652)
+            for n, rule in enumerate(("651", "652")):
+                line = json.dumps({"timestamp": "2099-01-01T00:00:0%d.000+0000" % n, "id": f"ar.{rule}.{len(self.calls)}",
+                                   "agent": {"id": agent_id, "name": "web-01"}, "rule": {"id": rule, "level": 3,
+                                   "description": "Host Blocked/Unblocked by firewall-drop Active Response"},
+                                   "data": {"parameters": {"alert": {"data": {"srcip": alert["data"]["srcip"]}}}},
+                                   "full_log": f"active-response/bin/firewall-drop {alert['data']['srcip']}"})
+                self.ev.execute(INSERT_SQL, normalize(line, "alert", 1, n, db.now_ms()))
+        return {"affected_items": [agent_id]}
+
+
+class NoPool:
+    def submit(self, *a, **k):
+        pass
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    ev = db.init_events(str(tmp_path / "events.db"))
+    c = db.open_soc(str(tmp_path / "soc.db"), str(tmp_path / "events.db"))
+    cfg = config.load(str(tmp_path / "none.yaml"))
+    cfg = {**cfg, "data_dir": str(tmp_path)}
+    w = StubWazuh(ev)
+    monkeypatch.setattr(soar, "_pool", NoPool())
+    monkeypatch.setattr(soar, "_state", {"cfg": cfg, "wazuh": w})
+    iid = incidents.create(c, "반복 인증 실패 — " + IP, "correlation", "correlation", "automation")
+    return c, cfg, w, iid
+
+
+def run_row(c, rid):
+    return c.execute("SELECT * FROM playbook_runs WHERE id=?", (rid,)).fetchone()
+
+
+def steps(c, rid):
+    return {s["step_id"]: s["status"] for s in c.execute("SELECT * FROM run_steps WHERE run_id=? ORDER BY idx", (rid,))}
+
+
+def nosleep(_):
+    pass
+
+
+def test_block_playbook_full_path(env):
+    c, cfg, w, iid = env
+    rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    assert run_row(c, rid)["status"] == "waiting_approval" and not w.calls  # 승인 전에는 엔진을 건드리지 않는다
+    with pytest.raises(soar.ActionError):
+        soar.approve(c, rid, "admin", "0" * 64)                              # 다른 내용을 본 승인은 거부
+    soar.approve(c, rid, "admin", run_row(c, rid)["params_hash"], reason="lab")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    r = run_row(c, rid)
+    assert r["status"] == "succeeded" and r["approved_by"] == "admin", (r["error"], steps(c, rid))
+    assert set(steps(c, rid).values()) == {"succeeded"}
+    assert w.calls == [("001", "firewall-drop180", {"data": {"srcip": IP}, "rule": {"id": "100900", "description": f"HNSOC SOAR run {rid}"}})]
+    assert c.execute("SELECT status FROM incidents WHERE id=?", (iid,)).fetchone()[0] == "contained"
+    notes = [e["note"] for e in c.execute("SELECT note FROM evidence WHERE incident_id=?", (iid,))]
+    assert "차단 적용 관측" in notes and "차단 해제 관측" in notes  # 관측 경보가 증거로 남는다
+
+
+def test_api_success_without_observation_is_failure(env, monkeypatch):
+    c, cfg, w, iid = env
+    w.observe = False
+    monkeypatch.setitem(soar.ACTIONS["wazuh.ar.firewall_drop"], "verify_timeout", 0)
+    rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    soar.approve(c, rid, "admin", run_row(c, rid)["params_hash"])
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    r = run_row(c, rid)
+    assert len(w.calls) == 1 and r["status"] == "failed" and "검증 실패" in r["error"]
+    assert steps(c, rid)["block"] == "failed" and steps(c, rid)["contained"] == "skipped"
+    assert c.execute("SELECT status FROM incidents WHERE id=?", (iid,)).fetchone()[0] != "contained"
+
+
+def test_tampering_after_approval_is_refused(env):
+    c, cfg, w, iid = env
+    rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    soar.approve(c, rid, "admin", run_row(c, rid)["params_hash"])
+    c.execute("UPDATE playbook_runs SET params=? WHERE id=?", (json.dumps({"agent_id": "001", "src_ip": "198.51.100.1"}), rid))
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    assert run_row(c, rid)["status"] == "failed" and "무결성" in run_row(c, rid)["error"] and not w.calls
+
+
+def test_protected_targets_and_duplicate_lock(env):
+    c, cfg, w, iid = env
+    for target in ({"agent_id": "000", "src_ip": IP}, {"agent_id": "001", "src_ip": "127.0.0.1"},
+                   {"agent_id": "001", "src_ip": "192.168.111.161"}, {"agent_id": "001", "src_ip": "not-an-ip"}):
+        with pytest.raises(soar.ActionError):
+            soar.request_run(c, cfg, "pb-block-ip", iid, target, "analyst1")
+    soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")
+    with pytest.raises(soar.ActionError, match="이미 진행 중"):
+        soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst2")
+
+
+def test_restart_marks_running_as_interrupted_not_rerun(env):
+    c, cfg, w, iid = env
+    rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")
+    c.execute("UPDATE playbook_runs SET status='verifying' WHERE id=?", (rid,))
+    assert soar.mark_interrupted(c) == 1 and run_row(c, rid)["status"] == "interrupted"
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    assert run_row(c, rid)["status"] == "interrupted" and not w.calls
+
+
+def test_playbook_validation_rejects_unsafe_definitions():
+    ok = {"id": "pb-x1", "steps": [{"id": "a", "type": "approval"}, {"id": "b", "action": "wazuh.ar.firewall_drop"}]}
+    assert soar.validate(ok) == []
+    assert soar.validate({"id": "pb-x2", "steps": [{"id": "b", "action": "wazuh.ar.firewall_drop"}]})      # 승인 없는 차단
+    assert soar.validate({"id": "pb-x3", "steps": [{"id": "b", "action": "shell.exec", "params": {"cmd": "id"}}]})  # 미등록 Action
+    assert soar.validate({"id": "pb-x4", "steps": [{"id": "b", "action": "notify.note", "params": {"message": "m", "extra": 1}}]})
