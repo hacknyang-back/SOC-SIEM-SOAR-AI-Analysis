@@ -60,7 +60,8 @@ def main():
             t0, open_inc = time.time(), None
             while time.time() - t0 < 45 and not open_inc:   # 상관분석이 이번 실패로 새 사건을 만들 때까지
                 m = [int(x) for x in re.findall(r'href="/incidents/(\d+)"', c.get("/incidents?status=new").text)]
-                open_inc = max(m) if m and max(m) > last_inc else None
+                # 이번 주기에 만든 계정 이름이 들어 있는 사건만 건드린다(같은 시각에 생긴 다른 사건을 닫지 않게)
+                open_inc = next((i for i in sorted(m, reverse=True) if i > last_inc and user in c.get(f"/incidents/{i}").text), None)
                 time.sleep(1)
             last_inc = open_inc or last_inc
             log.append({"t": round(time.time()), "do": "ssh-failures", "user": user, "incident": open_inc, "detect_s": round(time.time() - t0, 1)})
