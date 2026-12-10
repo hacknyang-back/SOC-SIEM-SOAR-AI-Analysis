@@ -1,24 +1,32 @@
-# PROJECT_STATUS — HackNyang SOC STEP 01
+# PROJECT_STATUS — HackNyang SOC Nexus STEP 01
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## 현재 위치
-- 진행 중: **M0 → M1 대기(sudo)** / sudo 없이 가능한 M2 코드 선행 개발
-- 차단: sudo NOPASSWD drop-in 미적용 상태(사용자가 터미널에서 실행 예정). `sudo -n true`로 재확인 후 M1 진행.
+## 현재 위치 (2026-12-10)
+- **M1 BLOCKED**: `sudo -n true` 실패(`/etc/sudoers.d/90-hnsoc-dev` 없음). Wazuh 설치부터의 실연동 검증 전체가 여기에 걸려 있다.
+- sudo 없이 가능한 일은 끝냈다: 애플리케이션 전 계층, 38개 화면, 자동 테스트 22건, 설치·운영·측정 스크립트, 합성 벤치.
+- 다음 순서(sudo 확보 즉시): Wazuh 4.14.11-1 설치 → `deploy/wazuh/apply-lab-config.sh` → `scripts/install.sh --no-start` → `deploy/wazuh/setup-api.sh` → `soc-ctl start` → `scripts/verify_slice.sh` → 증거 수집.
+- 실제 Wazuh에서 확인할 미확정 사항: 회전 파일 형태(하드링크·날짜 파일·gz), archives 항목의 id, API Active Response 명령 이름(`firewall-drop180`), RBAC 정책 문법, journald 수집 기본값, Indexer 관련 경고.
 
 ## 마일스톤
 | M | 상태 | 비고 |
 |---|---|---|
-| M0 환경·저장소 | 완료 | `docs/ENVIRONMENT.md`, 사용자 확인 4건 |
-| M1 Wazuh 4.14.11 Lab Edition | BLOCKED (sudo) | |
-| M2 수직 슬라이스 | 진행 | |
-| M3 SIEM Core | - | |
-| M4 사건·상관분석 | - | |
-| M5 SOAR | - | |
-| M6 AI | - | Claude CLI 구독 토큰 방식 선택됨 |
-| M7 Windows·일반 소스 | - | Windows VM 나중에 제공 |
-| M8 P1 화면·교육·i18n | - | |
-| M9 설치 검증·4GiB 측정·보고 | - | |
+| M0 환경·저장소 | 완료 | `docs/ENVIRONMENT.md` |
+| M1 Wazuh 4.14.11 Lab Edition | BLOCKED (sudo) | 스크립트 준비됨, 미실행 |
+| M2 수직 슬라이스 | 코드 완료 / 실증 대기 | `scripts/verify_slice.sh` |
+| M3 SIEM Core | 코드 완료 / 실증 대기 | 벤치 10만 건 완료(`evidence/M08`), 100만 건 실행 중 |
+| M4 사건·상관분석 | 코드 완료 / 실증 대기 | Fixture 테스트 통과 |
+| M5 SOAR | 코드 완료 / 실증 대기 | 01B는 Linux 에이전트 필요 |
+| M6 AI | 코드 완료 / 실증 대기 | 서비스 계정용 토큰 필요 |
+| M7 Windows·일반 소스 | 스크립트만 | Windows VM 나중에 제공 |
+| M8 P1 화면·교육·i18n | 화면 완료, 영어 사전 미완 | |
+| M9 설치 검증·4GiB 측정·보고 | 대기 | |
+
+## 개발 메모
+- 개발 서버: `HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web` (https://127.0.0.1:8443, 개발 계정은 var/ DB에만 존재).
+- `pkill -f soc.web`은 자기 셸까지 죽인다 → `pkill -f "python -m [s]oc\.w[e]b"`를 별도 호출로.
+- 화면 캡처: 스크래치패드의 playwright-core + chromium-headless-shell(`~/.cache/ms-playwright`). 제품 의존성 아님.
+- 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
 
 ## 사용자 대기 항목
 1. `/etc/sudoers.d/90-hnsoc-dev` 생성 (명령은 ENVIRONMENT.md)

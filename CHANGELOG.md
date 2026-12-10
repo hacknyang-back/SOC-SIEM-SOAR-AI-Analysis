@@ -1,0 +1,14 @@
+# Changelog — HackNyang SOC Nexus
+
+## 0.1.0 (개발 중, 2026-12-10)
+- 제품 이름 확정: HackNyang SOC Nexus (넥서스). 헤더·로그인·파비콘·보고서에 반영.
+- 반입기(`hnsoc-ingest`): alerts/archives tail, 체크포인트, 회전·재시작 복구, 손상 줄 보존, 보존 정책.
+- 저장소: events.db(FTS5) / soc.db 분리. 인덱스 `ev_ts(ts,kind,test)`, `ev_dst_ts` 추가.
+- 웹 콘솔 38개 화면: 관제, 탐지·검색, 조사, AI 분석, 대응, 학습·시스템. 라이트/다크.
+- 상관분석 4종, 사건·증거 스냅샷·위험 점수, 억제 규칙, 워치리스트.
+- SOAR: YAML 플레이북, 승인(해시 일치), 실행 상태 머신, 보호 대상, Wazuh Active Response Action.
+- AI: Claude CLI / Anthropic API / OpenAI 호환 어댑터, 마스킹, 근거 ID 검증, 평가 기록.
+- 보안 보강: 보고서 자동 이스케이프, 목록·API 마스킹, 부하 표식 악용 방지, AI 주소 허용 목록, 비밀 이름 패턴 통일.
+- 수정: 플레이북 `on:` 키가 불리언으로 읽혀 자동 트리거가 동작하지 않던 문제, dict 입력의 자리표시자 미치환.
+- 도구: `install.sh`, `soc-ctl`, `measure`, `loadgen.py`, `bench.py`, `verify_*.sh`, Wazuh 설정·API 스크립트, 에이전트 설치 스크립트.
+- 미완: 실제 Wazuh 연동 검증 전체(M1~), 4 GiB 측정, 영어 문자열.

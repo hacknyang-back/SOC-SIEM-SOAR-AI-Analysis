@@ -1,0 +1,93 @@
+# HackNyang SOC Nexus (넥서스)
+
+![HackNyang SOC Nexus — SIEM, SOAR, AI Analysis, 통합 오케스트레이션](assets/SOC-Nexus.png)
+
+실제 **Wazuh Manager** 위에서 동작하는 가벼운 통합 보안 관제 콘솔입니다. RAM 4 GiB VM 한 대에서
+여러 노드의 로그를 모으고, 탐지하고, 사건으로 묶어 조사하고, 승인 뒤 대응하고, AI의 분석을 근거와 함께 받아 볼 수 있게 하는 것이 목표입니다.
+다른 HackNyang 제품(FAC Aegis 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
+
+| 축 | 하는 일 |
+|---|---|
+| **SIEM** | Wazuh의 경보(`alerts.json`)와 전체 이벤트(`archives.json`)를 SQLite+FTS5에 반입해 검색·집계·상관분석 |
+| **SOAR** | YAML 플레이북, 사람의 승인, Wazuh Active Response 실행, 독립 관측으로 결과 검증 |
+| **AI Analysis** | 사건 증거를 마스킹해 보내고, 근거 증거 ID가 달린 구조화 분석을 받아 서버가 검증. AI는 아무것도 실행하지 못함 |
+| **통합 오케스트레이션** | 경보 → 사건 → 증거 → 대응 → 보고서를 한 화면 흐름으로, 선택 Connector 계약 |
+
+## 현재 상태 (2026-12-10)
+
+**개발 중입니다. 아직 실제 Wazuh Manager와 연동해 검증하지 않았습니다.**
+애플리케이션 코드, 38개 화면, 자동 테스트 22건, 설치 스크립트가 준비되어 있고, Wazuh 설치(M1)부터의 실연동 검증이 남았습니다.
+기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로 적습니다. 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+## 구성
+
+```
+Wazuh Agent ─1514/tcp─▶ Wazuh Manager ──▶ alerts.json / archives.json
+                              │                      │ (읽기 전용 ACL)
+                    Server API (127.0.0.1)     hnsoc-ingest ──▶ events.db
+                              ▲                                    │ (읽기 전용 ATTACH)
+                              └────────── hnsoc-web ◀──────────────┘
+                                 웹 콘솔 · 상관분석 · SOAR · AI      └▶ soc.db (사건·증거·감사)
+```
+
+- **Lab Edition**: Wazuh Manager만 설치합니다. Indexer·Dashboard·Filebeat는 설치하지 않으며, 그에 의존하는 기능(취약점 탐지 등)은 지원하지 않는다고 표시합니다.
+- 프로세스 두 개(`hnsoc-ingest`, `hnsoc-web`), 서비스 계정 `hnsoc`(로그인 불가, root 아님).
+- Python 3.10+, FastAPI, Jinja2, SQLite. 프런트엔드는 번들러·CDN 없이 서버 렌더링 + 순수 JS/CSS라 오프라인 실습망에서 그대로 동작합니다.
+
+## 설치 (Ubuntu 22.04, RAM 4 GiB 이상 권장)
+
+> 아래 절차의 스크립트는 작성되어 있지만 아직 실제 실행으로 검증하지 않았습니다(`NOT TESTED`).
+
+```bash
+# 1) Wazuh Manager 4.14.x (공식 저장소, Manager만)
+sudo apt-get install -y gnupg apt-transport-https curl
+curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | sudo gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import
+sudo chmod 644 /usr/share/keyrings/wazuh.gpg
+echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list
+sudo apt-get update && sudo apt-get install -y wazuh-manager=4.14.11-1 && sudo apt-mark hold wazuh-manager
+sudo systemctl enable --now wazuh-manager
+
+# 2) Lab Edition 설정, API 보안 계정
+sudo bash deploy/wazuh/apply-lab-config.sh
+sudo bash scripts/install.sh --no-start        # 계정·디렉터리·설정 파일
+sudo bash deploy/wazuh/setup-api.sh            # 기본 비밀번호 변경, RBAC 계정, 인증서 고정
+
+# 3) 서비스 시작과 점검
+sudo soc-ctl start
+sudo bash scripts/verify_install.sh
+sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변경
+```
+
+에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Windows는 `install-windows-agent.ps1`, 미검증).
+
+## 운영
+
+| 명령 | 설명 |
+|---|---|
+| `soc-ctl status` | 서비스·포트·메모리·디스크 |
+| `soc-ctl backup [--with-events]` / `soc-ctl restore <파일>` | SQLite 온라인 백업과 복구(복구 전 상태는 보관) |
+| `scripts/verify_slice.sh` | 실제 로그 한 줄이 이벤트·경보로 들어오는지 확인 |
+| `scripts/loadgen.py --eps 50 --seconds 900 --verify` | 실제 수집 경로로 부하를 흘리고 유실·중복 확인 |
+| `scripts/measure --label S1 --seconds 900` | RAM·swap·프로세스 RSS·반입 지연·OOM 측정(CSV+요약) |
+| `scripts/bench.py --events 100000` | 저장·검색 한계 벤치(별도 DB, 합성 데이터) |
+
+## 개발
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+.venv/bin/python -m pytest tests -q                       # Fixture 기반 테스트(실연동 증거 아님)
+HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 개발 서버
+```
+
+## 문서
+
+- [ARCHITECTURE](docs/ARCHITECTURE.md) · [DATA_MODEL](docs/DATA_MODEL.md) · [PLAYBOOKS](docs/PLAYBOOKS.md) · [CONNECTOR_CONTRACT](docs/CONNECTOR_CONTRACT.md)
+- [FEATURE_INVENTORY](docs/FEATURE_INVENTORY.md) · [DECISIONS](docs/DECISIONS.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) · [REFERENCE_ARCHITECTURE](docs/REFERENCE_ARCHITECTURE.md)
+- 개발 지시서: [docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md](docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md)
+
+## 보안 원칙
+
+- 웹과 Wazuh API를 `0.0.0.0`에 열어 두지 않습니다. API는 127.0.0.1, 웹은 실습망 주소에만 바인딩합니다.
+- SOC 설정에는 Wazuh 관리자 계정을 넣지 않습니다. 조회 계정과 대응 계정을 나누고, 대응 계정은 Manager 자신(agent 000)에 대한 Active Response가 거부됩니다.
+- 화면·보고서·AI 전송에는 마스킹 사본을 씁니다. 원본 보기는 분석가 이상만 가능하고 감사 로그에 남습니다.
+- 대응은 등록된 Action만, 상태를 바꾸는 Action은 승인 뒤에만 실행합니다. 범용 원격 셸은 없습니다.
