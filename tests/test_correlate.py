@@ -1,0 +1,94 @@
+"""상관분석·억제·AI 응답 검증 테스트 (Fixture)."""
+import json
+
+import pytest
+
+from soc import ai, auth, correlate, db
+from soc.normalize import INSERT_SQL, normalize
+
+
+@pytest.fixture
+def env(tmp_path):
+    ev = db.init_events(str(tmp_path / "events.db"))
+    c = db.open_soc(str(tmp_path / "soc.db"), str(tmp_path / "events.db"))
+    correlate.run_once(c)  # 커서를 '지금'으로
+    state = {"n": 0}
+
+    def alert(groups, level=5, rule="5710", ip="203.0.113.7", agent="001", sec=0, test_ok=False, **data):
+        state["n"] += 1
+        line = json.dumps({"timestamp": f"2026-12-10T10:{sec // 60:02d}:{sec % 60:02d}.000+0000", "id": f"t.{state['n']}",
+                           "agent": {"id": agent, "name": f"node-{agent}"}, "rule": {"id": rule, "level": level,
+                           "description": "d", "groups": groups}, "data": {"srcip": ip, **data},
+                           "full_log": "HNSOC-LOADTEST x" if test_ok else "x"})
+        ev.execute(INSERT_SQL, normalize(line, "alert", 1, state["n"], db.now_ms(), test_ok))
+    return c, alert
+
+
+def incidents_of(c):
+    return [(r["corr_rule"], r["corr_key"]) for r in c.execute("SELECT corr_rule, corr_key FROM incidents ORDER BY id")]
+
+
+def test_bruteforce_needs_threshold_and_groups_by_source(env):
+    c, alert = env
+    for i in range(4):
+        alert(["authentication_failed"], sec=i)
+    alert(["authentication_failed"], ip="198.51.100.9", sec=5)
+    correlate.run_once(c)
+    assert incidents_of(c) == []                      # 4건 + 다른 출발지 1건: 기준(5) 미달
+    alert(["authentication_failed"], sec=6)
+    correlate.run_once(c)
+    assert incidents_of(c) == [("auth_bruteforce", "ip:203.0.113.7")]
+    alert(["authentication_failed"], sec=7)           # 같은 묶음의 다음 경보는 새 사건을 만들지 않고 증거만 더한다
+    correlate.run_once(c)
+    assert len(incidents_of(c)) == 1
+    assert c.execute("SELECT count(*) FROM evidence").fetchone()[0] == 6
+
+
+def test_fail_then_success_and_high_severity(env):
+    c, alert = env
+    for i in range(3):
+        alert(["authentication_failed"], sec=i)
+    alert(["authentication_success"], rule="5715", level=3, sec=10)
+    alert(["attack"], rule="40111", level=12, sec=20)
+    correlate.run_once(c)
+    assert sorted(r for r, _ in incidents_of(c)) == ["auth_fail_then_success", "high_severity"]
+    tl = [r["body"] for r in c.execute("SELECT body FROM timeline WHERE type='analysis'")]
+    assert any("인증 실패 뒤 성공" in b and "기준 3" in b for b in tl)  # 어떤 기준이 충족됐는지 기록
+
+
+def test_suppressed_alerts_are_kept_but_not_used(env):
+    c, alert = env
+    c.execute("INSERT INTO suppressions(name,rule_id,reason,created_by,approved_by,created,expires) VALUES (?,?,?,?,?,?,?)",
+              ("backup noise", "5710", "known", "a", "admin", 1, db.now_ms() + 3600_000))
+    for i in range(8):
+        alert(["authentication_failed"], sec=i)
+    correlate.run_once(c)
+    assert incidents_of(c) == []
+    assert c.execute("SELECT count(*) FROM ev.events").fetchone()[0] == 8                               # 경보는 그대로 저장
+    assert c.execute("SELECT count(*) FROM alert_state WHERE suppressed_by IS NOT NULL").fetchone()[0] == 8
+    assert c.execute("SELECT hits FROM suppressions").fetchone()[0] == 8
+    c.execute("UPDATE suppressions SET approved_by=NULL")  # 승인되지 않은 억제는 적용되지 않는다
+    for i in range(5):
+        alert(["authentication_failed"], ip="198.51.100.9", sec=20 + i)
+    correlate.run_once(c)
+    assert incidents_of(c) == [("auth_bruteforce", "ip:198.51.100.9")]
+
+
+def test_load_test_events_and_malformed_alerts_do_not_break_the_loop(env):
+    c, alert = env
+    for i in range(6):
+        alert(["authentication_failed"], sec=i, test_ok=True)        # 부하 시험 모드에서 들어온 표식 이벤트
+    alert(["authentication_failed"], sec=7, srcuser={"nested": ["x"]})  # 비정상 필드
+    correlate.run_once(c)
+    assert incidents_of(c) == []
+    assert auth.setting(c, "corr_cursor") == 7                         # 커서는 끝까지 전진
+
+
+def test_ai_answer_validation():
+    ok = {"verdict": ai.VERDICTS[0], "confidence": 3, "summary": "s", "evidence_ids": ["E1", "E9"],
+          "findings": [{"statement": "x", "evidence_ids": ["E2", "E404"]}], "missing_info": [], "suggested_actions": []}
+    data, bad = ai.validate(dict(ok), ["E1", "E2"])
+    assert bad == ["E9", "E404"] and data["confidence"] == 1.0         # 보낸 범위 밖의 인용은 근거 불일치로 표시
+    for broken in ({}, {**ok, "verdict": "definitely-malicious"}, {**ok, "confidence": "high"}, {**ok, "findings": "none"}):
+        with pytest.raises(ai.AIError):
+            ai.validate(dict(broken), ["E1"])

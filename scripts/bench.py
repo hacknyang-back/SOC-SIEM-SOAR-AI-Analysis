@@ -29,12 +29,14 @@ RULES = [("5710", 5, "sshd: Attempt to login using a non-existent user", ["sshd"
 AGENTS = [(f"{i:03d}", f"node-{i:02d}") for i in range(1, 9)]
 
 
-def synth(n, days, seed=1):
-    """(alerts, archives) 줄 생성기. 경보는 전체의 약 1/3."""
+def synth(n, days, seed=1, order="time"):
+    """(alerts, archives) 줄 생성기. 경보는 전체의 약 1/3.
+    order=time: 실제 로그처럼 시각이 증가한다. random: 시각이 뒤섞인 최악 조건(인덱스 무작위 삽입)."""
     rnd = random.Random(seed)
     now = datetime.now(timezone.utc)
     for i in range(n):
-        ts = (now - timedelta(seconds=rnd.uniform(0, days * 86400))).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+0000"
+        age = days * 86400 * (1 - (i + rnd.random()) / n) if order == "time" else rnd.uniform(0, days * 86400)
+        ts = (now - timedelta(seconds=age)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+0000"
         aid, aname = rnd.choice(AGENTS)
         ip = f"203.0.{rnd.randint(0, 40)}.{rnd.randint(1, 254)}"
         user = f"user{rnd.randint(0, 400)}"
@@ -71,13 +73,14 @@ def main():
     ap.add_argument("--dir", help="작업 디렉터리(기본: 임시, 끝나면 삭제)")
     ap.add_argument("--out")
     ap.add_argument("--repeat", type=int, default=30)
+    ap.add_argument("--order", choices=["time", "random"], default="time")
     a = ap.parse_args()
     work = a.dir or tempfile.mkdtemp(prefix="hnsoc-bench-")
     os.makedirs(work, exist_ok=True)
     paths = {k: os.path.join(work, f"{k}.json") for k in ("alert", "event")}
     files = {k: open(p, "w") for k, p in paths.items()}
     n = {"alert": 0, "event": 0}
-    for kind, line in synth(a.events, a.days):
+    for kind, line in synth(a.events, a.days, order=a.order):
         files[kind].write(line + "\n")
         n[kind] += 1
     for f in files.values():
@@ -139,7 +142,7 @@ def main():
     res["키셋 페이지네이션 20쪽(전문 Failed)"] = {"p50_ms": pct(ts, .5), "p95_ms": pct(ts, .95), "max_ms": round(max(ts), 2)}
 
     out = {"when": datetime.now(timezone.utc).isoformat(timespec="seconds"), "events": total, "generated": n, "days": a.days,
-           "tokenizer": a.tokenizer, "sqlite": __import__("sqlite3").sqlite_version, "raw_json_bytes": raw_bytes,
+           "tokenizer": a.tokenizer, "timestamp_order": a.order, "sqlite": __import__("sqlite3").sqlite_version, "raw_json_bytes": raw_bytes,
            "db_bytes": os.path.getsize(dbp), "bytes_per_event": round(os.path.getsize(dbp) / max(total, 1)),
            "ingest_seconds": round(ingest_s, 2), "ingest_eps": round(total / ingest_s),
            "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
