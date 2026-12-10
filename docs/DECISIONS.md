@@ -27,3 +27,14 @@
 ## 14. 부하 표식(HNSOC-LOADTEST)은 부하 시험 모드에서만 인정 — 2026-12-10, 보안 점검 반영
 - 로그 내용은 공격자가 정할 수 있으므로 표식만으로 `test=1`이 되면 탐지·상관분석을 피해 갈 수 있다.
 - 운영자가 `data_dir/loadtest.until`(만료 epoch 초)을 만든 동안에만 표식을 인정한다. `scripts/loadgen.py`가 시작할 때 만들고 끝날 때 지운다.
+
+## 15. Wazuh 4.14.11 패키지 내용으로 미리 확인한 가정 — 2026-12-10, 패키지 파일 열람(설치 아님)
+sudo를 기다리는 동안 공식 저장소의 `wazuh-manager_4.14.11-1_amd64.deb`를 내려받아 풀어서 읽었다. **설치·실행한 것이 아니므로 아래는 "코드·기본 설정으로 확인"이지 동작 증거가 아니다.** 실제 동작은 M1~M5에서 다시 확인한다.
+- **Active Response 명령 이름**: API 명세가 "명령 이름 뒤에 timeout을 붙인 이름(예: `restart-wazuh0`)"이라고 밝힌다 → `firewall-drop180`이 맞다. 4.14.11은 timeout이 하나뿐이면 `firewall-drop`만 써도 풀어 준다.
+- **Manager 자신(000)**: API 구현이 `id!=000`으로 대상을 거른다. 즉 엔진도 Manager에는 Active Response를 보내지 않는다. Nexus의 서버 측 차단과 RBAC 거부는 그 위의 이중 안전장치다.
+- **RBAC 정책 순서**: 뒤에 적용되는 정책이 앞의 것을 지운다(`agent:id:*` 허용이 뒤에 오면 앞의 `agent:id:000` 거부가 사라진다). `setup-api.sh`의 순서를 "허용 → 거부"로 고쳤고, 스크립트가 대응 계정으로 로그인해 적용된 정책을 읽어 000이 거부인지 확인한 뒤에만 끝난다.
+- **검증 규칙**: 651(firewall-drop add), 652(delete)이 기본 규칙집에 있다. Manager 기본 설정이 `active-responses.log`와 journald를 수집하므로 `logger` 한 줄(수직 슬라이스)과 부하 생성기가 그대로 수집 경로를 탄다.
+- **기본 설정**: `logall_json`만 꺼져 있고(`jsonout_output`은 기본 yes), 취약점 탐지·Indexer 연결은 기본으로 켜져 있다. `apply-lab-config.sh`의 변환을 실제 기본 `ossec.conf`에 시험 적용해 7개 항목이 모두 바뀌고 두 번 실행해도 같은 결과임을 확인했다.
+- **API 기본값**: 계정 `wazuh/wazuh`, `wazuh-wui/wazuh-wui`, 바인딩 `0.0.0.0`·`::`, 비밀번호 규칙(대·소문자·숫자·기호, 8자 이상), 기본 역할 `readonly` — 모두 `setup-api.sh`의 가정과 같다.
+- **API 인증서**: 자체 서명이라 이름 검증을 쓸 수 없다. 스크립트는 `curl -k --pinnedpubkey`로 공개키를 고정한다(개발 서버로 틀린 고정값이면 연결이 끊기는 것을 확인).
+- 아직 실물로만 알 수 있는 것: 자정 회전 때의 파일 형태, `archives.json` 항목의 `id` 유무, Indexer를 끈 뒤 남는 경고, 4 GiB에서의 실제 메모리.

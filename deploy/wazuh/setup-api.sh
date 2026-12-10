@@ -14,10 +14,12 @@ install -d -m 0750 "$ETC"
 getent group hnsoc >/dev/null && chgrp hnsoc "$ETC"
 
 genpw() { echo "$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 26)aZ9@"; }  # API 정책: 대·소문자, 숫자, 기호
+# 자체 서명 인증서는 이름 검증이 불가능하므로(SAN 없음) 공개키를 고정한다. -k여도 고정값이 다르면 curl이 연결을 끊는다.
+api() { curl -sS -k --pinnedpubkey "$PIN" "$@"; }
 call() { # call METHOD PATH [JSON]
   local m="$1" p="$2" d="${3:-}"
-  if [ -n "$d" ]; then curl -sS --cacert "$CRT" --resolve wazuh:55000:127.0.0.1 -k -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$d"
-  else curl -sS -k -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN"; fi
+  if [ -n "$d" ]; then api -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$d"
+  else api -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN"; fi
 }
 jget() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {'d': d}))" "$1"; }
 
@@ -29,10 +31,12 @@ if ! grep -qE "^host: \['127\.0\.0\.1'\]" "$APICONF"; then
   systemctl restart wazuh-manager
 fi
 for i in $(seq 1 60); do curl -sk -o /dev/null "$API/" && break; sleep 2; done
+[ -s "$CRT" ] || { echo "API 인증서가 없습니다: $CRT" >&2; exit 1; }
+PIN="sha256//$(openssl x509 -in "$CRT" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
 
 # 2) 관리자 인증: 저장된 비밀번호가 있으면 그것으로, 없으면 설치 기본값으로 로그인해 즉시 변경
 ADMIN_PASS_FILE="$ETC/wazuh-admin.pass"
-login() { curl -sS -k -u "wazuh:$1" -X POST "$API/security/user/authenticate?raw=true"; }
+login() { api -u "${2:-wazuh}:$1" -X POST "$API/security/user/authenticate?raw=true"; }
 if [ -s "$ADMIN_PASS_FILE" ]; then
   TOKEN="$(login "$(cat "$ADMIN_PASS_FILE")")"
 else
@@ -67,7 +71,8 @@ R_RO_BUILTIN="$(call GET '/security/roles?search=readonly&limit=500' | jget "nex
 R_RO="$(ensure roles hnsoc_observe '{"name":"hnsoc_observe"}')"
 R_AR="$(ensure roles hnsoc_respond '{"name":"hnsoc_respond"}')"
 call POST "/security/roles/$R_RO/policies?policy_ids=$P_LOGTEST" >/dev/null
-call POST "/security/roles/$R_AR/policies?policy_ids=$P_AR_DENY,$P_AR,$P_AGENT_READ" >/dev/null
+# 정책은 순서대로 적용되어 뒤의 것이 이긴다 → 거부(Manager 000)를 마지막에 둔다
+call POST "/security/roles/$R_AR/policies?policy_ids=$P_AGENT_READ,$P_AR,$P_AR_DENY" >/dev/null
 
 SECRETS="$ETC/secrets.env"
 touch "$SECRETS"; chmod 640 "$SECRETS"; getent group hnsoc >/dev/null && chown root:hnsoc "$SECRETS"
@@ -83,6 +88,15 @@ mkuser() { # mkuser NAME ROLE_IDS ENV_PREFIX — 매번 비밀번호를 새로 �
 }
 mkuser hnsoc-ro "$R_RO_BUILTIN,$R_RO" HNSOC_WAZUH_RO
 mkuser hnsoc-ar "$R_AR" HNSOC_WAZUH_AR
+
+# 대응 계정으로 직접 로그인해, 적용된 정책에서 Manager(000)가 거부인지 확인한다(읽기 전용 조회)
+AR_PASS="$(grep '^HNSOC_WAZUH_AR_PASS=' "$SECRETS" | cut -d= -f2-)"
+TOKEN="$(login "$AR_PASS" hnsoc-ar)" call GET /security/users/me/policies | python3 -c '
+import json, sys
+p = json.load(sys.stdin)["data"].get("active-response:command", {})
+print("  hnsoc-ar active-response:command =", p)
+sys.exit(0 if p.get("agent:id:000") == "deny" and p.get("agent:id:*") == "allow" else 1)
+' || { echo "RBAC 확인 실패: hnsoc-ar가 Manager(000)에 대응할 수 있거나 정책 형태가 예상과 다릅니다." >&2; exit 1; }
 
 # 4) 인증서 고정
 install -m 0644 "$CRT" "$ETC/wazuh-api.crt"
