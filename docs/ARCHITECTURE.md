@@ -58,7 +58,7 @@
 - **배치와 체크포인트**: 완성된 줄을 `batch_lines`(기본 1000)줄씩 한 트랜잭션으로 넣는다. 같은 트랜잭션에 `checkpoints`(path, inode, offset, 첫 줄 해시)와 `ingest_status`, 손상 줄의 `ingest_errors`가 함께 들어간다. 그래서 강제 종료 뒤에는 마지막 커밋 지점부터 다시 읽는다.
 - **부분 줄**: 개행으로 끝나지 않은 꼬리는 반입하지 않고 다음 주기에 다시 읽는다.
 - **파일 정체성**: 첫 줄의 sha256 앞 16자(`head_hash_of`). 이름이 바뀌거나 gzip으로 압축돼도 같다. 첫 줄이 아직 없으면 inode로 비교한다.
-- **회전(실행 중)**: 읽을 것이 없을 때 `_check_rotation`이 경로의 inode를 확인한다. inode가 바뀌었으면 열어 둔 fd의 잔여분을 끝까지 넣고 새 파일을 offset 0부터 연다. 같은 inode가 줄어들었으면(copytruncate) 오류를 기록하고 0부터 다시 읽는다.
+- **회전(실행 중)**: 진전이 없을 때(읽을 것이 없거나 개행 없는 꼬리만 남았을 때) `_check_rotation`이 경로의 inode를 확인한다. inode가 바뀌었으면 열어 둔 fd의 잔여분을 끝까지 넣고 새 파일을 offset 0부터 연다. 같은 inode가 줄어들었으면(copytruncate) 오류를 기록하고 0부터 다시 읽는다.
 - **회전(중단 중)**: 재시작 때 체크포인트와 현재 파일이 다르면 `_drain_rotated`가 로그 디렉터리의 `*/*/*.json`, `*/*/*.json.gz` 가운데 최근 12개에서 첫 줄 해시(또는 inode)가 같은 파일을 찾아 체크포인트 offset부터 넣는다. 찾지 못하면 `ingest_errors`에 "rotated file not found"를 남기고 새 파일로 넘어간다.
 - **중복 방지**: `events.uid`가 UNIQUE이고 `INSERT OR IGNORE`로 넣는다. uid 형식은 `docs/DATA_MODEL.md` 참고.
 - **역압**: 파일당 한 주기에 `max_read_bytes`(기본 8 MiB)만 읽는다. 메모리에 올리는 양은 이 한 덩어리가 상한이다(그보다 긴 한 줄은 줄 끝까지만 늘려 읽는다). 남은 양은 `ingest_status.lag_bytes`로 드러난다.
