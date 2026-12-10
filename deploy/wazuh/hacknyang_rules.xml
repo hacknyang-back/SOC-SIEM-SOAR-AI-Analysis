@@ -1,20 +1,16 @@
 <!-- HackNyang SOC Nexus 사용자 규칙 (ID 100000~120000). 배포: deploy/wazuh/apply-lab-config.sh
-     변경 절차: 이 파일 수정 → wazuh-logtest로 샘플 검증 → 배포 → Manager 재시작 → 실제 이벤트로 확인 -->
+     변경 절차: 이 파일 수정 → wazuh-logtest로 샘플 검증 → 배포 → Manager 재시작 → 실제 이벤트로 확인
+
+     일부러 만들지 않은 규칙 두 가지(로그 내용은 공격자가 정할 수 있기 때문):
+     - "부하 표식이 있으면 경보 없음(level 0)" 규칙: 표식 문자열을 로그에 넣어 탐지를 피할 수 있다.
+       부하 이벤트는 Wazuh에서 평소처럼 경보가 되고, Nexus가 부하 시험 모드일 때만 test로 구분한다.
+     - ID 100900: SOAR용 Active Response 정의가 참조하는 번호. 규칙이 없으므로 어떤 로그도 그 대응을
+       일으킬 수 없고, API 요청으로만 실행된다. **이 번호로 규칙을 만들지 말 것.** -->
 <group name="hacknyang,">
   <!-- 수직 슬라이스 검증 표식: logger "HNSOC-TEST-<uuid>" → 경보로 관측 -->
   <rule id="100100" level="3">
     <match>HNSOC-TEST-</match>
     <description>HackNyang SOC 검증 표식 이벤트</description>
     <group>hnsoc_test,</group>
-  </rule>
-  <!-- 부하 시험 표식: 경보를 만들지 않는다(level 0). archives에는 남는다 -->
-  <rule id="100110" level="0">
-    <match>HNSOC-LOADTEST</match>
-    <description>HackNyang SOC 부하 시험 이벤트(경보 없음)</description>
-  </rule>
-  <!-- SOAR가 API로 Active Response를 요청할 때 참조하는 규칙. 로그로는 발생하지 않는다 -->
-  <rule id="100900" level="0">
-    <match>HNSOC-SOAR-NEVER-MATCHES-7f3a9c</match>
-    <description>HackNyang SOAR 승인 기반 차단(API 요청 전용)</description>
   </rule>
 </group>

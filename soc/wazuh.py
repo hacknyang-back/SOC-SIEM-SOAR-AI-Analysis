@@ -109,6 +109,10 @@ def start(state):
 
     def loop():
         while True:
-            w.refresh()
+            try:
+                w.refresh()
+            except Exception as e:  # 예상 밖 응답 형태여도 스레드가 죽어 상태가 굳으면 안 된다
+                log.exception("wazuh poll failed")
+                w.status, w.error, w.updated = "down", f"{type(e).__name__}: {e}", time.time()
             time.sleep(15)
     threading.Thread(target=loop, daemon=True, name="wazuh-poll").start()

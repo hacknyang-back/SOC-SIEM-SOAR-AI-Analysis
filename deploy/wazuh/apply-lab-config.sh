@@ -41,7 +41,7 @@ for tag, value, within in [("jsonout_output", "yes", "global"), ("alerts_log", "
 block = f"""<!-- HNSOC-BEGIN (deploy/wazuh/apply-lab-config.sh가 관리. 직접 고치지 마세요) -->
 <ossec_config>
   <!-- SOAR 승인 기반 차단: API가 'firewall-drop{timeout}' 명령을 대상 에이전트에 요청한다.
-       규칙 100900은 로그로 발생하지 않으므로 자동 차단은 일어나지 않는다. timeout 뒤 에이전트(execd)가 해제한다. -->
+       100900번 규칙은 일부러 만들지 않았으므로 로그로는 차단이 일어나지 않는다. timeout 뒤 에이전트(execd)가 해제한다. -->
   <active-response>
     <disabled>no</disabled>
     <command>firewall-drop</command>

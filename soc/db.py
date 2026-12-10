@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS saved_searches(
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, query TEXT NOT NULL, owner TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS playbook_runs(
   id INTEGER PRIMARY KEY, playbook TEXT NOT NULL, incident_id INTEGER, target TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL,   -- pending|running|waiting_approval|verifying|succeeded|failed|cancelled|rolled_back|interrupted
+  status TEXT NOT NULL,   -- pending|running|waiting_approval|verifying|succeeded|failed|cancelled|interrupted
   params TEXT NOT NULL, params_hash TEXT NOT NULL, definition TEXT NOT NULL,
   requested_by TEXT NOT NULL, actor_type TEXT NOT NULL DEFAULT 'human',
   approved_by TEXT, approved_at INTEGER, created INTEGER NOT NULL, started INTEGER, finished INTEGER,

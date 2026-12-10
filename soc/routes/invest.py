@@ -62,6 +62,8 @@ async def alerts_bulk(ctx: Ctx = Depends(need("triage"))):
     elif op == "incident":
         iid = ctx.f("incident_id")
         if iid:
+            if not iid.isdigit() or not c.execute("SELECT 1 FROM incidents WHERE id=?", (iid,)).fetchone():
+                raise HTTPException(404, "사건이 없습니다")
             iid = int(iid)
         else:
             first = store.get(c, uids[0])

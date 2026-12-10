@@ -103,6 +103,23 @@ def test_rotation_while_running(env):
     assert count(c) == 4
 
 
+def test_rotation_with_unterminated_last_line(env):
+    """이전 파일이 개행 없는 줄로 끝난 채 회전돼도 그 줄을 반입하고 새 파일로 넘어간다(멈추지 않는다)."""
+    c, path, tmp = env
+    with open(path, "w") as f:
+        f.write(alert(1) + alert(2).rstrip("\n"))
+    t = Tail(c, path, "alert", ICFG)
+    for _ in range(3):
+        t.poll()
+    assert count(c) == 1                      # 개행 전의 줄은 아직 쓰는 중일 수 있으므로 기다린다
+    os.rename(path, str(tmp / "alerts" / "old.json"))
+    with open(path, "w") as f:
+        f.write(alert(3))
+    for _ in range(6):
+        t.poll()
+    assert count(c) == 3
+
+
 @pytest.mark.parametrize("gz", [False, True])
 def test_rotation_while_down(env, gz):
     c, path, tmp = env

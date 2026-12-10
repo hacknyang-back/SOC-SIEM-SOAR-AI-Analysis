@@ -148,7 +148,10 @@ def connector_add(ctx: Ctx = Depends(need("admin"))):
     if not name or not typ or why:
         raise HTTPException(400, why or "이름과 유형이 필요합니다")
     ctx.db.execute("INSERT INTO connectors(name,type,base_url,collect,respond) VALUES (?,?,?,?,0)"
-                   " ON CONFLICT(name) DO UPDATE SET type=excluded.type, base_url=excluded.base_url, collect=excluded.collect",
+                   " ON CONFLICT(name) DO UPDATE SET type=excluded.type, collect=excluded.collect,"
+                   " status=CASE WHEN ifnull(base_url,'')=ifnull(excluded.base_url,'') THEN status ELSE 'NOT CONNECTED' END,"
+                   " detail=CASE WHEN ifnull(base_url,'')=ifnull(excluded.base_url,'') THEN detail ELSE NULL END,"
+                   " base_url=excluded.base_url",
                    (name, typ, url, 1 if ctx.f("collect") else 0))
     ctx.audit("connector.save", name, {"type": typ, "url": url})
     return go("/integrations", "Connector를 등록했습니다 (연결 테스트 전까지 NOT CONNECTED)")

@@ -1,0 +1,166 @@
+# Architecture — HackNyang SOC Nexus
+
+저장소의 코드(`soc/`, `deploy/`, `scripts/`)를 읽고 정리한 구성요소와 데이터 흐름이다. 기준일 2026-12-10.
+
+상태: 이 문서의 동작은 코드와 자동 테스트(`tests/`) 기준으로 **IMPLEMENTED**다. Wazuh Manager 설치가 sudo 대기로 시작되지 않았으므로 전부 실제 Wazuh 연동 검증 전이고, **VERIFIED** 항목은 없다. 설치 스크립트·systemd 유닛·Wazuh 설정 스크립트는 작성만 했고 실행하지 않았다(**NOT TESTED**). 기능별 상태는 `docs/FEATURE_INVENTORY.md`가 기준이다.
+
+## 1. Lab Edition의 뜻
+
+- Wazuh 중앙 스택 가운데 **Manager만** 쓴다. Indexer, Dashboard, Filebeat는 설치하지 않는다(`scripts/verify_install.sh`가 미설치를 점검한다).
+- 저장·검색은 SQLite + FTS5, 입력은 Manager가 쓰는 `alerts.json`·`archives.json` 파일이다.
+- `deploy/wazuh/apply-lab-config.sh`가 `ossec.conf`에서 바꾸는 값: `jsonout_output=yes`, `alerts_log=yes`, `logall=no`, `logall_json=yes`, `vulnerability-detection/enabled=no`, `indexer/enabled=no`, `auth/use_password=yes`. 여기에 SOAR용 `firewall-drop` Active Response 블록과 사용자 규칙 `hacknyang_rules.xml`을 더한다.
+- Indexer에 의존하는 기능(취약점 탐지 등)은 지원하지 않는다(**PLANNED**, Extended Edition 범위). 엔진 상태 화면은 Manager 로그의 indexer 관련 오류를 숨기지 않고 따로 분류해 보여 준다(`soc/routes/ops.py` `health_data`).
+
+## 2. 데이터 흐름
+
+```text
+[관제 대상 호스트]                         [SOC VM]
+ Wazuh Agent --1514/tcp--> Wazuh Manager (유닛 wazuh-manager)
+                             | 디코더 · 규칙 · FIM · Active Response
+                             +--> /var/ossec/logs/alerts/alerts.json      경보
+                             +--> /var/ossec/logs/archives/archives.json  전체 이벤트
+                             |            |  읽기 전용 (ACL u:hnsoc:rX)
+                             |            v
+                             |    hnsoc-ingest (hnsoc)
+                             |      tail -> normalize -> INSERT OR IGNORE + checkpoint (한 트랜잭션)
+                             |            v
+                             |    events.db (SQLite WAL + FTS5)   writer는 hnsoc-ingest 하나
+                             |            |  ATTACH ... mode=ro AS ev
+                             |            v
+                             +--API-->  hnsoc-web (hnsoc, FastAPI/uvicorn 단일 워커)
+                    https://127.0.0.1:55000    |- 스레드: wazuh-poll, correlate, soar x2, ai x1
+                    ro 계정 / ar 계정           |- soc.db (RW, synchronous=FULL)
+                                               |- AI Provider (선택, 없어도 동작)
+                                               v
+                                        브라우저 --HTTPS :8443--
+```
+
+## 3. 구성요소
+
+| 구성요소 | 프로세스/유닛 | 실행 계정 | 읽는 것 | 쓰는 것 |
+|---|---|---|---|---|
+| Wazuh Agent | `wazuh-agent` (대상 호스트) | Wazuh 패키지 기본값(이 저장소가 정하지 않음) | 호스트 로그 | Manager로 전송(1514/tcp) |
+| Wazuh Manager | `wazuh-manager` | Wazuh 패키지 기본값 | Agent 이벤트, `ossec.conf`, 규칙 | `alerts.json`, `archives.json`, 회전 파일 |
+| 반입기 | `hnsoc-ingest.service` (`python -m soc.ingest`) | `hnsoc` | `alerts.json`, `archives.json`, 회전 디렉터리(`*/*/*.json[.gz]`), `soc.db`의 `settings.retention`(mode=ro), `data_dir/loadtest.until` | `events.db` 전체 테이블 |
+| 웹 콘솔·API | `hnsoc-web.service` (`python -m soc.web`) | `hnsoc` | `events.db`(읽기 전용 ATTACH `ev`), Wazuh Server API, `soc.yaml`, 환경변수 비밀값, 플레이북 YAML, `/var/ossec/logs` 파일 크기(엔진 상태 화면) | `soc.db`, `data_dir/playbooks/`, `data_dir/backups/`, `data_dir/ai-work/`, `data_dir/initial-admin-password` |
+| Wazuh 폴러 | `hnsoc-web` 안 스레드 `wazuh-poll` | `hnsoc` | Wazuh API(ro 계정), 15초 주기 | 프로세스 메모리(에이전트·데몬 상태) |
+| 상관분석 | `hnsoc-web` 안 스레드 `correlate` | `hnsoc` | `ev.events`의 새 경보, `suppressions` | `incidents`, `evidence`, `timeline`, `alert_state`, `settings.corr_cursor`, `audit` |
+| SOAR 실행기 | `hnsoc-web` 안 스레드 풀 `soar`(2) | `hnsoc` | `playbook_runs.definition`, `ev.events` | `playbook_runs`, `run_steps`, `timeline`, `evidence`; Wazuh API(ar 계정) |
+| AI 분석 | `hnsoc-web` 안 스레드 풀 `ai`(1) | `hnsoc` | `evidence` 스냅샷(마스킹 후 전송) | `ai_analyses`, `timeline`, `audit` |
+| 측정기 | `hnsoc-measure@.service` (oneshot) | `hnsoc` | `/proc`, `events.db`(mode=ro) | `data_dir/measure/` |
+
+운영 프로세스는 `hnsoc-ingest`와 `hnsoc-web` 두 개다. 웹 프로세스는 `events.db` 파일이 없을 때만 시작 시점에 스키마를 만들고 닫는다(`soc/web.py` `startup`). 그 뒤로는 쓰지 않는다.
+
+## 4. hnsoc-ingest
+
+`soc/ingest.py`의 `Tail` 두 개가 `alerts.json`(kind `alert`)과 `archives.json`(kind `event`)을 따라 읽는다.
+
+- **배치와 체크포인트**: 완성된 줄을 `batch_lines`(기본 1000)줄씩 한 트랜잭션으로 넣는다. 같은 트랜잭션에 `checkpoints`(path, inode, offset, 첫 줄 해시)와 `ingest_status`, 손상 줄의 `ingest_errors`가 함께 들어간다. 그래서 강제 종료 뒤에는 마지막 커밋 지점부터 다시 읽는다.
+- **부분 줄**: 개행으로 끝나지 않은 꼬리는 반입하지 않고 다음 주기에 다시 읽는다.
+- **파일 정체성**: 첫 줄의 sha256 앞 16자(`head_hash_of`). 이름이 바뀌거나 gzip으로 압축돼도 같다. 첫 줄이 아직 없으면 inode로 비교한다.
+- **회전(실행 중)**: 읽을 것이 없을 때 `_check_rotation`이 경로의 inode를 확인한다. inode가 바뀌었으면 열어 둔 fd의 잔여분을 끝까지 넣고 새 파일을 offset 0부터 연다. 같은 inode가 줄어들었으면(copytruncate) 오류를 기록하고 0부터 다시 읽는다.
+- **회전(중단 중)**: 재시작 때 체크포인트와 현재 파일이 다르면 `_drain_rotated`가 로그 디렉터리의 `*/*/*.json`, `*/*/*.json.gz` 가운데 최근 12개에서 첫 줄 해시(또는 inode)가 같은 파일을 찾아 체크포인트 offset부터 넣는다. 찾지 못하면 `ingest_errors`에 "rotated file not found"를 남기고 새 파일로 넘어간다.
+- **중복 방지**: `events.uid`가 UNIQUE이고 `INSERT OR IGNORE`로 넣는다. uid 형식은 `docs/DATA_MODEL.md` 참고.
+- **역압**: 파일당 한 주기에 `max_read_bytes`(기본 8 MiB)만 읽는다. 메모리에 올리는 양은 이 한 덩어리가 상한이다(그보다 긴 한 줄은 줄 끝까지만 늘려 읽는다). 남은 양은 `ingest_status.lag_bytes`로 드러난다.
+- **상태 노출**: 2초마다 `ingest_status`에 state, EPS, 지연 바이트, 누적 건수·오류 수를 쓴다. 웹은 15초 넘게 갱신이 없으면 `down`, `lag_bytes`가 1,000,000을 넘거나 state가 `ok`가 아니면 `warn`으로 표시한다(`soc/webcore.py` `topbar_health`).
+- **보존 삭제**: 10분마다 같은 루프에서 실행한다. 자세한 동작은 `docs/DATA_MODEL.md`의 보존 절.
+- **부하 시험 표식**: `data_dir/loadtest.until`이 유효한 동안에만 `HNSOC-LOADTEST`가 들어 있는 줄을 `test=1`로 저장한다(`docs/DECISIONS.md` 14번).
+
+실제 Wazuh의 회전 파일 형태(경로·압축·하드링크 여부)와 archives 항목의 `id` 유무는 실제 Wazuh 연동 검증 전이다(`PROJECT_STATUS.md`).
+
+## 5. hnsoc-web
+
+uvicorn 단일 워커(`workers=1`)로 뜬다. 요청 처리 스레드는 8개로 제한한다(anyio thread limiter). 스레드마다 SQLite 연결을 하나씩 갖는다(`soc/webcore.py` `get_db`, 캐시 8 MiB).
+
+시작할 때(`soc/web.py` `startup`) 하는 일: data_dir 생성 → `events.db`가 없으면 스키마 생성 → 계정이 하나도 없으면 초기 관리자 생성 → `wazuh`, `correlate`, `soar`, `ai` 모듈의 `start()` 호출 → 감사 로그 `web.start`.
+
+| 백그라운드 | 주기·동시성 | 하는 일 |
+|---|---|---|
+| `wazuh-poll` | 15초 | `/manager/status`, `/manager/info`, `/agents`를 조회해 메모리에 둔다. 필수 데몬(analysisd, remoted, db, execd) 중 하나라도 running이 아니면 `warn`, 조회 실패면 `down` |
+| `correlate` | 5초(한 번에 2000건을 다 채우면 1초) | `settings.corr_cursor` 뒤의 새 경보를 id 순으로 읽어 억제 규칙 적용 → 상관 규칙 4종 평가 → 사건 생성·증거 추가. 새 사건이면 SOAR·AI의 `on_incident_created`를 부른다 |
+| `soar` 풀 | 워커 2 | 플레이북 실행(`docs/PLAYBOOKS.md`). 시작 시 진행 중이던 실행을 `interrupted`로 바꾼다 |
+| `ai` 풀 | 워커 1 | 사건 증거를 마스킹해 Provider에 보내고 구조화 응답의 증거 ID를 검증한다. 시작 시 `running`이던 분석을 `failed`로 바꾼다 |
+
+상관분석은 Wazuh의 탐지를 바꾸지 않는다. 억제된 경보도 `events.db`에 그대로 남고, `soc.db`의 `alert_state.suppressed_by`에만 표시된다. 로그인 실패 카운터는 프로세스 메모리에 있다. 단일 워커를 전제로 한 구현이다(`soc/auth.py`의 `shortcut:` 주석).
+
+## 6. Wazuh Server API 사용
+
+`soc/wazuh.py`의 클라이언트 하나를 폴러, 화면, SOAR가 같이 쓴다. 상태: **IMPLEMENTED**, 실제 Wazuh 연동 검증 전. `deploy/wazuh/setup-api.sh`는 **NOT TESTED**.
+
+- 주소는 `wazuh.api_url`(기본 `https://127.0.0.1:55000`). `setup-api.sh`가 API를 `127.0.0.1`에만 바인딩한다.
+- 인증서는 고정한다. `wazuh.api_cert`(기본 `/etc/hacknyang-soc/wazuh-api.crt`)를 유일한 신뢰 앵커로 쓰고 호스트 이름 검사는 끈다. 파일이 없으면 연결하지 않는다. 검증을 끄는 경로는 없다.
+- 계정은 둘이고 비밀값은 환경변수로만 받는다.
+
+| 계정(kind) | 환경변수 | `setup-api.sh`가 주는 권한 | 코드가 부르는 API |
+|---|---|---|---|
+| 관측 `ro` (`hnsoc-ro`) | `HNSOC_WAZUH_RO_USER/PASS` | 내장 `readonly` 역할 + `logtest:run` | `GET /manager/status`, `/manager/info`, `/manager/logs`, `/manager/logs/summary`, `/agents`, `/rules`, `/syscollector/{id}/…`, `/syscheck/{id}`, `/sca/{id}`, `PUT /logtest` |
+| 대응 `ar` (`hnsoc-ar`) | `HNSOC_WAZUH_AR_USER/PASS` | `active-response:command` 허용(전체 에이전트), 같은 권한을 `agent:id:000`에는 거부, `agent:read` | `PUT /active-response?agents_list=<id>`, 연결 테스트용 `GET /security/users/me/policies` |
+
+- 토큰은 프로세스 메모리에만 둔다. 600초마다 새로 받고, 401이면 한 번만 재인증한다. 브라우저로 보내지 않는다.
+- Wazuh 관리자 비밀번호는 `/etc/hacknyang-soc/wazuh-admin.pass`(root 0600)에만 남고 SOC 설정에는 들어가지 않는다.
+
+## 7. DB를 둘로 나눈 이유
+
+| | `events.db` | `soc.db` |
+|---|---|---|
+| 내용 | 경보·이벤트, FTS 인덱스, 반입 체크포인트·상태 | 계정, 세션, 감사, 사건, 증거 스냅샷, 플레이북 실행, AI 분석, 설정 |
+| writer | `hnsoc-ingest` 하나 | `hnsoc-web` |
+| 보존 삭제 | 대상(기본 이벤트 7일, 경보 30일) | 대상 아님 |
+| `synchronous` | `NORMAL` | `FULL` |
+| 공통 | WAL, `busy_timeout=10000`, `mmap_size=0`, 연결당 캐시 상한(기본 32 MiB, 웹 스레드는 8 MiB) | |
+
+- 쓰는 프로세스가 하나면 SQLite 쓰기 잠금 경합이 없다. 웹이 만드는 상태(경보 분류, 억제, 사건)는 전부 `soc.db`에 둔다(`docs/DECISIONS.md` 4번).
+- 보존 삭제가 사건 증거를 지우지 않는다. 사건에 연결한 이벤트는 원본 JSON을 `soc.db`의 `evidence.snapshot`으로 복사해 둔다.
+- 웹 연결은 `soc.db`를 열고 `events.db`를 `file:…?mode=ro`로 ATTACH한다(스키마 이름 `ev`). `events.db`를 읽는 SQL은 `soc/store.py`에 모여 있다. 예외로 상관분석 구성원 조회(`soc/correlate.py`)와 Active Response 검증 조회(`soc/soar.py` `_ar_alert`)가 `ev.events`를 직접 읽는다.
+- 반입기는 보존 기간을 읽으려고 `soc.db`를 읽기 전용으로 잠깐 연다. 쓰지는 않는다.
+
+## 8. 프로세스·권한 경계
+
+상태: `scripts/install.sh`와 유닛 파일 기준이며 **NOT TESTED**.
+
+- 서비스 계정 `hnsoc`: 시스템 계정, 셸 `/usr/sbin/nologin`. `wazuh` 그룹에 넣지 않는다.
+- Wazuh 로그는 ACL로 읽기만 허용한다. `/var/ossec`, `/var/ossec/logs`에 `u:hnsoc:x`, `logs/alerts`·`logs/archives`에 `u:hnsoc:rX`(재귀)와 default ACL(회전으로 새로 생기는 파일용)을 건다.
+- 디렉터리: `/opt/hacknyang-soc`(코드, root 소유, group·other 쓰기 금지), `/etc/hacknyang-soc`(root:hnsoc 0750, `soc.yaml`·`secrets.env`는 0640), `/var/lib/hacknyang-soc`(hnsoc 0750, DB·백업·사용자 플레이북).
+- 비밀값은 `hnsoc-web` 유닛만 `EnvironmentFile`로 읽는다. 반입기 유닛에는 넣지 않았다. 다만 두 유닛이 같은 계정이라 파일 권한으로는 구분되지 않는다.
+
+| 유닛 설정 | `hnsoc-ingest` | `hnsoc-web` |
+|---|---|---|
+| `MemoryHigh` / `MemoryMax` | 160M / 256M | 420M / 640M (claude CLI 자식 프로세스 포함) |
+| `CPUWeight` | 50 | 지정 없음 |
+| `RestrictAddressFamilies` | `AF_UNIX` (네트워크 소켓 불가) | `AF_UNIX AF_INET AF_INET6` |
+| `ReadWritePaths` | `/var/lib/hacknyang-soc` | `/var/lib/hacknyang-soc` |
+| `ReadOnlyPaths` | `/var/ossec/logs` | `/etc/hacknyang-soc` |
+| `ProtectHome` | yes | 지정 없음 |
+| 공통 | `NoNewPrivileges`, `ProtectSystem=strict`, `PrivateTmp`, `PrivateDevices`, `ProtectKernelTunables`, `ProtectControlGroups`, `Restart=always` | |
+
+Wazuh 유닛에는 자원 제한을 걸지 않는다. 웹 콘솔은 `web.host:web.port`에 바인딩한다. 코드 기본값은 `127.0.0.1:8443`이고 `install.sh`는 실습망 주소로 `soc.yaml`을 만든다(`0.0.0.0` 금지 주석). TLS는 `scripts/gen-tls.sh`가 만든 로컬 CA와 서버 인증서를 쓴다.
+
+## 9. 보안 모델
+
+상태: **IMPLEMENTED**(자동 테스트: 익명 거부, viewer 변경 불가, CSRF 필수, 비밀값 마스킹, 보안 헤더).
+
+- **계정**: 로컬 계정, 비밀번호는 argon2(`argon2-cffi` `PasswordHasher`, memory 19456 KiB, time 2). 정책은 10자 이상, 문자만 또는 숫자만은 거부. 초기 관리자는 무작위 비밀번호로 만들고 첫 로그인 때 변경을 강제한다(`must_change`).
+- **세션**: 토큰은 `secrets.token_urlsafe(32)`, DB에는 sha256 해시만 저장한다. 수명 12시간. 쿠키 `hnsoc_session`은 `HttpOnly`, `Secure`, `SameSite=Strict`. 비밀번호 변경·초기화·계정 비활성화 때 그 사용자의 세션을 지운다.
+- **로그인 제한**: 사용자 이름과 IP별로 5회 실패하면 300초 잠근다. 없는 계정도 같은 비용으로 검증한다.
+- **CSRF**: 세션마다 토큰을 하나 둔다. GET이 아닌 모든 요청은 폼 필드 `_csrf` 또는 헤더 `x-csrf-token`이 일치해야 한다(`soc/webcore.py` `need`). 로그인 폼은 세션이 없으므로 `Origin` 헤더와 `Host`를 비교한다.
+- **역할**: 로그인·정적 파일을 뺀 모든 라우트가 `need(perm)`를 거쳐 서버에서 검사한다. 거부는 감사 로그 `denied`로 남는다.
+
+| 권한 | 필요한 조건 | 예 |
+|---|---|---|
+| `read` | viewer 이상 | 모든 조회 화면, 마스킹된 이벤트·증거 |
+| `triage` | analyst 이상 | 경보 분류, 사건 변경, 억제 규칙 생성, AI 분석 요청, 원본 보기·증거 원본 내보내기 |
+| `respond` | analyst 이상 | 플레이북 실행 요청, 실행 중지 |
+| `approve` | analyst 이상이면서 `responder` 플래그 | 플레이북 승인·거부 |
+| `admin` | admin | 계정·보존·백업, AI Provider, Connector, 사용자 플레이북 저장, 감사 로그 조회 |
+
+- **마스킹**: 화면, 검색 API, 보고서, AI 전송은 마스킹 사본을 쓴다(`soc/masking.py`: 개인 키, Bearer/Basic 토큰, 비밀 이름의 key=value, URL 자격증명, AWS 키, JWT, `sk-` 키, 주민등록번호, 카드 번호, 이메일). 원본(`events.raw`, `evidence.snapshot`)은 바꾸지 않는다. 원본은 `original=1`로 요청하며 analyst 이상만 볼 수 있고 `event.view_original`·`evidence.view_original`로 감사 기록된다.
+- **감사 로그**: `soc.db`의 `audit`에 행위자와 유형(`human`, `ai`, `automation`, `system`)을 함께 기록한다. 대상은 로그인, 권한 거부, 설정 변경, 사건·증거 변경, 플레이북 요청·승인·종료, AI 요청·결과, Connector 변경 등이다. 감사 행을 지우거나 고치는 코드는 없다.
+- **응답 헤더**: CSP(`default-src 'self'`), `X-Frame-Options: DENY`, `nosniff`, HSTS, 정적 파일 외 `Cache-Control: no-store`. OpenAPI 문서 경로는 꺼 두었다.
+- **AI**: 로그는 `<untrusted_log_data>` 블록에 넣고 꺾쇠를 이스케이프한다. 도구 실행 권한을 주지 않으며 결과는 제안으로만 저장한다(`soc/ai.py`).
+- **대응**: 등록된 Action만 실행하고, 보호 대상은 서버에서 막는다(`docs/PLAYBOOKS.md`).
+
+## 10. 아직 확인하지 못한 것
+
+- 실제 `alerts.json`·`archives.json` 형식과 회전 동작, API RBAC 정책 문법, Active Response 명령 이름(`firewall-drop180`), 규칙 651·652 관측 경로: 실제 Wazuh 연동 검증 전.
+- ACL이 회전 뒤에도 유지되는지, 유닛의 메모리 상한이 적절한지: **NOT TESTED**.
+- 4 GiB 자원 측정: **BLOCKED**(Wazuh 설치 후).

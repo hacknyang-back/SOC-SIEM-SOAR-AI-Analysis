@@ -116,12 +116,12 @@ class Tail:
             if b"\n" in data or len(data) < want:
                 break
             want *= 2  # max_read보다 긴 한 줄: 줄 끝이 보일 때까지만 확장
-        before = self.total
+        before, start = self.total, self.offset
         if data:
             if self.head is None:
                 self.head = head_hash_of(self.f)
             self.offset = self._ingest_chunk(data, self.offset, self.head)
-        else:
+        if self.offset == start:  # 진전 없음(빈 읽기, 또는 개행 없는 꼬리뿐): 회전됐는지 확인
             self._check_rotation()
         return self.total - before
 

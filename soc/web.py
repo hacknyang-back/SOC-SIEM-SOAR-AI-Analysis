@@ -123,7 +123,7 @@ for m in pkgutil.iter_modules(routes.__path__):
 
 
 def bootstrap_admin(c):
-    """계정이 하나도 없으면 초기 관리자 생성. 비밀번호는 root만 읽는 파일에 기록하고 최초 로그인 시 변경을 강제한다."""
+    """계정이 하나도 없으면 초기 관리자 생성. 비밀번호는 서비스 계정만 읽는 파일(0600)에 기록하고 최초 로그인 시 변경을 강제한다."""
     if c.execute("SELECT count(*) FROM users").fetchone()[0]:
         return
     pw = secrets.token_urlsafe(12) + "!1"
@@ -159,6 +159,9 @@ def main():
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     w = cfg["web"]
+    if not (w["tls_cert"] and w["tls_key"]):
+        raise SystemExit("web.tls_cert / web.tls_key가 설정되지 않았습니다. 세션 쿠키는 HTTPS에서만 전송되므로 "
+                         "평문 HTTP로는 시작하지 않습니다 (scripts/gen-tls.sh).")
     uvicorn.run(app, host=w["host"], port=w["port"], ssl_certfile=w["tls_cert"] or None,
                 ssl_keyfile=w["tls_key"] or None, workers=1, access_log=False, server_header=False,
                 proxy_headers=False)

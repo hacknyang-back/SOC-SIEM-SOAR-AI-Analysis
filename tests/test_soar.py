@@ -131,3 +131,30 @@ def test_playbook_validation_rejects_unsafe_definitions():
     assert soar.validate({"id": "pb-x2", "steps": [{"id": "b", "action": "wazuh.ar.firewall_drop"}]})      # 승인 없는 차단
     assert soar.validate({"id": "pb-x3", "steps": [{"id": "b", "action": "shell.exec", "params": {"cmd": "id"}}]})  # 미등록 Action
     assert soar.validate({"id": "pb-x4", "steps": [{"id": "b", "action": "notify.note", "params": {"message": "m", "extra": 1}}]})
+
+
+def test_block_verification_needs_the_exact_ip(env):
+    """10.0.0.10의 차단 관측이 10.0.0.1 요청의 검증 근거가 되면 안 된다."""
+    c, cfg, w, iid = env
+    w.active_response("001", "firewall-drop180", alert={"data": {"srcip": "198.51.100.10"}})
+    ctx = {"db": c}
+    hit = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.10"}, {"requested_at": 0}, "651")
+    miss = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.1"}, {"requested_at": 0}, "651")
+    assert hit and miss is None
+
+
+def test_malformed_playbook_file_does_not_break_the_list(env, tmp_path):
+    c, cfg, w, iid = env
+    d = tmp_path / "playbooks"
+    d.mkdir()
+    (d / "empty.yaml").write_text("")
+    (d / "list.yaml").write_text("- a\n- b\n")
+    (d / "noid.yaml").write_text("steps: []\n")
+    (d / "badtrigger.yaml").write_text("id: pb-bad\ntrigger: manual\nsteps: [{id: n, action: notify.note, params: {message: m}}]\n")
+    pbs = soar.load_playbooks(cfg)
+    assert "pb-block-ip" in pbs and not pbs["pb-block-ip"]["_errors"]
+    for name in ("empty.yaml", "list.yaml", "noid.yaml"):
+        assert pbs[name]["_errors"]
+    assert pbs["pb-bad"]["_errors"]
+    with pytest.raises(soar.ActionError):
+        soar.request_run(c, cfg, "pb-bad", iid, {}, "analyst1")

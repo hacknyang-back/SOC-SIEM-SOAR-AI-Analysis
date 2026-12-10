@@ -1,6 +1,6 @@
 """SOAR: 등록된 Action만 실행하는 플레이북 실행기(상태 머신). 범용 원격 셸이 아니다.
 
-pending → running → waiting_approval → running → verifying → succeeded | failed | cancelled | rolled_back
+pending → running → waiting_approval → running → verifying → succeeded | failed | cancelled
 서비스 재시작 시 진행 중이던 실행은 interrupted로 표시하고 자동 재실행하지 않는다.
 API 성공 ≠ 대응 성공: verify가 독립 관측으로 효과를 확인한 경우에만 succeeded.
 """
@@ -109,7 +109,7 @@ def _ar_alert(ctx, p, resp, rule_id):
     """대상 에이전트의 active-responses.log가 Wazuh를 거쳐 들어온 경보(독립 관측)로 효과를 확인."""
     r = ctx["db"].execute(
         "SELECT uid, ts FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id=? AND ts>=? AND raw LIKE ?"
-        " ORDER BY ts LIMIT 1", (p["agent_id"], rule_id, resp["requested_at"] - 2000, f"%{p['src_ip']}%")).fetchone()
+        " ORDER BY ts LIMIT 1", (p["agent_id"], rule_id, resp["requested_at"] - 2000, f'%"{p["src_ip"]}"%')).fetchone()  # JSON 문자열 값 전체 일치
     return r
 
 
@@ -244,6 +244,8 @@ def validate(pb):
         if unknown:
             errs.append(f"{sid}: 알 수 없는 입력 {sorted(unknown)}")
     trig = pb.get("trigger") or {}
+    if not isinstance(trig, dict):
+        return errs + ["trigger는 {on: manual|incident_created} 형태여야 합니다."]
     if True in trig:  # YAML 1.1은 따옴표 없는 on 키를 불리언 True로 읽는다
         trig["on"] = trig.pop(True)
     if trig.get("on") not in (None, "manual", "incident_created"):
@@ -258,9 +260,11 @@ def load_playbooks(cfg):
             try:
                 with open(path, encoding="utf-8") as f:
                     pb = yaml.safe_load(f)
+                if not isinstance(pb, dict) or not isinstance(pb.get("id"), str):
+                    raise ValueError("최상위는 id가 있는 매핑이어야 합니다.")
                 errs = validate(pb)
-            except (yaml.YAMLError, OSError) as e:
-                pb, errs = {"id": os.path.basename(path)}, [str(e)]
+            except (yaml.YAMLError, OSError, ValueError, TypeError, AttributeError, KeyError) as e:
+                pb, errs = {"id": os.path.basename(path), "steps": []}, [f"{type(e).__name__}: {e}"]
             pb["_path"], pb["_errors"], pb["_builtin"] = path, errs, d == playbook_dirs(cfg)[0]
             out[pb["id"]] = pb
     return out

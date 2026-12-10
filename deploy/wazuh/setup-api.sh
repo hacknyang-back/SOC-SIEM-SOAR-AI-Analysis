@@ -16,10 +16,12 @@ getent group hnsoc >/dev/null && chgrp hnsoc "$ETC"
 genpw() { echo "$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 26)aZ9@"; }  # API 정책: 대·소문자, 숫자, 기호
 # 자체 서명 인증서는 이름 검증이 불가능하므로(SAN 없음) 공개키를 고정한다. -k여도 고정값이 다르면 curl이 연결을 끊는다.
 api() { curl -sS -k --pinnedpubkey "$PIN" "$@"; }
+# 토큰·비밀번호·본문은 명령 인자가 아니라 fd로 넘긴다(다른 로컬 사용자가 /proc에서 볼 수 없게). printf는 bash 내장.
+bearer() { printf 'header = "Authorization: Bearer %s"\n' "$TOKEN"; }
 call() { # call METHOD PATH [JSON]
   local m="$1" p="$2" d="${3:-}"
-  if [ -n "$d" ]; then api -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$d"
-  else api -X "$m" "$API$p" -H "Authorization: Bearer $TOKEN"; fi
+  if [ -n "$d" ]; then printf '%s' "$d" | api -X "$m" "$API$p" -K <(bearer) -H 'Content-Type: application/json' --data-binary @-
+  else api -X "$m" "$API$p" -K <(bearer); fi
 }
 jget() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {'d': d}))" "$1"; }
 
@@ -36,7 +38,7 @@ PIN="sha256//$(openssl x509 -in "$CRT" -pubkey -noout | openssl pkey -pubin -out
 
 # 2) 관리자 인증: 저장된 비밀번호가 있으면 그것으로, 없으면 설치 기본값으로 로그인해 즉시 변경
 ADMIN_PASS_FILE="$ETC/wazuh-admin.pass"
-login() { api -u "${2:-wazuh}:$1" -X POST "$API/security/user/authenticate?raw=true"; }
+login() { api -K <(printf 'user = "%s:%s"\n' "${2:-wazuh}" "$1") -X POST "$API/security/user/authenticate?raw=true"; }
 if [ -s "$ADMIN_PASS_FILE" ]; then
   TOKEN="$(login "$(cat "$ADMIN_PASS_FILE")")"
 else

@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--mark-only", type=int, metavar="SECONDS", help="부하 시험 모드만 켠다(다른 VM에서 생성할 때)")
     a = ap.parse_args()
     db, flag = soc_paths()
+    if (a.verify_run or a.mark_only) and not flag:
+        sys.exit("이 옵션은 SOC VM(soc.yaml이 있는 곳)에서만 쓸 수 있습니다.")
     if a.verify_run:
         sys.exit(0 if verify(db, a.verify_run, None, wait=0) else 2)
     if a.mark_only:
