@@ -14,7 +14,7 @@ from . import auth, config, db, routes
 from .webcore import COOKIE, ROUTES, Ctx, Redirect, cfg, get_db, need, render, state, templates
 
 log = logging.getLogger("hnsoc.web")
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC")
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC Nexus")
 app.mount("/static", StaticFiles(directory=str(config.ROOT / "web" / "static")), name="static")
 
 

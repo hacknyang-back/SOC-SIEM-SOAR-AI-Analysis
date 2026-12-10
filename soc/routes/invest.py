@@ -1,4 +1,5 @@
 """조사: 경보 센터, 사건 센터·상세(타임라인·증거·엔터티·IOC), 엔터티 관계, 워치리스트, 보고서 내보내기."""
+import base64
 import csv
 import io
 import json
@@ -6,7 +7,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 
-from .. import ai, incidents, soar, store
+from .. import ai, config, incidents, soar, store
 from ..db import now_ms
 from ..masking import mask, mask_obj
 from ..webcore import Ctx, cfg, fmt_ts, need, render, state, templates
@@ -225,6 +226,10 @@ def report_data(c, iid):
                 generated=now_ms())
 
 
+# 내려받은 보고서 파일은 서버 없이 열리므로 브랜드 마크를 문서 안에 담는다
+BRAND_MARK = base64.b64encode((config.ROOT / "web" / "static" / "brand" / "mark.png").read_bytes()).decode()
+
+
 @router.get("/incidents/{iid}/report.{fmt}")
 def incident_report(iid: int, fmt: str, ctx: Ctx = Depends(need())):
     """사건 보고서 내보내기(HTML/Markdown). 마스킹 사본만 사용한다."""
@@ -232,7 +237,7 @@ def incident_report(iid: int, fmt: str, ctx: Ctx = Depends(need())):
         raise HTTPException(404, "html 또는 md")
     d = report_data(ctx.db, iid)
     ctx.audit("report.export", iid, {"format": fmt})
-    body = templates.get_template(f"report.{fmt}.j2").render(**d, _=ctx._, tzname=cfg["timezone"])
+    body = templates.get_template(f"report.{fmt}.j2").render(**d, _=ctx._, tzname=cfg["timezone"], brand_mark=BRAND_MARK)
     name = f"hnsoc-incident-{iid}.{fmt}"
     return Response(body, media_type="text/html; charset=utf-8" if fmt == "html" else "text/markdown; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

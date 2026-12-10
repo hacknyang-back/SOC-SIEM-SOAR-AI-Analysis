@@ -28,7 +28,7 @@ pre{background:var(--sunken);border:1px solid var(--line);padding:.6rem .8rem;ov
 /* 상단 */
 .top{grid-area:top;display:flex;align-items:center;gap:1rem;padding:0 .9rem;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:.45rem;font-weight:800;color:var(--ink);font-size:1.08rem;width:190px}
-.brand svg{width:22px;height:22px;fill:var(--accent)}.brand .eye{fill:var(--surface)}
+.brand img{width:32px;height:32px;border-radius:7px;flex:none}.brand span{display:grid;font-size:.8rem;font-weight:600;line-height:1.15;color:var(--muted)}.brand b{font-size:1.12rem;font-weight:800;color:var(--ink);letter-spacing:.01em}
 .gsearch{flex:1;max-width:520px}.gsearch input{width:100%}
 .hstat{display:flex;gap:.9rem;margin-left:auto}
 .dot{color:var(--muted);font-size:.92rem;white-space:nowrap}.dot::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem;background:var(--none)}
@@ -147,8 +147,11 @@ table.grid{border-collapse:collapse;width:100%;background:var(--surface);border:
 
 /* 로그인 */
 body.login{display:grid;place-items:center;grid-template:none}
-.login main{width:min(25rem,92vw);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);padding:1.8rem 2rem}
-.login h1{font-size:1.8rem}.login .sub{color:var(--muted);margin:0 0 1.2rem}
+.login-wrap{display:grid;grid-template-columns:minmax(0,35rem) minmax(0,25rem);gap:2rem;align-items:center;width:min(64rem,94vw)}
+.login-banner{width:100%;height:auto;border-radius:14px}
+@media (max-width:860px){.login-wrap{grid-template-columns:1fr;justify-items:center}.login-banner{max-width:25rem}}
+.login main{grid-area:auto;width:min(25rem,92vw);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);padding:1.8rem 2rem}
+.login h1{font-size:1.55rem}.login h1 small{font-size:1rem;color:var(--muted);font-weight:600}.login .sub{color:var(--muted);margin:0 0 1.2rem}
 .login form{display:grid;gap:.8rem}.login label{display:grid;gap:.2rem;font-weight:600}.login input{padding:.5rem}.login button{padding:.55rem}
 
 @media (max-width:900px){body{grid-template:auto auto 1fr/1fr;grid-template-areas:"top" "side" "main"}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:0 .6rem;padding:.3rem .6rem}.side h2{display:none}.side ul{display:flex;flex-wrap:wrap}.split,.cols2{grid-template-columns:1fr}.top{flex-wrap:wrap;height:auto;padding:.4rem}.gsearch{order:9;flex-basis:100%}.grid th{position:static}}

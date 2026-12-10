@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS events(
   test INTEGER NOT NULL DEFAULT 0,   -- 1 = HNSOC-LOADTEST 표식(부하·합성)
   raw TEXT NOT NULL                  -- 원본 Wazuh JSON 줄 (수정하지 않음)
 );
-CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
+CREATE INDEX IF NOT EXISTS ev_ts ON events(ts, kind, test);  -- 히스토그램·건수를 인덱스만으로 계산
 CREATE INDEX IF NOT EXISTS ev_kind_ts ON events(kind, ts);
 CREATE INDEX IF NOT EXISTS ev_dst_ts ON events(dst_ip, ts) WHERE dst_ip IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ev_agent_ts ON events(agent_id, ts);

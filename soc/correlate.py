@@ -117,8 +117,11 @@ def run_once(c, on_incident=None, limit=2000):
             continue
         try:
             hits = evaluate(c, a)
-        except Exception:  # 한 건의 비정상 경보가 상관분석 전체를 멈추지 못하게(커서는 계속 전진)
-            log.exception("correlation failed for alert %s", a["uid"])
+        except (ValueError, TypeError, KeyError, AttributeError) as e:
+            # 형식이 비정상인 경보 한 건만 건너뛴다(감사 로그에 남김). DB 오류는 위로 올려 커서를 전진시키지 않고 재시도한다.
+            log.exception("correlation skipped alert %s", a["uid"])
+            auth.audit(c, "correlation", "correlation.skip", a["uid"], {"error": f"{type(e).__name__}: {e}"[:200]},
+                       actor_type="automation")
             continue
         for iid, new in hits:
             if new and on_incident:

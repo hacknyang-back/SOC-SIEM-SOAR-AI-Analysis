@@ -13,3 +13,17 @@
 | 9 | 설정 파일은 `soc.toml` 대신 `soc.yaml` | Python 3.10에 tomllib 없음, 플레이북용 PyYAML을 재사용해 의존성 1개 절약 |
 | 10 | 심각도 구간: rule.level 0~6 low, 7~11 medium, 12~14 high, 15 critical (level 숫자는 항상 함께 표시) | Wazuh는 구간을 정의하지 않음 → HackNyang 기본값 |
 | 11 | FTS5는 external-content(`message`, `rule_desc`) + 트리거 동기화 | 삭제 시 원문이 행에 있어 동기화가 단순. 토크나이저는 벤치 후 확정 |
+
+## 12. 제품 공식 이름: HackNyang SOC Nexus (넥서스) — 2026-12-10, 사용자 확정
+- 화면 헤더·로그인·파비콘·보고서·README에 이 이름과 `assets/SOC-Nexus.png`를 쓴다. 웹용 파생 이미지는 `web/static/brand/`(마크 96px, 배너 880px)와 `web/static/favicon.png`.
+- 제품 4축(SIEM, SOAR, AI Analysis, 통합 오케스트레이션)은 기존 설계 그대로다.
+- 서비스·경로 식별자(`hnsoc-web`, `hnsoc-ingest`, `/opt/hacknyang-soc`, `/etc/hacknyang-soc`)는 지시서 값을 유지한다. 바뀐 것은 표시 이름뿐이다.
+
+## 13. FTS5 토크나이저: unicode61 유지 — 2026-12-10, 실측
+- 합성 10만 건(`scripts/bench.py`, 증거 `evidence/M08/bench-100k-*.json`)에서 trigram은 DB가 약 26% 크고 반입이 약 20% 느렸다. 검색 p95는 둘 다 기준(2초)보다 훨씬 낮다.
+- trigram의 장점(부분 문자열 검색)은 `ingest.fts_tokenizer: trigram`으로 새 DB를 만들 때 선택할 수 있다. 기본값은 unicode61 + 접두 검색(`tok*`).
+- 같이 넣은 인덱스: `ev_ts(ts, kind, test)`(필터 없는 최근 조회·히스토그램을 인덱스만으로), `ev_dst_ts`.
+
+## 14. 부하 표식(HNSOC-LOADTEST)은 부하 시험 모드에서만 인정 — 2026-12-10, 보안 점검 반영
+- 로그 내용은 공격자가 정할 수 있으므로 표식만으로 `test=1`이 되면 탐지·상관분석을 피해 갈 수 있다.
+- 운영자가 `data_dir/loadtest.until`(만료 epoch 초)을 만든 동안에만 표식을 인정한다. `scripts/loadgen.py`가 시작할 때 만들고 끝날 때 지운다.

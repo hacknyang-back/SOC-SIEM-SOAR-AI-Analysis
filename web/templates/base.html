@@ -2,15 +2,15 @@
 <html lang="{{ lang }}" data-theme="{{ theme }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{% endblock %} · HackNyang SOC</title>
+<title>{% block title %}{% endblock %} · HackNyang SOC Nexus</title>
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
-<link rel="icon" href="/static/favicon.svg">
+<link rel="icon" type="image/png" href="/static/favicon.png?v={{ version }}"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
 <meta name="csrf" content="{{ csrf }}">
 </head>
 <body data-tz="{{ tzname }}">
 <a class="skip" href="#main">{{ _('본문으로 건너뛰기') }}</a>
 <header class="top">
-  <a class="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l4 5h8l4-5v10a8 8 0 0 1-16 0z"/><circle cx="9" cy="13" r="1.4" class="eye"/><circle cx="15" cy="13" r="1.4" class="eye"/></svg>HackNyang SOC</a>
+  <a class="brand" href="/"><img src="/static/brand/mark.png?v={{ version }}" alt="" width="32" height="32"><span>HackNyang SOC<b>Nexus</b></span></a>
   <form class="gsearch" action="/explorer" method="get" role="search">
     <input name="q" placeholder="{{ _('전체 로그 검색 — 예: sshd \"Failed password\"') }}" aria-label="{{ _('전체 로그 검색') }}">
   </form>

@@ -17,6 +17,9 @@ def test_masking_prefixed_keys_and_quoted_values():
     assert masking.mask("A" * 200_000)[1] == 0  # 긴 입력에서도 빠르게 끝난다
     out, n = masking.mask_obj({"data": {"db_password": 12345, "user": "bob"}, "full_log": "token=abcdef"})
     assert out["data"]["db_password"] == "[MASKED:secret]" and out["data"]["user"] == "bob" and "abcdef" not in out["full_log"]
+    out, n = masking.mask_obj({"auth": "s3cretvalue", "db_password_v2": ["a", "b"], "passed": 51, "authenticationPackageName": "NTLM"})
+    assert out == {"auth": "[MASKED:secret]", "db_password_v2": "[MASKED:secret]", "passed": 51, "authenticationPackageName": "NTLM"}
+    assert masking.mask("passed=120 failed=3")[1] == 0
 
 
 def test_loadtest_marker_in_log_is_not_trusted(tmp_path):
