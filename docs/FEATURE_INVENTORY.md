@@ -7,7 +7,7 @@
 - **PARTIAL** 일부만 동작 · **BLOCKED** 외부 조건 때문에 진행 불가 · **NOT TESTED** 만들었지만 실행해 보지 못함 · **PLANNED** 이번 단계 범위 밖 · **NOT CONNECTED** 연결 대상이 제공되지 않음
 
 현재 기준일: 2026-12-10. Wazuh Manager 설치(M1)가 sudo 대기로 시작되지 않아, Wazuh에 의존하는 기능은 모두 IMPLEMENTED 이하다.
-아래 "자동 테스트"는 `tests/`(37건), "화면 확인"은 개발용 Fixture 데이터로 브라우저에서 렌더링·동작을 본 것을 뜻하며 실연동 증거가 아니다.
+아래 "자동 테스트"는 `tests/`(39건), "화면 확인"은 개발용 Fixture 데이터로 브라우저에서 렌더링·동작을 본 것을 뜻하며 실연동 증거가 아니다.
 
 ## 기반 (엔진·수집·저장)
 | 기능 | 우선 | 상태 | 근거·비고 |
@@ -18,7 +18,7 @@
 | 저장: SQLite events.db / soc.db 분리, FTS5 | P0 | IMPLEMENTED | 합성 10만 건 벤치 `evidence/M08/bench-100k-*.json` (검색 p95 최악 94 ms) |
 | 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함) |
 | 설치 스크립트·systemd 유닛·soc-ctl | P0 | NOT TESTED | `scripts/install.sh`, `scripts/soc-ctl` 작성, 미실행 |
-| 백업·복구 | P0 | NOT TESTED | `soc-ctl backup/restore`, 화면 백업(SQLite 온라인 백업) |
+| 백업·복구 | P0 | PARTIAL | 화면 백업(SQLite 온라인 백업)은 자동 테스트. `soc-ctl backup/restore`는 미실행 |
 | 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | BLOCKED Wazuh 설치 후 | 측정기 `scripts/measure`, 부하 생성기 `scripts/loadgen.py` 준비 |
 
 ## 관제
@@ -33,7 +33,7 @@
 ## 탐지·검색
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 로그 탐색(필터·FTS·집계·키셋 페이지·원본 JSON·경보/이벤트 구분) | P0 | IMPLEMENTED | 자동 테스트, 화면 확인, 벤치 |
+| 로그 탐색(필터·FTS·집계·키셋 페이지·원본 JSON·경보/이벤트 구분) | P0 | IMPLEMENTED | 자동 테스트, 화면 확인, 벤치(100만 건에서 화면 전체 p95 1.9초). 상위 값은 최근 일치 2만 건 표본 |
 | 데이터 소스(자산×location 상태·유입량·조용함/수집 장애) | P0 | IMPLEMENTED | 화면 확인 |
 | Syslog·JSON 로그 수집 경로(Wazuh 설정) | P0 | NOT TESTED | 안내서 `docs/DATA_SOURCES.md` |
 | 탐지 규칙 조회·탐지 이력 | P0 | IMPLEMENTED | 규칙 목록은 Server API 필요 → 미확인 |

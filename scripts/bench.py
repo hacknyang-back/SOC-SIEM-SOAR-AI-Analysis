@@ -74,30 +74,36 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--repeat", type=int, default=30)
     ap.add_argument("--order", choices=["time", "random"], default="time")
+    ap.add_argument("--requery", action="store_true", help="--dir에 남아 있는 bench.db로 질의만 다시 잰다(반입 수치는 --out의 이전 값 유지)")
     a = ap.parse_args()
     work = a.dir or tempfile.mkdtemp(prefix="hnsoc-bench-")
     os.makedirs(work, exist_ok=True)
-    paths = {k: os.path.join(work, f"{k}.json") for k in ("alert", "event")}
-    files = {k: open(p, "w") for k, p in paths.items()}
-    n = {"alert": 0, "event": 0}
-    for kind, line in synth(a.events, a.days, order=a.order):
-        files[kind].write(line + "\n")
-        n[kind] += 1
-    for f in files.values():
-        f.close()
-    raw_bytes = sum(os.path.getsize(p) for p in paths.values())
-
     dbp = os.path.join(work, "bench.db")
-    c = db.init_events(dbp, a.tokenizer)
-    t0 = time.perf_counter()
-    for kind, p in paths.items():
-        t = Tail(c, p, kind, {"batch_lines": 1000, "max_read_bytes": 8 << 20, "loadtest": True})
-        while t.poll():
-            pass
-    ingest_s = time.perf_counter() - t0
-    c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    total = c.execute("SELECT count(*) FROM events").fetchone()[0]
-    c.close()
+    if a.requery:
+        prev = json.load(open(a.out))
+        n, raw_bytes, ingest_s = prev["generated"], prev["raw_json_bytes"], prev["ingest_seconds"]
+        total = __import__("sqlite3").connect(dbp).execute("SELECT count(*) FROM events").fetchone()[0]
+    else:
+        paths = {k: os.path.join(work, f"{k}.json") for k in ("alert", "event")}
+        files = {k: open(p, "w") for k, p in paths.items()}
+        n = {"alert": 0, "event": 0}
+        for kind, line in synth(a.events, a.days, order=a.order):
+            files[kind].write(line + "\n")
+            n[kind] += 1
+        for f in files.values():
+            f.close()
+        raw_bytes = sum(os.path.getsize(p) for p in paths.values())
+
+        c = db.init_events(dbp, a.tokenizer)
+        t0 = time.perf_counter()
+        for kind, p in paths.items():
+            t = Tail(c, p, kind, {"batch_lines": 1000, "max_read_bytes": 8 << 20, "loadtest": True})
+            while t.poll():
+                pass
+        ingest_s = time.perf_counter() - t0
+        c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        total = c.execute("SELECT count(*) FROM events").fetchone()[0]
+        c.close()
 
     s = db.open_soc(os.path.join(work, "soc.db"), dbp)
     rnd = random.Random(2)
@@ -123,8 +129,16 @@ def main():
             ts.append((time.perf_counter() - t) * 1000)
             rows = max(rows, len(r))
         res[name] = {"p50_ms": pct(ts, .5), "p95_ms": pct(ts, .95), "max_ms": round(max(ts), 2), "rows": rows}
+    def page(f):  # 탐색 화면 한 번이 돌리는 질의 묶음
+        store.search(s, f, 100)
+        store.histogram(s, f)
+        store.facets(s, f, ("agent_name", "rule_id", "src_ip", "user"))
     for name, fn in {"히스토그램(7d, 전체)": lambda: store.histogram(s, base), "Top 10 출발지 IP(7d)": lambda: store.top(s, base, "src_ip"),
-                     "건수(전문 Failed)": lambda: store.count(s, {**base, "q": "Failed"})}.items():
+                     "건수(전문 Failed)": lambda: store.count(s, {**base, "q": "Failed"}),
+                     "화면: 탐색(필터 없음, 7d)": lambda: page(base),
+                     "화면: 탐색(전문 Failed, 24h)": lambda: page({**base, "q": "Failed", "range": "24h"}),
+                     "화면: 탐색(전문 Failed, 7d)": lambda: page({**base, "q": "Failed"}),
+                     "화면: 탐색(전문 드문 단어, 7d)": lambda: page({**base, "q": "user7"})}.items():
         ts = []
         for _ in range(max(5, a.repeat // 3)):
             t = time.perf_counter()
@@ -145,7 +159,7 @@ def main():
            "tokenizer": a.tokenizer, "timestamp_order": a.order, "sqlite": __import__("sqlite3").sqlite_version, "raw_json_bytes": raw_bytes,
            "db_bytes": os.path.getsize(dbp), "bytes_per_event": round(os.path.getsize(dbp) / max(total, 1)),
            "ingest_seconds": round(ingest_s, 2), "ingest_eps": round(total / ingest_s),
-           "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+           "peak_rss_mib": prev["peak_rss_mib"] if a.requery else round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
            "search_p95_worst_ms": max(v["p95_ms"] for v in res.values()), "queries": res,
            "note": "합성 데이터(HNSOC-LOADTEST). 실제 반입·검색 코드 경로 사용. 운영 DB와 분리된 bench.db."}
     text = json.dumps(out, ensure_ascii=False, indent=1)

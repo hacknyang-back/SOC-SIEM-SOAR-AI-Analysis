@@ -430,6 +430,7 @@
  "상관분석이 만든 사건을 연다": "Open incidents created by correlation",
  "상세": "Details",
  "상위 값": "Top values",
+ "상위 값은 최근 일치 20,000건을 센 것입니다. 전체 건수는 오른쪽 위 숫자를 보세요.": "Top values are counted over the latest 20,000 matching records. See the number at the upper right for the full count.",
  "상태": "Status",
  "상태 · 담당자 · 사건 연결 · 억제": "Status · assignee · incident link · suppression",
  "상태 · 담당자 · 위험 점수 · 분류": "Status · assignee · risk score · classification",

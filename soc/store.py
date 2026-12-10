@@ -1,5 +1,6 @@
 """이벤트 저장소 접근 경계. events.db를 읽는 SQL은 이 파일에만 둔다(웹은 `ev` 스키마로 읽기 전용 ATTACH).
 모든 값은 파라미터 바인딩. 페이지네이션은 (ts,id) 키셋."""
+import collections
 import re
 import sqlite3
 import time
@@ -44,7 +45,11 @@ def time_window(f, now=None):
     return now - secs * 1000, now
 
 
-def where(f):
+def where(f, fts_newest=None, probe=False):
+    """전문 조건의 형태 세 가지(결과는 같고 비용이 다르다. 실측은 DECISIONS 18):
+    기본 — 일치 집합을 먼저 만든다. 드문 단어에 빠르다.
+    probe — 시간 인덱스를 최신부터 따라가며 행마다 일치 여부만 확인한다. 흔한 단어의 '최근 N건'에 빠르다.
+    fts_newest=N — 최근 반입된 일치 N건으로 줄인다(집계 표본용. 정확한 목록에는 쓰지 않는다)."""
     lo, hi = time_window(f)
     w, p = ["e.ts BETWEEN ? AND ?"], [lo, hi]
     if f.get("kind") in ("alert", "event"):
@@ -67,7 +72,14 @@ def where(f):
     if not f.get("test"):
         w.append("e.test=0")
     q = fts_query(f.get("q"))
-    if q:
+    if q and fts_newest:
+        # rowid는 반입 순서라 시각과 거의 같은 순서다. 기간 끝 시각의 rowid를 상한으로 두고 그 아래에서 최근 N건만 본다.
+        w.append("e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ? AND rowid <= ifnull((SELECT id FROM"
+                 " ev.events WHERE ts<=? ORDER BY ts DESC LIMIT 1), 0) ORDER BY rowid DESC LIMIT ?)")
+        p += [q, hi, fts_newest]
+    elif q and probe:
+        w.append("EXISTS (SELECT 1 FROM ev.events_fts WHERE events_fts MATCH ? AND rowid=e.id)"); p.append(q)
+    elif q:
         w.append("e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ?)"); p.append(q)
     return " AND ".join(w), p
 
@@ -81,17 +93,49 @@ def _run(c, sql, p):
         raise
 
 
+COMMON_HITS = 5000   # 일치가 이보다 많은 검색어는 '흔한 단어'로 보고 probe 형태를 먼저 시도한다
+PROBE_BUDGET_MS = 250  # 흔하지만 이 기간에는 드문 단어면 probe가 오래 걸린다 → 예산을 넘기면 기본 형태로
+
+
+def _common(c, q):
+    return _run(c, "SELECT count(*) FROM (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ? LIMIT ?)",
+                [q, COMMON_HITS + 1])[0][0] > COMMON_HITS
+
+
+def _run_within(c, sql, p, ms):
+    """예산(ms) 안에 끝나면 결과, 넘기면 None."""
+    deadline = time.perf_counter() + ms / 1000
+    c.set_progress_handler(lambda: time.perf_counter() > deadline, 5000)
+    try:
+        return _run(c, sql, p)
+    except sqlite3.OperationalError as e:
+        if "interrupt" in str(e):
+            return None
+        raise
+    finally:
+        c.set_progress_handler(None, 0)
+
+
 def search(c, f, limit=100, cursor=None):
     """반환: (rows, next_cursor). cursor = 'ts,id' (이전 페이지의 마지막 행)."""
-    w, p = where(f)
-    if cursor:
-        try:
-            ts, i = (int(x) for x in cursor.split(","))
-        except ValueError:
-            raise QueryError("bad cursor")
-        w += " AND (e.ts, e.id) < (?, ?)"; p += [ts, i]
+    try:
+        after = [int(x) for x in cursor.split(",")] if cursor else None
+        if after and len(after) != 2:
+            raise ValueError
+    except ValueError:
+        raise QueryError("bad cursor")
     limit = max(1, min(int(limit), 500))
-    rows = _run(c, f"SELECT {COLS} FROM ev.events e WHERE {w} ORDER BY e.ts DESC, e.id DESC LIMIT ?", p + [limit + 1])
+
+    def sql(probe):
+        w, p = where(f, probe=probe)
+        if after:
+            w += " AND (e.ts, e.id) < (?, ?)"; p += after
+        return f"SELECT {COLS} FROM ev.events e WHERE {w} ORDER BY e.ts DESC, e.id DESC LIMIT ?", p + [limit + 1]
+    q, rows = fts_query(f.get("q")), None
+    if q and _common(c, q):
+        rows = _run_within(c, *sql(True), PROBE_BUDGET_MS)
+    if rows is None:
+        rows = _run(c, *sql(False))
     nxt = None
     if len(rows) > limit:
         rows = rows[:limit]
@@ -118,6 +162,24 @@ def top(c, f, field, n=10):
     w, p = where(f)
     return _run(c, f"SELECT e.{field} v, count(*) n FROM ev.events e WHERE {w} AND e.{field} IS NOT NULL"
                    f" GROUP BY e.{field} ORDER BY n DESC LIMIT ?", p + [n])
+
+
+FACET_SAMPLE = 20000
+
+
+def facets(c, f, fields, n=6):
+    """필드별 상위 값. 최근 일치 FACET_SAMPLE건만 센다 — 전체를 세면 100만 건에서 필드마다 1초가 넘는다(실측, DECISIONS 18).
+    반환: ({필드: [{v, n}]}, 표본 여부). 일치 건수가 표본 크기보다 적으면 정확한 값이다."""
+    if any(x not in TOP_FIELDS for x in fields):
+        raise QueryError("unknown field")
+    w, p = where(f, fts_newest=FACET_SAMPLE)
+    rows = _run(c, f"SELECT {', '.join('e.' + x for x in fields)} FROM ev.events e WHERE {w} ORDER BY e.ts DESC LIMIT ?",
+                p + [FACET_SAMPLE])
+    out = {}
+    for i, x in enumerate(fields):
+        cnt = collections.Counter(r[i] for r in rows if r[i] is not None)
+        out[x] = [{"v": v, "n": k} for v, k in cnt.most_common(n)]
+    return out, len(rows) >= FACET_SAMPLE
 
 
 def count(c, f):

@@ -27,6 +27,7 @@
     {% for key, title, param in [('agent_name', _('자산'), 'agent_name'), ('rule_id', _('규칙'), 'rule'), ('src_ip', _('출발지 IP'), 'ip'), ('user', _('사용자'), 'user')] %}
     {% if tops.get(key) %}<h3>{{ title }}</h3><ul>{% for t in tops[key] %}<li><a href="/explorer?{{ qs(f, **{param: t.v}) }}">{{ t.v }}</a><span>{{ t.n }}</span></li>{% endfor %}</ul>{% endif %}
     {% endfor %}
+    {% if sampled %}<p class="hint">{{ _('상위 값은 최근 일치 20,000건을 센 것입니다. 전체 건수는 오른쪽 위 숫자를 보세요.') }}</p>{% endif %}
   </section>
   <section>
     <p class="meta">{% if total is not none %}{{ _('이 조건의 레코드') }} <b>{{ total }}</b>{{ _('건') }} · {% endif %}{{ took }} ms{% if f.q %} · FTS5{% endif %}</p>

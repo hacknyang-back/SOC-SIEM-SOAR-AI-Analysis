@@ -4,7 +4,7 @@
 
 ## 현재 위치 (2026-12-10)
 - **M1 BLOCKED**: `sudo -n true` 실패(`/etc/sudoers.d/90-hnsoc-dev` 없음). Wazuh 설치부터의 실연동 검증 전체가 여기에 걸려 있다.
-- sudo 없이 가능한 일은 끝냈다: 애플리케이션 전 계층, 38개 화면(한국어·영어), 자동 테스트 37건, 설치·운영·측정 스크립트, 합성 벤치(10만·100만 건), 문서 전체(`docs/TEST_REPORT.md`에 D1~D13 현황).
+- sudo 없이 가능한 일은 끝냈다: 애플리케이션 전 계층, 38개 화면(한국어·영어), 자동 테스트 39건, 설치·운영·측정 스크립트, 합성 벤치(10만·100만 건), 문서 전체(`docs/TEST_REPORT.md`에 D1~D13 현황).
 - Wazuh 4.14.11 패키지를 내려받아 읽는 것으로 가정 다수를 미리 확인했다(설치 아님, `docs/DECISIONS.md` 15번).
 - 다음 순서(sudo 확보 즉시): Wazuh 4.14.11-1 설치 → `deploy/wazuh/apply-lab-config.sh` → `scripts/install.sh --no-start` → `deploy/wazuh/setup-api.sh` → `soc-ctl start` → `scripts/verify_slice.sh` → 증거 수집.
 - 실제 Wazuh에서 확인할 미확정 사항: 회전 파일 형태(하드링크·날짜 파일·gz), archives 항목의 id, **없는 규칙 번호(100900)를 참조하는 active-response를 analysisd가 받아들이는지와 ar.conf에 `firewall-drop180`이 생기는지**(DECISIONS 16), `setup-api.sh`의 RBAC 자체 확인 통과 여부, Indexer를 끈 뒤 남는 경고.

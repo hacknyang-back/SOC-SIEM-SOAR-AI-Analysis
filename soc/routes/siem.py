@@ -21,17 +21,17 @@ def filters(ctx):
 def explorer(ctx: Ctx = Depends(need())):
     f = filters(ctx)
     f.setdefault("range", "24h")
-    err, rows, nxt, hist, tops, total = None, [], None, None, {}, None
+    err, rows, nxt, hist, tops, total, sampled = None, [], None, None, {}, None, False
     t0 = time.perf_counter()
     try:
         rows, nxt = store.search(ctx.db, f, 100, ctx.request.query_params.get("cursor"))
         if not ctx.request.query_params.get("cursor"):
             hist = store.histogram(ctx.db, f)
             total = sum(b["alert"] + b["event"] for b in hist["buckets"])
-            tops = {k: store.top(ctx.db, f, k, 6) for k in ("agent_name", "rule_id", "src_ip", "user")}
+            tops, sampled = store.facets(ctx.db, f, ("agent_name", "rule_id", "src_ip", "user"))
     except store.QueryError as e:
         err = str(e)
-    return render(ctx, "explorer.html", f=f, rows=rows, nxt=nxt, hist=hist, tops=tops, total=total, err=err,
+    return render(ctx, "explorer.html", f=f, rows=rows, nxt=nxt, hist=hist, tops=tops, total=total, err=err, sampled=sampled,
                   took=int((time.perf_counter() - t0) * 1000), window=store.time_window(f) if not err else None)
 
 

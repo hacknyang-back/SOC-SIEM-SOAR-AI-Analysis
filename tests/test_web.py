@@ -187,3 +187,42 @@ def test_english_dictionary_covers_every_ui_string(site):
         assert "Security dashboard" in site["admin"].get("/").text
     finally:
         site["admin"].cookies.delete("lang")
+
+
+def test_backup_is_a_consistent_copy(site):
+    import glob
+    import sqlite3
+    from soc.webcore import cfg
+    ad = site["admin"]
+    assert site["viewer"].post("/settings/backup", headers={"x-csrf-token": site["viewer"].csrf}).status_code == 403
+    assert ad.post("/settings/backup", data={"events": "1"}, headers={"x-csrf-token": ad.csrf}).status_code == 303
+    made = {f.split("/")[-1].split("-")[0]: f for f in glob.glob(cfg["data_dir"] + "/backups/*.db")}
+    assert set(made) == {"soc", "events"}
+    for name, live in (("soc", cfg["soc_db"]), ("events", cfg["events_db"])):
+        b, l = sqlite3.connect(made[name]), sqlite3.connect(f"file:{live}?mode=ro", uri=True)
+        assert b.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        table = "incidents" if name == "soc" else "events"
+        assert b.execute(f"SELECT count(*) FROM {table}").fetchone() == l.execute(f"SELECT count(*) FROM {table}").fetchone()
+
+
+def test_common_word_search_paths_agree(site, monkeypatch):
+    """흔한 단어용 probe 형태, 예산 초과 시의 기본 형태, 처음부터 기본 형태가 같은 결과를 낸다."""
+    from soc import store
+    c, f = site["db"], {"q": "sshd", "range": "7d"}
+    base, _ = store.search(c, f, 5)
+    assert len(base) == 5
+    monkeypatch.setattr(store, "COMMON_HITS", 2)             # 이 Fixture에서 sshd를 '흔한 단어'로 만든다
+    probed, nxt = store.search(c, f, 5)
+    page2, _ = store.search(c, f, 5, nxt)
+    monkeypatch.setattr(store, "_run_within", lambda *a: None)  # 예산 초과 → 기본 형태로 되돌아감
+    fallback, _ = store.search(c, f, 5)
+    monkeypatch.undo()
+    slow = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 50000000) SELECT count(*) FROM n"
+    assert store._run_within(c, slow, [], 20) is None           # 오래 걸리는 질의는 예산에서 끊긴다
+    assert store._run_within(c, "SELECT 1", [], 1000)[0][0] == 1 and c.execute("SELECT 2").fetchone()[0] == 2
+    assert [r["uid"] for r in probed] == [r["uid"] for r in base] == [r["uid"] for r in fallback]
+    assert page2 and not {r["uid"] for r in page2} & {r["uid"] for r in probed}
+    tops, sampled = store.facets(c, f, ("agent_name", "rule_id"))
+    assert tops["agent_name"] and not sampled
+    with pytest.raises(store.QueryError):
+        store.search(c, f, 5, "1,2,3")
