@@ -2,35 +2,71 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## 현재 위치 (2026-12-10 저녁)
-- **실제 Wazuh Manager 4.14.11-1이 이 VM에 설치·고정되어 동작 중**이고, 제품은 `/opt/hacknyang-soc`에 서비스(`hnsoc-ingest`, `hnsoc-web`)로 설치되어 https://192.168.111.155:8443 에서 응답한다.
-- 실증 끝: API 보안·RBAC(M1), logger→이벤트·경보(M2), 원본 줄 수=DB 건수, 부하 중 kill -9 두 번에 유실 0·중복 0(D3), Scenario 01A(실제 sshd 실패→5712→사건→플레이북→종료→보고서).
-- 검증 전용 콘솔 계정 `soc-verify`(비밀번호 `/etc/hacknyang-soc/verify-account.pass`, root 전용). **최종 보고 전에 삭제**한다. 초기 관리자 `admin`의 비밀번호는 `/var/lib/hacknyang-soc/initial-admin-password`.
+## 현재 위치 (2026-12-10 17:50 작업 종료 시점)
+- **현재 마일스톤: M9(4 GiB 측정) 진행 중 중단.** M1·M2는 실증 끝, M4는 01A까지 실증, M9는 S1·S2·백업/복구·재설치까지.
+- 실제 Wazuh Manager 4.14.11-1이 이 VM에 설치·고정(hold)되어 있고, 제품은 `/opt/hacknyang-soc`에 서비스(`hnsoc-ingest`, `hnsoc-web`)로 설치되어 https://192.168.111.155:8443 에서 **지금도 동작 중**이다(부팅 시 자동 시작). 멈추려면 `sudo soc-ctl stop`.
+- **sudo는 설정 완료 상태**(`/etc/sudoers.d/90-hnsoc-dev`, NOPASSWD). 개발이 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev`.
+- **다음 Linux 에이전트는 db2(192.168.111.30)**. 사용자가 직접 설치한다(명령 안내함). 종료 시점에 아직 연결되지 않았다(`agent_control -l`에 000만 있음).
+- 개발 서버(127.0.0.1:8443)는 내렸다. 백그라운드 작업 없음.
+
+## 오늘 실물에서 확인한 것 (VERIFIED, 증거 있음)
+| 항목 | 결과 | 증거 |
+|---|---|---|
+| D1 Manager 단독·API 보안·RBAC | 기본 비밀번호 거부, 조회 계정은 대응 불가, 대응 계정의 Manager(000) 요청 거부, API는 127.0.0.1만 | `evidence/M01` |
+| D2 반입·원본 대조 | logger 한 줄 → 이벤트·경보 1.1초, 원본 줄 수 = DB 건수 | `evidence/M02/01,02` |
+| D3 중 kill -9 | 50 EPS 부하 3,000건 중 반입기 kill -9 두 번 → 유실 0·중복 0 | `evidence/M02/03` |
+| D5 중 Scenario 01A | 실제 sshd 실패 8회 → 5710×7·5712 → 사건 → 플레이북 → 분석가 종료 → 보고서 | `evidence/scenario01` |
+| D10 백업·복구·재설치 | `soc-ctl backup --with-events`/`restore`, 코드·venv 삭제 뒤 `install.sh`(설정·데이터 보존) | `evidence/M09` |
+| D8 중 S1 유휴 15분 | MemAvailable 최저 1,935 MiB, Wazuh RSS 597 MiB, OOM 0, 기준 통과 | `evidence/M08/measure-S1-*` |
+| D8 중 S2 자연 로그 15분 | MemAvailable 최저 1,866 MiB, OOM 0. **반입 지연 p95가 한 구간에서 15.7초로 기준(10초) 초과** — 원인 미확인 | `evidence/M08/measure-S2-*` |
+
+## 미검증·미완료 (완료라고 쓰지 않는다)
+- **D3 자정 회전**: 실제 Wazuh 회전 뒤 대조를 하지 못했다(자동 예약이 권한 정책에 막힘). Fixture 테스트만 있다.
+- **D4 에이전트 중지 실험, D5 Scenario 01B(실제 차단·자동 해제), Scenario 02**: db2 에이전트 미연결. 01B는 시험용 출발지 주소(제안: 이 VM에 보조 주소 192.168.111.156 임시 추가) **사용자 승인 대기**.
+- **D6 AI 실분석**: 토큰 미제공(`secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN` 없음). CLI는 `/usr/local/bin/claude`에 복사했고 `soc.yaml`의 `ai.cli_path`에 적어 두었다. hnsoc 계정으로는 `--version`만 확인.
+- **D8 S3·S4·1시간 연속**: S3는 50 EPS 시작 1분 만에 사용자 요청으로 중단. 200/500 EPS, S4, 1시간 연속, 4 vs 6 GiB 비교 모두 미수행. `scripts/workload.py`(S4 부하)는 **한 번도 실행하지 않았다**.
+- **S2의 반입 지연 15.7초 구간**: 원인을 보지 않았다(`measure-S2-*.csv`에서 시각 확인부터).
+- **D7 역할 권한**: 자동 테스트만. 설치된 서버에 대한 실요청 확인은 안 했다.
+- **Scenario 03(Windows)**: VM 미제공. 스크립트만 있고 미실행.
+- **화면**: 실데이터로 14개 화면만 캡처 확인. 오늘 고친 것(시각 표시, 사용자 규칙 목록, SCA 제외, 증거 중복 제외)은 자동 테스트만 통과했고 화면 재확인은 안 했다.
+- **문서가 낡았다**: `README.md`의 "현재 상태", `docs/TEST_REPORT.md`, `docs/FEATURE_INVENTORY.md`(화면 `/trust`가 읽음)는 아직 "Wazuh 미설치" 기준이다. `docs/FINAL_REPORT_STEP01.md`는 없다.
+- Markdown 사건 보고서에 따옴표가 `&#39;`로 나온다(표시 문제, 미수정).
+
+## 막힌 것 (사용자 작업 대기)
+1. db2(192.168.111.30)에서 `sudo bash install-linux-agent.sh 192.168.111.155 '<등록 비밀번호>'` — 비밀번호는 이 VM에서 `sudo cat /var/ossec/etc/authd.pass`, 스크립트는 `deploy/agents/`.
+2. `claude setup-token` → `/etc/hacknyang-soc/secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN=<토큰>` 한 줄.
+3. 01B 시험용 주소 192.168.111.156 사용 승인(또는 다른 주소 지정).
+4. Windows VM (나중).
+
+## 내일 첫 작업
+1. `sudo soc-ctl status && sudo python3 scripts/verify_counts.py` — 서비스 상태와 **자정 회전 뒤 원본 대조**(D3의 남은 절반).
+2. `sudo /var/ossec/bin/agent_control -l` — db2가 붙었으면 D4(에이전트 중지 실험) → 01B.
+3. `setsid nohup scripts/run_measure_1h.sh >> evidence/M08/run1h.log 2>&1 < /dev/null &` — S2→S3→S4 1시간 측정을 처음부터 다시.
+4. README·TEST_REPORT·FEATURE_INVENTORY 갱신 → `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`).
+
+## 정리해야 할 임시물
+- 검증 전용 콘솔 계정 `soc-verify`(admin+responder, 비밀번호 `/etc/hacknyang-soc/verify-account.pass` root 전용) — **최종 보고 전에 삭제**. 초기 관리자 `admin`의 비밀번호는 `/var/lib/hacknyang-soc/initial-admin-password`(미사용, 첫 로그인 때 변경).
+- `/etc/sudoers.d/90-hnsoc-dev`, `/usr/local/bin/claude`(300 MiB 복사본), `/var/lib/hacknyang-soc/backups/`의 시험 백업·`pre-restore-*`.
+- 사건 #2(한 자산의 다중 신호, SCA 경보로 생긴 것)는 열린 채로 있다. 사건 #1은 test로 종료.
 - 코드를 고치면 `sudo soc-ctl update $PWD`로 배포한다(백업 → 코드 복사 → 재시작).
-- 남은 것: db2(192.168.111.30) 에이전트 연결(사용자가 직접 설치) → D4 에이전트 중지 실험, Scenario 01B·02 / AI 실분석(사용자 토큰) / 4 GiB S1~S4·1시간 / 백업·복구·재설치 / 자정 회전 대조 / 최종 보고서.
 
 ## 마일스톤
 | M | 상태 | 비고 |
 |---|---|---|
 | M0 환경·저장소 | 완료 | `docs/ENVIRONMENT.md` |
 | M1 Wazuh 4.14.11 Lab Edition | VERIFIED | `evidence/M01` |
-| M2 수직 슬라이스 | VERIFIED | `evidence/M02` (자정 회전 대조만 남음) |
-| M3 SIEM Core | 코드 완료 / 실증 대기 | 벤치 10만·100만 건 완료(`evidence/M08`) |
+| M2 수직 슬라이스 | VERIFIED (자정 회전 대조 제외) | `evidence/M02` |
+| M3 SIEM Core | 실데이터로 동작 확인 / 규칙 로그 테스트 화면 등 일부 미확인 | 벤치는 합성 데이터(`evidence/M08/bench-*`) |
 | M4 사건·상관분석 | 01A VERIFIED | `evidence/scenario01` |
-| M5 SOAR | 코드 완료 / 실증 대기 | 01B는 Linux 에이전트 필요 |
-| M6 AI | 코드 완료 / 실증 대기 | 서비스 계정용 토큰 필요 |
-| M7 Windows·일반 소스 | 스크립트만 | Windows VM 나중에 제공 |
-| M8 P1 화면·교육·i18n | 화면·영어 사전 완료 / 실데이터 확인 대기 | |
-| M9 설치 검증·4GiB 측정·보고 | 대기 | |
+| M5 SOAR | 증거 보강 플레이북만 실증 / 차단(01B) 미검증 | db2 에이전트 필요 |
+| M6 AI | 미검증 | 토큰 필요 |
+| M7 Windows·일반 소스 | 스크립트만, 미실행 | Windows VM 나중에 제공 |
+| M8 P1 화면·교육·i18n | 구현 / 실데이터 화면 일부 확인 | |
+| M9 설치 검증·4GiB 측정·보고 | 진행 중: 재설치·백업/복구·S1·S2 완료, S3·S4·1시간·최종 보고 남음 | `evidence/M08`, `evidence/M09` |
 
 ## 개발 메모
-- 개발 서버: `HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web` (https://127.0.0.1:8443, 개발 계정은 var/ DB에만 존재).
+- 개발 서버(지금은 내려져 있음): `HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web` (https://127.0.0.1:8443, 개발 계정은 var/ DB에만 존재). 실제 서비스와 포트가 같으니 주소로 구분한다.
 - `pkill -f soc.web`은 자기 셸까지 죽인다 → `pkill -f "python -m [s]oc\.w[e]b"`를 별도 호출로.
 - 화면 캡처: 스크래치패드의 playwright-core + chromium-headless-shell(`~/.cache/ms-playwright`). 제품 의존성 아님.
 - 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
-
-## 사용자 대기 항목
-1. (완료) sudo — 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev`
-2. db2(192.168.111.30)에서 `deploy/agents/install-linux-agent.sh 192.168.111.155 <등록 비밀번호>` 실행 (안내함, 대기 중)
-3. `claude setup-token` → `/etc/hacknyang-soc/secrets.env` (M6에서 안내)
-4. Windows VM (나중)
+- 자동 테스트: `.venv/bin/python -m pytest tests -q` → 41건 통과(2026-12-10).
