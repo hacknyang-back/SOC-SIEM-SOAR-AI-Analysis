@@ -4,6 +4,7 @@
 set -u
 REPO=/home/guru/security-operations-center; OUT=$REPO/evidence/M08; PY=/opt/hacknyang-soc/.venv/bin/python
 log() { echo "$(date +%T) $*"; }
+STAMP="$(mktemp)"   # 이 실행에서 생긴 측정 파일만 고르기 위한 기준 시각
 log "start: C1H 3900s"; sudo -n systemctl start --no-block 'hnsoc-measure@C1H:3900.service'
 log "S2 자연 로그 900s"; sudo -n systemctl start --no-block 'hnsoc-measure@S2:900.service'; sleep 905
 log "S3 부하 1000s"; sudo -n systemctl start --no-block 'hnsoc-measure@S3:1000.service'
@@ -14,10 +15,19 @@ for eps in 50 200 500; do
 done
 sleep 60
 log "S4 분석·대응 900s"; sudo -n systemctl start --no-block 'hnsoc-measure@S4:900.service'
-sudo -n env HNSOC_PW_FILE=/etc/hacknyang-soc/verify-account.pass $PY $REPO/scripts/workload.py --user soc-verify --seconds 900 --out /tmp/S4-workload.json
-sudo -n cat /tmp/S4-workload.json > $OUT/S4-workload.json; sudo -n rm -f /tmp/S4-workload.json
+T="$(sudo -n mktemp -d)"   # root 전용(0700) 임시 디렉터리: 남이 미리 만들어 둔 파일·링크를 따라가지 않게
+if sudo -n env HNSOC_PW_FILE=/etc/hacknyang-soc/verify-account.pass $PY $REPO/scripts/workload.py --user soc-verify --seconds 900 --out "$T/S4-workload.json"; then
+  sudo -n cat "$T/S4-workload.json" > $OUT/S4-workload.json
+else
+  log "S4 workload 실패 — 결과 없음"
+fi
+sudo -n rm -rf "$T"
 log "S4 끝. C1H가 끝날 때까지 자연 로그"
 until [ "$(systemctl is-active 'hnsoc-measure@C1H:3900.service')" != activating ]; do sleep 20; done
-sudo -n bash -c "cp /var/lib/hacknyang-soc/measure/measure-{S2,S3,S4,C1H}-* $OUT/ && chown guru: $OUT/*"
+# 측정 결과는 root가 아니라 hnsoc 권한으로, 일반 파일만 읽어 온다
+sudo -n -u hnsoc find /var/lib/hacknyang-soc/measure -maxdepth 1 -type f -newer "$STAMP" -name 'measure-*' | while read -r f; do
+  sudo -n -u hnsoc cat -- "$f" > "$OUT/$(basename "$f")"
+done
+rm -f "$STAMP"
 sudo -n python3 $REPO/scripts/verify_counts.py | tail -3
 log "done"
