@@ -1,0 +1,34 @@
+# D10 — 코드·가상환경을 지운 뒤 install.sh 재설치 (설정·데이터 보존 확인)  2026-12-10T17:31:54+09:00
+## /opt/hacknyang-soc 제거됨: ls: '/opt/hacknyang-soc'에 접근할 수 없음: 그런 파일이나 디렉터리가 없습니다
+== 1/7 패키지
+== 2/7 계정·디렉터리
+== 3/7 코드 배치 (/home/guru/security-operations-center → /opt/hacknyang-soc)
+== 4/7 설정 (/etc/hacknyang-soc)
+== 5/7 Wazuh 로그 읽기 권한 (ACL, 읽기 전용)
+== 6/7 systemd
+== 7/7 확인
+active
+active
+초기 관리자 비밀번호 파일: /var/lib/hacknyang-soc/initial-admin-password (sudo cat 으로 확인, 첫 로그인 때 변경)
+웹 콘솔: https://192.168.111.155:8443/   (브라우저에 /etc/hacknyang-soc/tls/ca.crt 를 신뢰 CA로 등록하면 경고가 없어집니다)
+방화벽(ufw)은 건드리지 않았습니다. 켤 때는 SSH부터 허용하세요: ufw allow OpenSSH
+## 설치 소요 19초
+설정·비밀값·인증서 변경 없음
+## verify_install
+PASS  서비스 wazuh-manager active
+PASS  서비스 hnsoc-ingest active
+PASS  서비스 hnsoc-web active
+PASS  서비스 계정 hnsoc는 로그인 불가
+PASS  hnsoc는 wazuh 그룹이 아님
+PASS  hnsoc-web이 root가 아님
+PASS  Wazuh API가 127.0.0.1에만 바인딩
+PASS  웹 콘솔이 0.0.0.0에 바인딩되지 않음
+PASS  secrets.env 권한 640 root:hnsoc
+PASS  Indexer·Dashboard·Filebeat 미설치
+PASS  wazuh-manager 버전 고정(apt-mark hold)
+PASS  웹 응답(로그인 화면)
+PASS  기본 Wazuh API 비밀번호(wazuh/wazuh) 거부
+## verify_slice
+PASS: 이벤트(archives)와 경보(alerts) 모두 반입됨 — 3153 ms
+## 데이터
+  사건 2 / 증거 156 / 사용자 2 / 감사 31 / 표식 메모 0 / 이벤트 4455

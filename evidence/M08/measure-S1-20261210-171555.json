@@ -1,0 +1,29 @@
+{
+ "label": "S1",
+ "seconds": 900,
+ "samples": 180,
+ "started": "2026-12-10T08:15:55+00:00",
+ "ended": "2026-12-10T08:30:56+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1935,
+ "swap_used_max_mib": 905,
+ "swap_used_start_mib": 905,
+ "rss_max_mib": {
+  "wazuh": 597.0,
+  "hnsoc_web": 55.0,
+  "hnsoc_ingest": 21.5,
+  "claude": 373.3
+ },
+ "load1_max": 0.46875,
+ "eps_avg": 0.1,
+ "eps_max": 4.8,
+ "events_added": 74,
+ "ingest_delay_p95_ms_worst": 1384,
+ "ingest_delay_p95_ms_median": 881,
+ "oom_kills": 0,
+ "criteria": {
+  "mem_available_min>=300MiB": true,
+  "oom_kills==0": true,
+  "ingest_delay_p95<=10s": true
+ }
+}

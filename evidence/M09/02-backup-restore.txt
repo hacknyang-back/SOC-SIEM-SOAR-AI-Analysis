@@ -1,0 +1,24 @@
+# D10 — soc-ctl backup/restore 실증  2026-12-10T17:31:23+09:00
+## 1) 백업 전 상태
+  사건 2 / 증거 156 / 사용자 2 / 감사 28 / 표식 메모 0 / 이벤트 4296
+## 2) 백업(이벤트 포함)
+/var/lib/hacknyang-soc/backups/hnsoc-backup-20261210-173123.tar.gz
+0 hnsoc-backup-20261210-173123/
+0 hnsoc-backup-20261210-173123/playbooks/
+8843264 hnsoc-backup-20261210-173123/events.db
+881 hnsoc-backup-20261210-173123/soc.yaml
+663552 hnsoc-backup-20261210-173123/soc.db
+## 3) 백업 뒤 변경: 사건 #2에 표식 메모 추가 + 실제 로그 5건 발생
+  메모 추가 HTTP 303
+  사건 2 / 증거 156 / 사용자 2 / 감사 30 / 표식 메모 1 / 이벤트 4331
+## 4) 복구
+복구 완료. 직전 상태는 /var/lib/hacknyang-soc/backups/pre-restore-20261210-173130 에 보관했습니다.
+## 5) 복구 뒤 상태(표식 메모는 사라지고, 백업 뒤에 생긴 로그는 체크포인트부터 다시 반입되어야 함)
+  사건 2 / 증거 156 / 사용자 2 / 감사 29 / 표식 메모 0 / 이벤트 4367
+active active 
+## 6) 원본 대조
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json: 3926줄
+archives: 원본 3926줄, DB event 3926건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 3214977 inode 2148489 → 일치
+RESULT PASS
+## 7) 로그인 확인
+  로그인·사건 화면 HTTP 200
