@@ -4,6 +4,8 @@
 set -u
 REPO=/home/guru/security-operations-center; OUT=$REPO/evidence/M08; PY=/opt/hacknyang-soc/.venv/bin/python
 log() { echo "$(date +%T) $*"; }
+# 반입기가 막 재시작했으면 꺼져 있던 동안의 로그를 따라잡느라 지연이 크게 잡힌다(2026-12-10 S2 첫 표본 15.7초). 90초 지난 뒤 시작한다.
+until [ $(( $(date +%s) - $(date -d "$(systemctl show -p ActiveEnterTimestamp --value hnsoc-ingest)" +%s) )) -ge 90 ]; do sleep 5; done
 STAMP="$(mktemp)"   # 이 실행에서 생긴 측정 파일만 고르기 위한 기준 시각
 log "start: C1H 3900s"; sudo -n systemctl start --no-block 'hnsoc-measure@C1H:3900.service'
 log "S2 자연 로그 900s"; sudo -n systemctl start --no-block 'hnsoc-measure@S2:900.service'; sleep 905

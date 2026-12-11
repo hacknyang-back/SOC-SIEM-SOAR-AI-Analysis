@@ -1,0 +1,45 @@
+# D3 — 자정 회전(실제 Wazuh) 뒤 원본 대조  2026-12-11T10:43:30+09:00
+상황: hnsoc 서비스는 12-10 17:52:31에 정지(systemctl stop)된 상태로 자정을 넘겼다. Wazuh는 12-10 파일을 gz로 압축하고 12-11 파일을 새로 만들었다.
+## 시작 전
+/var/ossec/logs/alerts/2026/Dec/:     
+합계 240    
+drwxr-x---+ 2 4096 2026-12-11 10:24 .
+drwxr-x---+ 3 4096 2026-12-10 17:04 ..
+-rw-r-----+ 1 84166 2026-12-11 10:24 ossec-alerts-10.json.gz
+-rw-r-----+ 1 499 2026-12-11 10:24 ossec-alerts-10.json.sum
+-rw-r-----+ 1 96257 2026-12-11 10:24 ossec-alerts-10.log.gz
+-rw-r-----+ 1 496 2026-12-11 10:24 ossec-alerts-10.log.sum
+-rw-r-----+ 2 27645 2026-12-11 10:43 ossec-alerts-11.json
+-rw-r-----+ 2 15740 2026-12-11 10:43 ossec-alerts-11.log
+     
+/var/ossec/logs/archives/2026/Dec/:     
+합계 656    
+drwxr-x---+ 2 4096 2026-12-11 10:24 .
+drwxr-x---+ 3 4096 2026-12-10 17:04 ..
+-rw-r-----+ 1 286502 2026-12-11 10:24 ossec-archive-10.json.gz
+-rw-r-----+ 1 517 2026-12-11 10:24 ossec-archive-10.json.sum
+-rw-r-----+ 1 390 2026-12-11 10:24 ossec-archive-10.log.sum
+-rw-r-----+ 2 368299 2026-12-11 10:43 ossec-archive-11.json
+-rw-r-----+ 2 0 2026-12-11 10:24 ossec-archive-11.log
+# 원본 줄 수 vs DB 건수 2026-12-11 10:43:30 +0900
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz: 541줄
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json: 23줄
+alerts: 원본 564줄, DB alert 538건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 812157 inode 2148495 (체크포인트 inode와 같은 날짜 파일 없음) → 불일치
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz: 7388줄
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json: 339줄
+archives: 원본 7727줄, DB event 7374건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 4976996 inode 2148489 (체크포인트 inode와 같은 날짜 파일 없음) → 불일치
+RESULT FAIL
+## 서비스 시작
+12월 11 10:43:30 dev-linux-01 systemd[1]: Started HackNyang SOC Nexus - ingest (Wazuh alerts/archives -> SQLite).
+12월 11 10:43:31 dev-linux-01 python[78034]: 2026-12-11 10:43:31,388 hnsoc.ingest INFO ingest started: ['/var/ossec/logs/alerts/alerts.json', '/var/ossec/logs/archives/archives.json']
+12월 11 10:43:31 dev-linux-01 python[78034]: 2026-12-11 10:43:31,418 hnsoc.ingest INFO drained rotated /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz from offset 812157 to 814880
+12월 11 10:43:31 dev-linux-01 python[78034]: 2026-12-11 10:43:31,549 hnsoc.ingest INFO drained rotated /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz from offset 4976996 to 4984062
+## 시작 후
+# 원본 줄 수 vs DB 건수 2026-12-11 10:43:43 +0900
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz: 541줄
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json: 32줄
+alerts: 원본 573줄, DB alert 573건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 35901 inode 2149321 → 일치
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz: 7388줄
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json: 363줄
+archives: 원본 7751줄, DB event 7751건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 382638 inode 2148488 → 일치
+RESULT PASS
