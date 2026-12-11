@@ -1,0 +1,27 @@
+# D6 — AI 실분석 (Provider: Claude Code CLI, 서비스 계정 hnsoc, 구독 토큰) 2026-12-11 12:48:03
+## 1) Provider 설정 저장: HTTP 303 | AI 설정을 저장했습니다
+## 2) 연결 테스트(3.2초): HTTP 303 | 연결 성공: claude-sonnet-5-5 응답 3204 ms
+분석 전 MemoryCurrent=202604544
+## 3) 사건 #3(01B, 반복 인증 실패 — 192.168.111.156) 분석 요청: HTTP 303
+   분석 #1 상태: done (12초) 오류: None
+분석 뒤 MemoryCurrent=208625664 
+## 4) 저장된 분석 기록(ai_analyses)
+   {'id': 1, 'incident_id': 3, 'provider': 'claude_cli', 'model': 'claude-sonnet-5-5', 'requested_by': 'soc-verify', 'mode': 'assisted', 'status': 'done', 'duration_ms': 11811, 'tokens_in': 6555, 'tokens_out': 1569, 'masked_count': 0, 'error': None}
+   보낸 증거 ID: ['E163', 'E157', 'E158', 'E159', 'E160', 'E161', 'E162', 'E164', 'E167', 'E165', 'E166', 'E566', 'E563', 'E567', 'E168', 'E565', 'E169', 'E564']
+   서버 검증 — 보낸 범위 밖을 가리킨 근거 ID(invalid_refs): []
+## 5) 구조화 응답
+   summary: "2026-12-11 10:52경 db-02 호스트에서 192.168.111.156이 존재하지 않는 사용자 'hnsoc-01b-nouser'로 SSH 로그인을 약 1~2초 안에 8회 이상 시도했고, 규칙 5712(brute force, level 10)가 발동했다. 이후 firewall-drop Active Response(SOAR run 4)로 10:52:41에 차단되었다가 10:55:42에 해제되었다. 사용자명이 'nouser' 형태이고 규칙 설명에 'SOAR run 4'가 있어 SOAR 테스트나 내부 시뮬레이션일 가능성이 있으나, 증거만으로는 확정할 수 없다. 현재 상태는 contained이며 차단 해제 이후 추가 시도는 연결 종료 로그 1건 외에 확인되지 않았다."
+   verdict: "needs_more_info"
+   confidence: 0.6
+   evidence_ids: ["E157", "E158", "E159", "E160", "E161", "E162", "E164", "E165", "E168", "E169", "E564"]
+   findings: [{"statement": "동일 출발지 192.168.111.156이 존재하지 않는 사용자 hnsoc-01b-nouser로 약 2초 내에 연속 SSH 로그인을 시도했고(서로 다른 소스 포트), 규칙 5710이 반복 발동한 뒤 5712 brute force 규칙이 발동했다. 인증 성공 로그는 증거에 없다.", "evidence_ids": ["E157", "E158", "E159", "E160", "E161", "E162", "E164", "E165"]}, {"statement": "E167과 E166은 각각 E164와 E165와 같은 로그의 event 중복으로 보이며 별개의 시도가 아니다.", "evidence_ids": ["E164", "E167", "E165", "E166"]}, {"statement": "10:52:41에 firewall-drop Active Response가 해당 IP를 차단했다. 트리거 규칙은 100900 'HNSOC SOAR run 4'였다. 약 3분 뒤인 10:55:42에 차단이 해제되었다.", "evidence_ids": ["E168", "E565", "E169"]}, {"statement": "차단 전후로 Connection closed 로그가 계속 발생했다. 차단 해제 직후(10:55:42)에도 해당 IP의 연결 종료 로그가 있어, 접속 시도가 계속되었을 수 있다. 다만 이후 인증 실패 로그는 증거에
+   missing_info: ["192.168.111.156의 소유 호스트와 용도(승인된 스캐너, 테스트 장비, 침해 의심 호스트 여부)", "HNSOC SOAR run 4가 승인된 테스트인지 확인", "db-02에서 해당 IP의 인증 성공 이력과 차단 해제 이후 로그", "차단이 3분 만에 해제된 것이 의도된 정책인지"]
+   suggested_actions: [{"action": "192.168.111.156 소유자와 용도를 자산 관리 시스템이나 담당자를 통해 확인", "reason": "내부 IP이므로 승인된 테스트 장비인지 침해된 호스트인지 구분해야 함"}, {"action": "SOAR run 4가 계획된 테스트였는지 SOAR 운영 기록 확인", "reason": "테스트였다면 benign으로 종결할 수 있음"}, {"action": "차단 해제 이후 db-02 sshd 로그와 성공 로그인 여부 점검", "reason": "해제 후 재시도나 침입 여부 확인"}, {"action": "테스트가 아니라면 해당 IP 재차단 및 해당 호스트 조사를 검토", "reason": "자동 차단 해제 후 공격이 재개될 수 있음"}]
+## 6) 타임라인(의견으로 기록, 행위자 유형 ai)
+   ('analysis', 'ai:claude-sonnet-5-5', 'ai', "AI 분석 #1: needs_more_info (신뢰도 0.60) — 2026-12-11 10:52경 db-02 호스트에서 192.168.111.156이 존재하지 않는 사용자 'hnsoc-01b-nouser'로 SSH 로그인을 약 1~2초 안에 8회 이상 시도했고, 규칙 5712(brute force, level 10)가 발동했다. 이후 firewall-drop Active Response(SOAR run 4)로 10:52:41에 차단되었다가 10:55:42에 ", 'analysis:1')
+## 7) 감사 로그
+   ('soc-verify', 'human', 'settings.ai', None, '{"provider": "claude_cli", "model": "", "base_url": "", "timeout_seconds": 180, "max_events": 50, "monitoring": false, "monitoring_min_level": 10}')
+   ('soc-verify', 'human', 'ai.test', None, '{"ok": true, "msg": "claude-sonnet-5-5 응답 3204 ms"}')
+   ('soc-verify', 'human', 'ai.request', 'incident:3', '{"analysis": 1, "provider": "claude_cli", "evidence": 18, "masked": 0}')
+   ('ai', 'ai', 'ai.result', 'analysis:1', '{"ok": true, "duration_ms": 11811, "invalid_refs": [], "error": null}')
+## 8) 사건 상태(AI는 아무것도 바꾸지 않음): {'status': 'contained', 'severity': 'high'} / 분석 뒤 새 플레이북 실행: 0

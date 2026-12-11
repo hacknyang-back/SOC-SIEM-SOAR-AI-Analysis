@@ -63,11 +63,11 @@
 ## AI 분석
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| AI Provider 설정·연결 테스트·사용량 | P0 | PARTIAL | 미연결 상태 표시와 분석 요청 거부 문구는 실서버에서 확인. 연결 상태는 토큰 미제공으로 미확인 |
-| Provider: Claude Code CLI(구독 토큰, 도구 없음) | P0 | PARTIAL | 개발 계정으로 실제 호출 1회 확인(구조화 응답, 약 3초·150 MiB). 서비스 계정(hnsoc)+토큰으로는 미확인 |
+| AI Provider 설정·연결 테스트·사용량 | P0 | VERIFIED | 실서버에서 설정 저장·연결 테스트 성공(3.2초), 미연결 표시도 확인. `evidence/M06` |
+| Provider: Claude Code CLI(구독 토큰, 도구 없음) | P0 | VERIFIED | 서비스 계정(hnsoc)+토큰으로 연결 테스트와 실분석 1건. `evidence/M06` |
 | Provider: Anthropic API | P1 | NOT TESTED | API 키 미제공 |
 | Provider: OpenAI 호환(외부 Ollama 등) | P2 | NOT TESTED | 허용 호스트 목록 필요 |
-| 사건 분석(마스킹 → 신뢰할 수 없는 데이터 블록 → 구조화 응답 → 근거 ID 검증) | P0 | IMPLEMENTED | 자동 테스트(마스킹·구분 태그), 실제 사건 분석은 M6 |
+| 사건 분석(마스킹 → 신뢰할 수 없는 데이터 블록 → 구조화 응답 → 근거 ID 검증) | P0 | VERIFIED | 사건 #3 실분석: 구조화 응답, 근거 ID 전부 범위 안, 타임라인·감사 기록. 마스킹이 실제로 걸리는 경우와 범위 밖 근거 ID 거부는 자동 테스트만 |
 | AI Monitoring(조건부 자동 분석 예약, 대응 없음) | P1 | IMPLEMENTED | |
 | 분석 평가(채택·수정·거부, 사람 vs AI) | P1 | IMPLEMENTED | 화면 확인 |
 
