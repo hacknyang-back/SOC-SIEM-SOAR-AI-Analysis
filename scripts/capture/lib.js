@@ -1,0 +1,79 @@
+// 점검 스크립트 공통: 로그인한 브라우저 세션(공개키 고정), 화면에서 문제를 찾는 함수.
+const { chromium } = require('playwright-core');
+const base = process.env.HNSOC_BASE || 'https://192.168.111.155:8443';
+
+async function session({ width = 1366, height = 768, theme = 'light', lang = 'ko', user, pw } = {}) {
+  const spki = process.env.HNSOC_SPKI || '';
+  const loopback = /^https:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(base);
+  const browser = await chromium.launch({ args: spki ? ['--ignore-certificate-errors-spki-list=' + spki] : [] });
+  const ctx = await browser.newContext({ ignoreHTTPSErrors: !spki && loopback, viewport: { width, height } });
+  const page = await ctx.newPage();
+  const log = { console: [], failed: [] };
+  page.on('console', m => { if (m.type() === 'error') log.console.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => log.console.push('pageerror: ' + e.message.slice(0, 200)));
+  page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.request().method() + ' ' + r.url().replace(base, '')); });
+  await page.goto(base + '/login');
+  await page.fill('[name=username]', user || process.env.HNSOC_USER || 'soc-verify');
+  await page.fill('[name=password]', pw || process.env.HNSOC_VERIFY_PW);
+  await Promise.all([page.waitForNavigation(), page.click('form button')]);
+  if (/\/login/.test(page.url())) throw new Error('로그인 실패');
+  await ctx.addCookies([{ name: 'theme', value: theme, url: base }, { name: 'lang', value: lang, url: base }]);
+  return { browser, ctx, page, log, base, take: () => { const c = log.console.splice(0), f = log.failed.splice(0); return { console: c, failed: f }; } };
+}
+
+// 화면 하나에서 기계적으로 찾을 수 있는 문제들. 브라우저 안에서 실행된다.
+function inspect(lang) {
+  const out = { hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth, issues: [] };
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const main = document.querySelector('main') || document.body;
+  const text = main.innerText;
+  const tpl = text.match(/\{\{[^{}\n]{0,60}\}\}|\{%[^%\n]{0,60}%\}/);   // 렌더링되지 않은 템플릿 조각(JSON의 }}는 아니다)
+  if (tpl) out.issues.push('템플릿 조각이 그대로 보임: ' + tpl[0]);
+  for (const bad of ['undefined', 'NaN', '[object Object]', '&#39;', '&amp;', '&lt;', 'Traceback', 'None']) {
+    const re = new RegExp('(^|[^A-Za-z])' + bad.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z])');
+    const line = text.split('\n').find(l => re.test(l));
+    if (line) out.issues.push('의심 문자열 "' + bad + '": ' + line.trim().slice(0, 90));
+  }
+  // 줄이 0개인데 빈 상태 안내가 없는 표
+  for (const t of main.querySelectorAll('table')) {
+    if (!vis(t) || t.querySelectorAll('tbody tr').length) continue;
+    const box = t.closest('section, .panel, div') || main;
+    if (!box.querySelector('.empty') && !/없|아직|no |empty/i.test(box.innerText.replace(t.innerText, '')))
+      out.issues.push('빈 표에 안내 없음: ' + [...t.querySelectorAll('th')].map(x => x.innerText).join('|').slice(0, 80));
+  }
+  // 화면 밖으로 잘리는 요소(가로)
+  for (const e of main.querySelectorAll('.panel, table, form, .kpi, .cols2 > *')) {
+    if (!vis(e)) continue; const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 2 && getComputedStyle(e.parentElement).overflowX === 'visible') { out.issues.push('가로로 잘림: ' + e.tagName + '.' + e.className + ' right=' + Math.round(r.right)); break; }
+  }
+  // 이름 없는 입력·버튼(접근성), 깨진 이미지
+  for (const b of document.querySelectorAll('button, a.btn')) if (vis(b) && !b.innerText.trim() && !b.getAttribute('aria-label') && !b.title) out.issues.push('이름 없는 버튼: ' + b.outerHTML.slice(0, 80));
+  for (const i of main.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea'))
+    if (vis(i) && !i.getAttribute('aria-label') && !i.placeholder && !i.title && !(i.id && document.querySelector('label[for="' + i.id + '"]')) && !i.closest('label')) out.issues.push('이름 없는 입력: ' + (i.name || i.outerHTML.slice(0, 60)));
+  for (const i of document.images) if (i.complete && !i.naturalWidth) out.issues.push('깨진 이미지: ' + i.src);
+  if (lang === 'en') {
+    // 영어 화면에 남은 한글. 저장된 원문(사건 메모·AI 결과·로그·플레이북 이름 등)은 data-raw로 표시된 영역이라 제외한다.
+    const RAW = '[data-raw], pre, code, textarea, form.prefs', ko = new Set(), han = /[가-힣]/;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      const e = n.parentElement;
+      if (!han.test(n.nodeValue) || !e || e.closest(RAW) || e.closest('script, style, template') || !vis(e)) continue;
+      ko.add(n.nodeValue.trim().slice(0, 70) + '  <' + e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : '') + '>');
+    }
+    for (const e of document.querySelectorAll('[placeholder], [title], [aria-label]')) for (const a of ['placeholder', 'title', 'aria-label']) {
+      const v = e.getAttribute(a); if (v && han.test(v) && vis(e) && !e.closest(RAW)) ko.add(v.slice(0, 70) + '  @' + a);
+    }
+    out.korean = [...ko];
+  }
+  out.forms = [...document.querySelectorAll('form')].filter(vis).map(f => ({
+    method: (f.getAttribute('method') || 'get').toLowerCase(), action: f.getAttribute('action') || location.pathname,
+    fields: [...new Set([...f.elements].filter(x => x.name && x.name !== '_csrf').map(x => x.name + (x.type === 'hidden' ? '=' + x.value.slice(0, 20) : '')))],
+    buttons: [...f.querySelectorAll('button, input[type=submit]')].map(b => (b.innerText || b.value || '').trim() + (b.name ? '[' + b.name + '=' + b.value + ']' : '')),
+    confirm: f.dataset.confirm || '' }));
+  out.jsTargets = { uid: document.querySelectorAll('[data-uid]').length, evidence: document.querySelectorAll('[data-evidence]').length,
+    buttons: [...document.querySelectorAll('button')].filter(b => vis(b) && !b.closest('form') && !b.closest('#drawer')).map(b => b.innerText.trim() || b.id) };
+  out.links = [...new Set([...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h.startsWith('/') && !h.startsWith('//')))];
+  out.headers = [...main.querySelectorAll('h1')].map(h => h.innerText.trim().slice(0, 60));
+  return out;
+}
+module.exports = { session, inspect, base };

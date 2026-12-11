@@ -206,7 +206,7 @@ def test_backup_is_a_consistent_copy(site):
 
 
 def test_common_word_search_paths_agree(site, monkeypatch):
-    """흔한 단어용 probe 형태, 예산 초과 시의 기본 형태, 처음부터 기본 형태가 같은 결과를 낸다."""
+    """흔한 단어용 scan 형태와 드문 단어용 기본 형태가 같은 결과를 낸다(목록·다음 쪽·히스토그램)."""
     from soc import store
     c, f = site["db"], {"q": "sshd", "range": "7d"}
     base, _ = store.search(c, f, 5)
@@ -214,17 +214,15 @@ def test_common_word_search_paths_agree(site, monkeypatch):
     counts = lambda: [(b["alert"], b["event"]) for b in store.histogram(c, f)["buckets"]]   # 시작 시각은 호출마다 ms 단위로 달라 건수만 비교
     hist = counts()
     monkeypatch.setattr(store, "COMMON_HITS", 2)             # 이 Fixture에서 sshd를 '흔한 단어'로 만든다
-    assert counts() == hist and sum(a + e for a, e in hist) > 2   # 인덱스 훑기 형태도 같은 값
-    probed, nxt = store.search(c, f, 5)
+    assert counts() == hist and sum(a + e for a, e in hist) > 2
+    forms, where = [], store.where
+    monkeypatch.setattr(store, "where", lambda f, **kw: (forms.append(kw), where(f, **kw))[1])
+    scanned, nxt = store.search(c, f, 5)
     page2, _ = store.search(c, f, 5, nxt)
-    monkeypatch.setattr(store, "_run_within", lambda *a: None)  # 예산 초과 → 기본 형태로 되돌아감
-    fallback, _ = store.search(c, f, 5)
+    assert forms == [{"scan": True}] * 2
     monkeypatch.undo()
-    slow = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 50000000) SELECT count(*) FROM n"
-    assert store._run_within(c, slow, [], 20) is None           # 오래 걸리는 질의는 예산에서 끊긴다
-    assert store._run_within(c, "SELECT 1", [], 1000)[0][0] == 1 and c.execute("SELECT 2").fetchone()[0] == 2
-    assert [r["uid"] for r in probed] == [r["uid"] for r in base] == [r["uid"] for r in fallback]
-    assert page2 and not {r["uid"] for r in page2} & {r["uid"] for r in probed}
+    assert [r["uid"] for r in scanned] == [r["uid"] for r in base]
+    assert page2 and not {r["uid"] for r in page2} & {r["uid"] for r in scanned}
     tops, sampled = store.facets(c, f, ("agent_name", "rule_id"))
     assert tops["agent_name"] and not sampled
     with pytest.raises(store.QueryError):

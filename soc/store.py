@@ -46,10 +46,10 @@ def time_window(f, now=None):
     return now - secs * 1000, now
 
 
-def where(f, fts_newest=None, probe=False, scan=False):
-    """전문 조건의 형태 세 가지(결과는 같고 비용이 다르다. 실측은 DECISIONS 18):
-    기본 — 일치 집합을 먼저 만든다. 드문 단어에 빠르다.
-    probe — 시간 인덱스를 최신부터 따라가며 행마다 일치 여부만 확인한다. 흔한 단어의 '최근 N건'에 빠르다.
+def where(f, fts_newest=None, scan=False):
+    """전문 조건의 형태 세 가지(결과는 같고 비용이 다르다. 실측은 DECISIONS 18·22):
+    기본 — 일치 집합을 먼저 만들고 그 행들을 읽는다. 드문 단어에 빠르다.
+    scan — 다른 조건에 맞는 인덱스를 따라가며 일치 여부만 본다. 흔한 단어(일치가 많은 검색어)에 쓴다.
     fts_newest=N — 최근 반입된 일치 N건으로 줄인다(집계 표본용. 정확한 목록에는 쓰지 않는다)."""
     lo, hi = time_window(f)
     w, p = ["e.ts BETWEEN ? AND ?"], [lo, hi]
@@ -82,10 +82,8 @@ def where(f, fts_newest=None, probe=False, scan=False):
         w.append("e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ? AND rowid <= ifnull((SELECT id FROM"
                  " ev.events WHERE ts<=? ORDER BY ts DESC LIMIT 1), 0) ORDER BY rowid DESC LIMIT ?)")
         p += [q, hi, fts_newest]
-    elif q and probe:
-        w.append("EXISTS (SELECT 1 FROM ev.events_fts WHERE events_fts MATCH ? AND rowid=e.id)"); p.append(q)
     elif q:
-        # scan: 단항 +로 rowid 조회를 막아 시간 인덱스(ev_ts, 커버링)를 훑으며 일치 여부만 본다. 일치가 많은 검색어의 집계용
+        # scan: 단항 +로 rowid 조회를 막아 인덱스를 훑으며 일치 여부만 본다
         w.append(("+" if scan else "") + "e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ?)"); p.append(q)
     return " AND ".join(w), p
 
@@ -99,27 +97,12 @@ def _run(c, sql, p):
         raise
 
 
-COMMON_HITS = 5000   # 일치가 이보다 많은 검색어는 '흔한 단어'로 보고 probe 형태를 먼저 시도한다
-PROBE_BUDGET_MS = 250  # 흔하지만 이 기간에는 드문 단어면 probe가 오래 걸린다 → 예산을 넘기면 기본 형태로
+COMMON_HITS = 5000   # 일치가 이보다 많은 검색어는 '흔한 단어'로 보고 scan 형태를 쓴다
 
 
 def _common(c, q):
     return _run(c, "SELECT count(*) FROM (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ? LIMIT ?)",
                 [q, COMMON_HITS + 1])[0][0] > COMMON_HITS
-
-
-def _run_within(c, sql, p, ms):
-    """예산(ms) 안에 끝나면 결과, 넘기면 None."""
-    deadline = time.perf_counter() + ms / 1000
-    c.set_progress_handler(lambda: time.perf_counter() > deadline, 5000)
-    try:
-        return _run(c, sql, p)
-    except sqlite3.OperationalError as e:
-        if "interrupt" in str(e):
-            return None
-        raise
-    finally:
-        c.set_progress_handler(None, 0)
 
 
 def search(c, f, limit=100, cursor=None):
@@ -132,16 +115,12 @@ def search(c, f, limit=100, cursor=None):
         raise QueryError("bad cursor")
     limit = max(1, min(int(limit), 500))
 
-    def sql(probe):
-        w, p = where(f, probe=probe)
-        if after:
-            w += " AND (e.ts, e.id) < (?, ?)"; p += after
-        return f"SELECT {COLS} FROM ev.events e WHERE {w} ORDER BY e.ts DESC, e.id DESC LIMIT ?", p + [limit + 1]
-    q, rows = fts_query(f.get("q")), None
-    if q and _common(c, q):
-        rows = _run_within(c, *sql(True), PROBE_BUDGET_MS)
-    if rows is None:
-        rows = _run(c, *sql(False))
+    q = fts_query(f.get("q"))
+    # 흔한 단어에 기본 형태를 쓰면 일치 행을 전부 읽는다(실데이터: 일치 11.8만 건의 대부분이 다른 조건에서 빠질 때 6.5초 → scan 0.05초)
+    w, p = where(f, scan=bool(q) and _common(c, q))
+    if after:
+        w += " AND (e.ts, e.id) < (?, ?)"; p += after
+    rows = _run(c, f"SELECT {COLS} FROM ev.events e WHERE {w} ORDER BY e.ts DESC, e.id DESC LIMIT ?", p + [limit + 1])
     nxt = None
     if len(rows) > limit:
         rows = rows[:limit]
