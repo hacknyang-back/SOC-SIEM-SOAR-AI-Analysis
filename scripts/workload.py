@@ -70,7 +70,7 @@ def main():
                 log.append({"t": round(time.time()), "do": "playbook", "incident": open_inc, "http": r.status_code, "to": r.headers.get("location")})
                 r = post(f"/incidents/{open_inc}/analyze")
                 log.append({"t": round(time.time()), "do": "ai-analyze", "incident": open_inc, "http": r.status_code,
-                            "note": "" if r.status_code == 303 else " ".join(re.sub(r"<[^>]+>", " ", r.text).split())[:160]})
+                            "note": "" if r.status_code == 303 else " ".join(re.sub(r"<[^>]+>", " ", r.text).split())[-160:]})
         q = QUERIES[n % len(QUERIES)]
         for name, path, params in (("api_search", "/api/search", q), ("explorer_page", "/explorer", q), ("dashboard", "/", None)):
             if name == "dashboard" and n % 10:

@@ -159,3 +159,11 @@ def test_retention_keeps_fts_in_sync(env):
     assert count(c) == 1
     assert c.execute("SELECT count(*) FROM events_fts WHERE events_fts MATCH 'invalid'").fetchone()[0] == 1
     c.execute("INSERT INTO events_fts(events_fts) VALUES('integrity-check')")
+
+
+def test_ingest_delay_query_uses_an_index(tmp_path):
+    """대시보드·상태 폴링마다 도는 질의다. 인덱스가 없으면 events 전체를 훑는다(실측: 22만 건에서 측정 주기가 밀림)."""
+    from soc import db
+    c = db.init_events(str(tmp_path / "events.db"), "unicode61")
+    plan = " ".join(r[3] for r in c.execute("EXPLAIN QUERY PLAN SELECT ingested_at-ts d FROM events WHERE ingested_at>=? ORDER BY d", (0,)))
+    assert "ev_ingested" in plan and "SCAN events" not in plan.replace("USING", "")

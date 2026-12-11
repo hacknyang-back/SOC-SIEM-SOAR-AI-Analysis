@@ -45,7 +45,7 @@ def time_window(f, now=None):
     return now - secs * 1000, now
 
 
-def where(f, fts_newest=None, probe=False):
+def where(f, fts_newest=None, probe=False, scan=False):
     """전문 조건의 형태 세 가지(결과는 같고 비용이 다르다. 실측은 DECISIONS 18):
     기본 — 일치 집합을 먼저 만든다. 드문 단어에 빠르다.
     probe — 시간 인덱스를 최신부터 따라가며 행마다 일치 여부만 확인한다. 흔한 단어의 '최근 N건'에 빠르다.
@@ -84,7 +84,8 @@ def where(f, fts_newest=None, probe=False):
     elif q and probe:
         w.append("EXISTS (SELECT 1 FROM ev.events_fts WHERE events_fts MATCH ? AND rowid=e.id)"); p.append(q)
     elif q:
-        w.append("e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ?)"); p.append(q)
+        # scan: 단항 +로 rowid 조회를 막아 시간 인덱스(ev_ts, 커버링)를 훑으며 일치 여부만 본다. 일치가 많은 검색어의 집계용
+        w.append(("+" if scan else "") + "e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ?)"); p.append(q)
     return " AND ".join(w), p
 
 
@@ -150,7 +151,9 @@ def search(c, f, limit=100, cursor=None):
 def histogram(c, f, buckets=48):
     lo, hi = time_window(f)
     step = max(1000, (hi - lo) // buckets)
-    w, p = where(f)
+    # 흔한 단어는 일치 행을 하나씩 읽으면 느리다(실측 23만 건: 1.3초 → 0.08초). 드문 단어는 기존 형태가 빠르다(0.5 ms vs 55 ms)
+    q = fts_query(f.get("q"))
+    w, p = where(f, scan=bool(q) and _common(c, q))
     rows = _run(c, f"SELECT (e.ts-?)/? b, e.kind, count(*) n FROM ev.events e WHERE {w} GROUP BY b, e.kind",
                 [lo, step] + p)
     out = [{"t": lo + i * step, "alert": 0, "event": 0} for i in range(buckets + 1)]

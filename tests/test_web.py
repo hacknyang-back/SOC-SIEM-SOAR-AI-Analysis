@@ -211,7 +211,10 @@ def test_common_word_search_paths_agree(site, monkeypatch):
     c, f = site["db"], {"q": "sshd", "range": "7d"}
     base, _ = store.search(c, f, 5)
     assert len(base) == 5
+    counts = lambda: [(b["alert"], b["event"]) for b in store.histogram(c, f)["buckets"]]   # 시작 시각은 호출마다 ms 단위로 달라 건수만 비교
+    hist = counts()
     monkeypatch.setattr(store, "COMMON_HITS", 2)             # 이 Fixture에서 sshd를 '흔한 단어'로 만든다
+    assert counts() == hist and sum(a + e for a, e in hist) > 2   # 인덱스 훑기 형태도 같은 값
     probed, nxt = store.search(c, f, 5)
     page2, _ = store.search(c, f, 5, nxt)
     monkeypatch.setattr(store, "_run_within", lambda *a: None)  # 예산 초과 → 기본 형태로 되돌아감

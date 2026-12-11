@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS events(
 );
 CREATE INDEX IF NOT EXISTS ev_ts ON events(ts, kind, test);  -- 히스토그램·건수를 인덱스만으로 계산
 CREATE INDEX IF NOT EXISTS ev_kind_ts ON events(kind, ts);
+CREATE INDEX IF NOT EXISTS ev_ingested ON events(ingested_at, ts);  -- 반입 지연 계산(대시보드·상태 폴링)이 전체를 훑지 않게
 CREATE INDEX IF NOT EXISTS ev_dst_ts ON events(dst_ip, ts) WHERE dst_ip IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ev_agent_ts ON events(agent_id, ts);
 CREATE INDEX IF NOT EXISTS ev_rule_ts ON events(rule_id, ts) WHERE rule_id IS NOT NULL;
