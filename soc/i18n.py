@@ -16,13 +16,18 @@ PATTERNS = [(re.compile("^" + re.escape(k).replace(r"\{\}", "(.+?)") + "$", re.S
             for k, v in sorted(EN.items(), key=lambda kv: -len(kv[0])) if "{}" in k]  # 긴(구체적인) 틀부터 맞춰 본다
 
 
-def to_en(s):
-    if not isinstance(s, str) or s in EN:
-        return EN.get(s, s) if isinstance(s, str) else s
-    for rx, v in PATTERNS:
-        m = rx.match(s)
-        if m:
-            return v.format(*[to_en(g) for g in m.groups()])
+def to_en(s, depth=2):
+    """사전에 그대로 있으면 그 값, 없으면 {} 틀에 맞춰 본다.
+    번역 대상에는 로그·주소창에서 온 글자(사건 제목, ?m= 알림)가 섞이므로 길이와 재귀 깊이를 제한한다."""
+    if not isinstance(s, str):
+        return s
+    if s in EN:
+        return EN[s]
+    if depth and len(s) <= 500:
+        for rx, v in PATTERNS:
+            m = rx.match(s)
+            if m:
+                return v.format(*[to_en(g, depth - 1) for g in m.groups()])
     return s
 
 

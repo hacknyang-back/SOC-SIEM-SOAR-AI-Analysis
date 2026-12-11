@@ -324,6 +324,22 @@ async function ui() {
   for (const [label, sel, want] of [['상태 표시 Manager', 'nav.hstat a >> nth=0', '/health'], ['상태 표시 AI', 'nav.hstat a >> nth=2', '/ai/provider'], ['로고', 'a.brand', '/'], ['계정 이름', '.who a', '/account/password']])
     await press(s, '머리글', label, async () => { const [r] = await Promise.all([s.page.waitForNavigation(), s.page.locator(sel).click()]); return r.status(); }, x => [[want + ' 로 이동', x.page.url === want, x.page.url]]);
 
+  // ---- 개요의 큰 숫자를 DB·Manager에서 따로 센 값과 대조한다(가짜·낡은 숫자 확인) ----
+  await go(s, '/');
+  {
+    const kpi = await s.page.evaluate(() => [...document.querySelectorAll('a.kpi')].map(a => parseInt(a.querySelector('b').innerText.replace(/,/g, ''), 10)));
+    const now = Date.now();
+    const want = [(sh('sudo', ['-n', '/var/ossec/bin/agent_control', '-l']).match(/, Active/g) || []).length,
+      db('events', "SELECT count(*) n FROM events WHERE kind='alert' AND test=0 AND ts>=?", now - 86400000)[0].n,
+      one("SELECT count(*) n FROM incidents WHERE status!='closed' AND is_test=0").n,
+      one('SELECT count(*) n FROM playbook_runs WHERE created>=? AND ifnull(incident_id,0) NOT IN (SELECT id FROM incidents WHERE is_test=1)', now - 7 * 86400000).n];
+    ['연결된 에이전트', '경보 (24시간)', '열린 사건', '대응 실행 (7일)'].forEach((name, i) => {
+      const ok = i === 1 ? Math.abs(kpi[i] - want[i]) <= Math.max(30, want[i] * 0.01) : kpi[i] === want[i];   // 경보는 세는 사이에도 들어온다
+      results.push({ area: '보안 개요', button: '(숫자 대조) ' + name, expect: '화면 값 = 따로 센 값', ok, actual: `화면 ${kpi[i]}, 대조 ${want[i]}` });
+      console.log((ok ? '✓ ' : '✗ ') + '보안 개요 › (숫자 대조) ' + name + ` — 화면 ${kpi[i]}, 대조 ${want[i]}`);
+    });
+  }
+
   // ---- 키보드 단축키, 표 정렬·찾기 ----
   const key = async k => { await s.page.keyboard.press(k); await s.page.waitForTimeout(150); };
   await go(s, '/alerts?status=all&range=7d&view=list');

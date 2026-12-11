@@ -27,7 +27,9 @@ def dashboard(ctx: Ctx = Depends(need())):
     tot = {"alert": sum(b["alert"] for b in hist["buckets"]), "event": sum(b["event"] for b in hist["buckets"])}
     inc = c.execute("SELECT sum(status!='closed') open, sum(status='new') new, sum(severity IN ('high','critical') AND status!='closed') hot"
                     " FROM incidents WHERE is_test=0").fetchone()
-    runs = {r["status"]: r["n"] for r in c.execute("SELECT status, count(*) n FROM playbook_runs WHERE created>=? GROUP BY status", (now - 7 * DAY,))}
+    runs = {r["status"]: r["n"] for r in c.execute(  # 열린 사건 수와 같은 기준: 테스트 사건의 실행은 세지 않는다
+        "SELECT status, count(*) n FROM playbook_runs WHERE created>=? AND ifnull(incident_id,0) NOT IN"
+        " (SELECT id FROM incidents WHERE is_test=1) GROUP BY status", (now - 7 * DAY,))}
     w = wz()
     agents = {}
     for a in (w.agents if w else []):

@@ -298,3 +298,16 @@ def test_overview_todo_counts_and_collection_anomalies(site):
     page = site["admin"].get("/").text
     assert "지금 처리할 일" in page and "수집 이상" in page and "/incidents?status=open&assignee=none" in page
     assert site["admin"].get("/incidents?status=open&assignee=none").status_code == 200
+
+
+def test_pattern_translation_is_bounded():
+    """{} 틀 번역: 값이 들어간 문장을 옮기되, 길거나 깊게 겹친 입력(로그·주소창에서 온 글자)에 끌려가지 않는다."""
+    from soc import i18n
+    t = i18n.translator("en")
+    assert t("3분 전") == "3m ago" and t("경보 4건을 사건에 연결했습니다") == "Linked 4 alerts to the incident"
+    assert t("반복 인증 실패 — 192.0.2.1") == i18n.EN["반복 인증 실패"] + " — 192.0.2.1"
+    deep = " — ".join(["x"] * 3000)
+    assert t(deep) == deep                      # 500자를 넘으면 그대로
+    nested = " — ".join(["초 전"] * 40)          # 겹친 틀: 깊이 2에서 멈추고 예외 없이 끝난다
+    assert isinstance(t(nested), str)
+    assert t("{0.__class__}초 전") == "{0.__class__}s ago"   # 잡힌 값은 format의 인자로만 들어간다
