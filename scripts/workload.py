@@ -70,7 +70,7 @@ def main():
                 log.append({"t": round(time.time()), "do": "playbook", "incident": open_inc, "http": r.status_code, "to": r.headers.get("location")})
                 r = post(f"/incidents/{open_inc}/analyze")
                 log.append({"t": round(time.time()), "do": "ai-analyze", "incident": open_inc, "http": r.status_code,
-                            "note": "" if r.status_code == 303 else r.text[:160]})
+                            "note": "" if r.status_code == 303 else " ".join(re.sub(r"<[^>]+>", " ", r.text).split())[:160]})
         q = QUERIES[n % len(QUERIES)]
         for name, path, params in (("api_search", "/api/search", q), ("explorer_page", "/explorer", q), ("dashboard", "/", None)):
             if name == "dashboard" and n % 10:
@@ -81,6 +81,9 @@ def main():
             errors += r.status_code != 200
         n += 1
         time.sleep(1)
+    if open_inc:   # 마지막 주기의 사건도 닫고 끝낸다
+        r = post(f"/incidents/{open_inc}/update", op="status", status="closed", classification="test", reason="S4 측정 종료")
+        log.append({"t": round(time.time()), "do": "close", "incident": open_inc, "http": r.status_code})
     out = {"seconds": a.seconds, "cycles": cycle_no, "http_errors": errors,
            "latency_ms": {k: {"n": len(v), "p50": pct(v, .5), "p95": pct(v, .95), "max": pct(v, 1)} for k, v in lat.items()},
            "log": log, "note": "지연은 TLS 포함 HTTP 왕복. explorer_page는 목록·히스토그램·상위 값까지 한 화면 전체."}

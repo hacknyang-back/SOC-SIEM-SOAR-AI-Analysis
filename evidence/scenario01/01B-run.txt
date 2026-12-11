@@ -1,0 +1,72 @@
+# Scenario 01B — 별도 에이전트(db-02, 001)에서 실제 차단·검증·자동 해제  (2026-12-11T10:51:57+09:00)
+출발지: 이 VM의 임시 보조 주소 192.168.111.156 (관리 주소 192.168.111.155는 보호 대상)
+## 0) 시험 전: 두 주소 모두 db2:22 접속 가능한지
+  192.168.111.155 → db2:22 연결됨
+## 1) 보조 주소 추가
+  ens32 192.168.111.155/24
+  ens32 192.168.111.156/24
+  192.168.111.156 → db2:22 연결됨
+## 2) 192.168.111.156에서 db2로 없는 계정 SSH 8회  10:51:58
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+  hnsoc-01b-nouser@192.168.111.30: Permission denied (publickey,password).
+## 3) db-02 에이전트가 보낸 경보(events.db)
+   {'agent_id': '001', 'agent_name': 'db-02', 'rule_id': '5710', 'rule_level': 5, 'src_ip': '192.168.111.156', 'n': 7, 'dmax': 1902}
+   {'agent_id': '001', 'agent_name': 'db-02', 'rule_id': '5712', 'rule_level': 10, 'src_ip': '192.168.111.156', 'n': 1, 'dmax': 1897}
+## 4) 상관분석이 만든 사건
+   {'id': 3, 'title': '반복 인증 실패 — 192.168.111.156', 'severity': 'high', 'status': 'new', 'corr_rule': 'auth_bruteforce', 'corr_key': 'ip:192.168.111.156', 'risk_score': 65}
+## 5) 보호 대상 확인 10:52:34
+  관리 주소 192.168.111.155 차단 요청 → HTTP 400 
+  Manager(000)를 대상으로 한 요청 → HTTP 400 
+## 6) 차단 플레이북 요청 10:52:34: agent 001, src 192.168.111.156
+  HTTP 303 → /runs/4?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+  승인 대기 상태. 승인 화면에 표시된 내용 해시 b60f7dfc37f05be0…
+## 7) 승인 전에는 실행되지 않음 10:52:40: 192.168.111.156 → db2:22 연결됨
+  틀린 해시로 승인 시도 → HTTP 400 
+## 8) 승인 10:52:40
+  HTTP 303
+## 9) 독립 확인 10:52:45: 192.168.111.156 → db2:22 차단됨(연결 실패) (승인 뒤 5초)
+  관리 주소 192.168.111.155 → db2:22 연결됨  (정상 경로 유지)
+## 10) 자동 해제 대기(timeout 180초)
+  10:55:42: 192.168.111.156 → db2:22 연결됨 (차단 확인 뒤 176초)
+## 11) 보조 주소 제거: 192.168.111.155/24 
+## 12) 제품이 기록한 실행(playbook_runs / run_steps)
+  run {'id': 3, 'playbook': 'pb-enrich-notify', 'incident_id': 3, 'target': '{}', 'status': 'succeeded', 'requested_by': 'automation', 'error': None} params_hash 4c323062cba84dd2
+    step 0 enrich enrich.search succeeded | 증거 6 → 7건 (스냅샷 저장 확인)
+    step 1 notify notify.note succeeded | 
+  run {'id': 4, 'playbook': 'pb-block-ip', 'incident_id': 3, 'target': '{"agent_id": "001", "src_ip": "192.168.111.156"}', 'status': 'succeeded', 'requested_by': 'soc-verify', 'error': None} params_hash b60f7dfc37f05be0
+    step 0 enrich enrich.search succeeded | 증거 9 → 11건 (스냅샷 저장 확인)
+    step 1 approval approval succeeded | 
+    step 2 block wazuh.ar.firewall_drop succeeded | 에이전트 001에서 차단 적용 관측 (규칙 651, a:1796953962.877528)
+    step 3 contained incident.update succeeded | 
+    step 4 await-unblock wazuh.ar.await_unblock succeeded | timeout 만료로 차단 해제 관측 (규칙 652, a:1796954143.878442)
+    step 5 notify notify.note succeeded | 
+## 13) 독립 관측: db-02의 active-responses.log가 Wazuh를 거쳐 온 경보
+   10:52:42 001 651 2026/12/11 10:52:41 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"
+   10:55:43 001 652 2026/12/11 10:55:42 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"delete","parameters":{"extra_args":[],"alert"
+## 14) 사건 #3
+   {'id': 3, 'status': 'contained', 'severity': 'high', 'risk_score': 67} 증거 13 건
+     10:52:03 status correlation automation 사건 생성 (correlation)
+     10:52:03 analysis correlation automation 상관 규칙 '반복 인증 실패' 충족: 같은 출발지 IP(없으면 자산+사용자)에서 10분 안에 인증 실패 경보 5건 이상 (관측 6건, 기준 5)
+     10:52:03 response automation automation 플레이북 '증거 보강 및 알림' 실행 요청 (#3)
+     10:52:03 response automation automation 자동 증거 보강 완료. 분석가 확인 필요 — 사건 #3 (반복 인증 실패 — 192.168.111.156)
+     10:52:03 response soar automation 플레이북 실행 #3 종료: succeeded
+     10:52:34 response soc-verify human 플레이북 '출발지 IP 시간 제한 차단 (Wazuh Active Response)' 실행 요청 (#4)
+     10:52:34 response soar automation 플레이북 실행 #4: 승인 대기
+     10:52:40 response soc-verify human 대응 승인 (#4)
+     10:52:44 status soc-verify human new → contained — 플레이북 실행 #4
+     10:55:46 response soc-verify human 192.168.111.156 차단이 에이전트 001에 적용되었다가 timeout으로 해제됨을 확인.
+     10:55:46 response soar automation 플레이북 실행 #4 종료: succeeded
+## 15) 감사 로그(대응 관련)
+   10:52:03 automation automation soar.request run:3 {"playbook": "pb-enrich-notify", "incident": 3, "target": {}}
+   10:52:03 soar automation soar.finish run:3 {"status": "succeeded", "error": null}
+   10:52:34 soc-verify human soar.blocked incident:3 {"playbook": "pb-block-ip", "why": "192.168.111.155는 보호 목록(관리 경로)에 있습니다."}
+   10:52:34 soc-verify human soar.blocked incident:3 {"playbook": "pb-block-ip", "why": "에이전트 000는 보호 대상입니다(Manager 자신·관리 경로)."}
+   10:52:34 soc-verify human soar.request run:4 {"playbook": "pb-block-ip", "incident": 3, "target": {"agent_id": "001", "src_ip": "192.168.111.156"}}
+   10:52:40 soc-verify human soar.approve run:4 {"hash": "b60f7dfc37f05be0d4f0297ab1a91443b84e7ef86b1132ee42856e10c20ce1e2", "reason": "Scenario 01B: 시험 주소 차단
+   10:55:46 soar automation soar.finish run:4 {"status": "succeeded", "error": null}

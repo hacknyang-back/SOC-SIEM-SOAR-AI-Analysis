@@ -3,11 +3,11 @@
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
 ## 현재 위치 (2026-12-11 오전 갱신)
-- **12-11: D3 자정 회전 실증 완료, S2 지연 원인 확인. 지금은 db2 에이전트 등록(사용자 실행) 대기 → D4·01B → 1시간 측정 순서.**
+- **12-11: D3 자정 회전 실증, S2 지연 원인 확인, db2(db-02, agent 001) 연결, Scenario 01B 실증 완료. 다음은 1시간 측정(S2→S3→S4) → D4 에이전트 중지 실험(사용자가 db2에서 에이전트 정지) → 문서·최종 보고.**
 - **현재 마일스톤: M9(4 GiB 측정) 진행 중 중단.** M1·M2는 실증 끝, M4는 01A까지 실증, M9는 S1·S2·백업/복구·재설치까지.
 - 실제 Wazuh Manager 4.14.11-1이 이 VM에 설치·고정(hold)되어 있고, 제품은 `/opt/hacknyang-soc`에 서비스(`hnsoc-ingest`, `hnsoc-web`)로 설치되어 https://192.168.111.155:8443 에서 **지금도 동작 중**이다(부팅 시 자동 시작). 멈추려면 `sudo soc-ctl stop`.
 - **sudo는 설정 완료 상태**(`/etc/sudoers.d/90-hnsoc-dev`, NOPASSWD). 개발이 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev`.
-- **다음 Linux 에이전트는 db2(192.168.111.30)**. 사용자가 직접 설치한다(명령 안내함). 종료 시점에 아직 연결되지 않았다(`agent_control -l`에 000만 있음).
+- **Linux 에이전트 db2(192.168.111.30)는 12-11 10:50에 연결됨**: 이름 `db-02`, agent ID 001, Ubuntu 22.04, 에이전트 4.14.11. 사용자가 직접 설치했다.
 - 개발 서버(127.0.0.1:8443)는 내렸다. 백그라운드 작업 없음.
 
 ## 오늘 실물에서 확인한 것 (VERIFIED, 증거 있음)
@@ -17,15 +17,16 @@
 | D2 반입·원본 대조 | logger 한 줄 → 이벤트·경보 1.1초, 원본 줄 수 = DB 건수 | `evidence/M02/01,02` |
 | D3 중 kill -9 | 50 EPS 부하 3,000건 중 반입기 kill -9 두 번 → 유실 0·중복 0 | `evidence/M02/03` |
 | D5 중 Scenario 01A | 실제 sshd 실패 8회 → 5710×7·5712 → 사건 → 플레이북 → 분석가 종료 → 보고서 | `evidence/scenario01` |
+| D5 중 Scenario 01B (12-11) | db-02에 실제 SSH 실패 → 사건 #3 → 보호 대상(155·000) 요청 거부 → 승인 전 미실행·틀린 해시 거부 → 승인 5초 뒤 실제 차단(규칙 651) → 관리 주소 경로 유지 → 176초 뒤 자동 해제(규칙 652) → 실행 succeeded, 사건 contained | `evidence/scenario01/01B-run.txt` |
 | D10 백업·복구·재설치 | `soc-ctl backup --with-events`/`restore`, 코드·venv 삭제 뒤 `install.sh`(설정·데이터 보존) | `evidence/M09` |
 | D8 중 S1 유휴 15분 | MemAvailable 최저 1,935 MiB, Wazuh RSS 597 MiB, OOM 0, 기준 통과 | `evidence/M08/measure-S1-*` |
 | D8 중 S2 자연 로그 15분 | MemAvailable 최저 1,866 MiB, OOM 0. **반입 지연 p95가 한 구간에서 15.7초로 기준(10초) 초과** — 원인 미확인 | `evidence/M08/measure-S2-*` |
 
 ## 미검증·미완료 (완료라고 쓰지 않는다)
 - D3 자정 회전: **12-11 실증**(서비스가 12-10 17:52부터 멈춘 채 자정을 넘김 → 시작하자 gz가 된 어제 파일의 나머지와 오늘 파일을 반입, 원본=DB, 중복 0. `evidence/M02/04`). 반입기가 **켜진 채로** 자정을 넘기는 경우는 Fixture 테스트만 있다(오늘 밤 넘기면 내일 `verify_counts.py`로 확인).
-- **D4 에이전트 중지 실험, D5 Scenario 01B(실제 차단·자동 해제), Scenario 02**: db2 에이전트 미연결. 01B는 시험용 출발지 주소(제안: 이 VM에 보조 주소 192.168.111.156 임시 추가) **사용자 승인 대기**.
+- **D4 에이전트 중지 실험**: 아직 안 했다. db2에서 사용자가 `sudo systemctl stop wazuh-agent`를 실행해야 한다(끊김 판정까지 기본 10분). **Scenario 02**(외부 센서)는 센서 미제공으로 미수행.
 - **D6 AI 실분석**: 토큰 미제공(`secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN` 없음). CLI는 `/usr/local/bin/claude`에 복사했고 `soc.yaml`의 `ai.cli_path`에 적어 두었다. hnsoc 계정으로는 `--version`만 확인.
-- **D8 S3·S4·1시간 연속**: S3는 50 EPS 시작 1분 만에 사용자 요청으로 중단. 200/500 EPS, S4, 1시간 연속, 4 vs 6 GiB 비교 모두 미수행. `scripts/workload.py`(S4 부하)는 **한 번도 실행하지 않았다**.
+- **D8 S3·S4·1시간 연속**: 12-10에는 S3 50 EPS 도중 중단. 200/500 EPS, S4, 1시간 연속, 4 vs 6 GiB 비교 미수행. `scripts/workload.py`는 12-11에 50초 시험 실행만 했다(사건 #4·#5 생성·종료, AI 요청은 Provider 미연결로 400).
 - S2의 반입 지연 15.7초: **원인 확인**(재설치 시험으로 반입기가 16초 꺼져 있던 사이의 로그를 따라잡은 첫 표본 하나, 제품 결함 아님. `evidence/M08/S2-delay-cause.txt`). 측정 스크립트가 반입기 시작 90초 뒤에 시작하도록 고쳤다. S2는 1시간 측정에서 다시 잰다.
 - **D7 역할 권한**: 자동 테스트만. 설치된 서버에 대한 실요청 확인은 안 했다.
 - **Scenario 03(Windows)**: VM 미제공. 스크립트만 있고 미실행.
@@ -34,9 +35,9 @@
 - Markdown 사건 보고서에 따옴표가 `&#39;`로 나온다(표시 문제, 미수정).
 
 ## 막힌 것 (사용자 작업 대기)
-1. db2(192.168.111.30)에서 `sudo bash install-linux-agent.sh 192.168.111.155 '<등록 비밀번호>'` — 비밀번호는 이 VM에서 `sudo cat /var/ossec/etc/authd.pass`, 스크립트는 `deploy/agents/`.
+1. (완료 12-11) db2 에이전트 설치. 남은 것: D4 실험 때 db2에서 에이전트 정지·재시작.
 2. `claude setup-token` → `/etc/hacknyang-soc/secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN=<토큰>` 한 줄.
-3. 01B 시험용 주소 192.168.111.156 사용 승인(또는 다른 주소 지정).
+3. (완료 12-11) 01B. 보조 주소 192.168.111.156은 시험 뒤 제거했다.
 4. Windows VM (나중).
 
 ## 다음 작업 순서
@@ -58,8 +59,8 @@
 | M1 Wazuh 4.14.11 Lab Edition | VERIFIED | `evidence/M01` |
 | M2 수직 슬라이스 | VERIFIED (자정 회전 대조 제외) | `evidence/M02` |
 | M3 SIEM Core | 실데이터로 동작 확인 / 규칙 로그 테스트 화면 등 일부 미확인 | 벤치는 합성 데이터(`evidence/M08/bench-*`) |
-| M4 사건·상관분석 | 01A VERIFIED | `evidence/scenario01` |
-| M5 SOAR | 증거 보강 플레이북만 실증 / 차단(01B) 미검증 | db2 에이전트 필요 |
+| M4 사건·상관분석 | 01A·01B VERIFIED | `evidence/scenario01` |
+| M5 SOAR | VERIFIED: 증거 보강·차단·자동 해제(01B) | `evidence/scenario01` |
 | M6 AI | 미검증 | 토큰 필요 |
 | M7 Windows·일반 소스 | 스크립트만, 미실행 | Windows VM 나중에 제공 |
 | M8 P1 화면·교육·i18n | 구현 / 실데이터 화면 일부 확인 | |
