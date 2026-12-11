@@ -14,7 +14,7 @@
 {% if not mx.total %}<div class="empty"><h3>{{ _('이 기간에 사건이 없습니다') }}</h3><p>{{ _('사건이 생성·확인·종료되면 그 시각으로 지표가 계산됩니다.') }}</p></div>{% else %}
 <div class="cols">
 <section><h2>{{ _('분석가별 처리 현황') }}</h2><table class="grid"><thead><tr><th>{{ _('담당자') }}</th><th class="r">{{ _('사건') }}</th><th class="r">{{ _('종료') }}</th><th class="r">MTTR</th></tr></thead>
-{% for b in by %}<tr><td>{{ b.who }}</td><td class="r num">{{ b.n }}</td><td class="r num">{{ b.closed }}</td><td class="r num">{{ b.mttr|dur if b.mttr is not none else '-' }}</td></tr>{% endfor %}</table></section>
+{% for b in by %}<tr><td>{{ _(b.who) }}</td><td class="r num">{{ b.n }}</td><td class="r num">{{ b.closed }}</td><td class="r num">{{ b.mttr|dur if b.mttr is not none else '-' }}</td></tr>{% endfor %}</table></section>
 <section><h2>{{ _('일별 사건 처리량') }}</h2><table class="grid"><thead><tr><th>{{ _('날짜') }}</th><th class="r">{{ _('생성') }}</th><th class="r">{{ _('종료') }}</th></tr></thead>
 {% for d in daily %}<tr><td class="num">{{ d.d }}</td><td class="r num">{{ d.n }}</td><td class="r num">{{ d.closed }}</td></tr>{% endfor %}</table></section>
 <section><h2>{{ _('종료 분류') }}</h2><table class="grid">{% for k in cls %}<tr><td>{{ k.k }}</td><td class="r num">{{ k.n }}</td></tr>{% else %}<tr><td>{{ _('종료된 사건 없음') }}</td></tr>{% endfor %}</table></section>

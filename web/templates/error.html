@@ -1,4 +1,4 @@
 {% extends "base.html" %}{% block title %}{{ code }}{% endblock %}
-{% block main %}<div class="empty"><h3>{{ code }} — {{ detail }}</h3>
+{% block main %}<div class="empty"><h3>{{ code }} — {{ _(detail) }}</h3>
 <p>{% if code == 403 %}{{ _('이 작업에는 더 높은 권한이 필요합니다. 거부 기록은 감사 로그에 남습니다.') }}{% elif code == 404 %}{{ _('주소를 확인하거나 메뉴에서 다시 찾아보세요.') }}{% else %}{{ _('문제가 계속되면 엔진 상태 화면을 확인하세요.') }}{% endif %}</p>
 <p><a href="/">{{ _('대시보드로 이동') }}</a></p></div>{% endblock %}

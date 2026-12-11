@@ -22,8 +22,12 @@ CREATE INDEX IF NOT EXISTS ev_ts ON events(ts, kind, test);  -- 히스토그램�
 CREATE INDEX IF NOT EXISTS ev_kind_ts ON events(kind, ts);
 CREATE INDEX IF NOT EXISTS ev_ingested ON events(ingested_at, ts);  -- 반입 지연 계산(대시보드·상태 폴링)이 전체를 훑지 않게
 CREATE INDEX IF NOT EXISTS ev_dst_ts ON events(dst_ip, ts) WHERE dst_ip IS NOT NULL;
-CREATE INDEX IF NOT EXISTS ev_agent_ts ON events(agent_id, ts);
-CREATE INDEX IF NOT EXISTS ev_rule_ts ON events(rule_id, ts) WHERE rule_id IS NOT NULL;
+-- test·kind를 인덱스에 넣어 부하 시험 이벤트(test=1)를 행을 읽지 않고 거른다(실측 48만 건 중 test 47만: 자산별 탐색 16초 → 0.6초).
+-- 예전 이름의 인덱스는 반입기 시작 때 한 번 지우고 다시 만든다(48만 건에서 약 10초).
+DROP INDEX IF EXISTS ev_agent_ts;
+DROP INDEX IF EXISTS ev_rule_ts;
+CREATE INDEX IF NOT EXISTS ev_agent_t ON events(agent_id, ts, test, kind);
+CREATE INDEX IF NOT EXISTS ev_rule_t ON events(rule_id, ts, test, kind) WHERE rule_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ev_src_ts ON events(src_ip, ts) WHERE src_ip IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ev_user_ts ON events(user, ts) WHERE user IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ev_level_ts ON events(rule_level, ts) WHERE kind='alert';

@@ -4,7 +4,7 @@
 <h1>{{ _('위협 헌팅') }}</h1>
 {{ m.chain([(_('로그 탐색'), _('검색 조건')), ('soc.db saved_searches', _('저장된 검색')), (_('Pivot'), _('이벤트 상세의 자산·IP·사용자·규칙 링크')), (_('사건'), _('선택한 이벤트를 증거로 승격'))], _('가설을 검색으로 만들고, 저장해 두었다가 다시 실행하고, 의미 있는 결과는 사건으로 승격합니다.')) }}
 {% if rows %}<table class="grid"><thead><tr><th>{{ _('이름') }}</th><th>{{ _('조건') }}</th><th>{{ _('만든 사람') }}</th><th>{{ _('저장') }}</th><th></th></tr></thead>
-{% for r in rows %}<tr><td><a href="/explorer?{{ qs(r.q) }}"><b>{{ r.name }}</b></a></td><td>{% for k, v in r.q.items() %}<span class="chip">{{ k }}={{ v }}</span> {% endfor %}</td><td>{{ r.owner }}</td><td class="num">{{ r.ts|ts('%Y-%m-%d') }}</td>
+{% for r in rows %}<tr><td><a href="/explorer?{{ qs(r.q) }}"><b data-raw>{{ r.name }}</b></a></td><td>{% for k, v in r.q.items() %}<span class="chip">{{ k }}={{ v }}</span> {% endfor %}</td><td>{{ r.owner }}</td><td class="num">{{ r.ts|ts('%Y-%m-%d') }}</td>
 <td>{% if can('triage') %}<form method="post" action="/hunting/{{ r.id }}/delete" data-confirm="{{ _('이 저장된 검색을 삭제할까요?') }}">{{ csrf_field }}<button>{{ _('삭제') }}</button></form>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<div class="empty"><h3>{{ _('저장된 검색이 없습니다') }}</h3><p>{{ _('로그 탐색에서 조건을 만든 뒤 "이 검색 저장"을 누르면 여기에 모입니다.') }}</p><p><a href="/explorer">{{ _('로그 탐색 열기') }}</a></p></div>{% endif %}
 <h2>{{ _('시작해 볼 만한 검색') }}</h2>

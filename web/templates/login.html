@@ -9,7 +9,7 @@
 <main>
   <h1>HackNyang SOC Nexus <small>넥서스</small></h1>
   <p class="sub">{{ _('실제 Wazuh 엔진 위의 통합 보안 관제 — SIEM, SOAR, AI 분석, 통합 오케스트레이션') }}</p>
-  {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="err" role="alert">{{ _(error) }}</p>{% endif %}
   <form method="post" action="/login" autocomplete="on">
     <label>{{ _('아이디') }} <input name="username" required autofocus autocomplete="username" maxlength="64"></label>
     <label>{{ _('비밀번호') }} <input name="password" type="password" required autocomplete="current-password" maxlength="256"></label>

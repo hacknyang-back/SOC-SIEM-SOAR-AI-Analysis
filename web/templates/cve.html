@@ -20,5 +20,5 @@
 <div class="empty"><h3>{{ _('이 기간의 경보에서 CVE가 나오지 않았습니다') }}</h3><p>{{ _('CVE는 보안 설정 점검(SCA) 항목이나 탐지 규칙이 CVE 번호를 인용할 때만 여기에 나타납니다. 점검 결과는 처음 검사할 때와 결과가 바뀔 때만 경보가 됩니다.') }}</p><p><a href="/cve?range=30d">{{ _('30일로 넓혀 보기') }}</a> · <a href="/agents">{{ _('자산별 점검 결과') }}</a></p></div>
 {% endif %}
 <p class="hint doc">{{ _('영향 여부는 자산·점검 항목별 가장 최근 결과로 정합니다: 점검 실패 = 영향 있음, 통과 = 조치됨. CVSS·KEV·EPSS 점수는 외부 피드가 필요하고 이 판에는 연결되어 있지 않아 표시하지 않습니다. 설치된 패키지와 CVE를 대조하는 취약점 스캔은 Indexer가 필요한 Extended Edition 범위입니다.') }}</p>
-{{ m.chain([('Wazuh SCA · analysisd', _('점검 항목·규칙이 인용한 CVE')), ('events.db', "kind='alert', raw에 CVE-…"), (_('이 화면'), _('CVE별 · 자산별 최신 결과'))]) }}
+{{ m.chain([('Wazuh SCA · analysisd', _('점검 항목·규칙이 인용한 CVE')), ('events.db', _("kind='alert', raw에 CVE-…")), (_('이 화면'), _('CVE별 · 자산별 최신 결과'))]) }}
 {% endblock %}

@@ -28,15 +28,17 @@
 </header>
 <nav class="side" aria-label="{{ _('주 메뉴') }}">
   {% for group, items in nav %}<h2>{{ _(group) }}</h2>
-  <ul>{% for path, label in items %}<li><a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>{% endfor %}</ul>
+  <ul>{% for path, label, tag in items %}<li>{% if path in routes %}<a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ _(label) }}{% if tag %} <span class="lab not-connected">{{ _(tag) }}</span>{% endif %}</a>
+    {%- else %}<span class="soon" title="{{ _('아직 구현되지 않은 기능입니다. 검증 상태 화면에서 범위를 확인할 수 있습니다.') }}">{{ _(label) }} <span class="lab planned">{{ _(tag) }}</span></span>{% endif %}</li>{% endfor %}</ul>
   {% endfor %}
   <p class="ver">v{{ version }} Lab Edition<br>{{ tzname }}</p>
 </nav>
 <main id="main">
-  {% if flash %}<p class="flash" role="status">{{ flash }}</p>{% endif %}
+  {% if flash %}<p class="flash" role="status">{{ _(flash) }}</p>{% endif %}
   {% block main %}{% endblock %}
 </main>
 <aside id="drawer" hidden aria-label="{{ _('상세') }}"><button class="close" data-close aria-label="{{ _('닫기') }}">×</button><div id="drawer-body"></div></aside>
+{% if lang == 'en' %}<script type="application/json" id="i18n">{{ js_i18n|tojson }}</script>{% endif %}
 <script src="/static/app.js?v={{ version }}" defer></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ def analyze(iid: int, ctx: Ctx = Depends(need("triage"))):
         ai.request(ctx.db, iid, ctx.name)
     except ai.AIError as e:
         raise HTTPException(400, str(e))
-    return go(f"/incidents/{iid}?tab=ai", "AI 분석을 요청했습니다. 잠시 후 새로 고치면 결과가 보입니다.")
+    return go(f"/incidents/{iid}?tab=ai", "AI 분석을 요청했습니다. 끝나면 이 화면에 결과가 나타납니다.")
 
 
 @router.get("/api/analyses/{aid}")

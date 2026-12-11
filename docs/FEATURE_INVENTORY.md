@@ -61,7 +61,7 @@
 | 엔터티 관계(동시 발생 ≠ 인과) | P1 | IMPLEMENTED | 화면 확인 |
 | 워치리스트(오프라인 CSV 가져오기, 위험 점수 반영) | P1 | IMPLEMENTED | 화면 확인 |
 | 외부 위협 인텔리전스 피드 자동 연동 | P2 | PLANNED | |
-| 사건 보고서(HTML·Markdown, 마스킹) | P0 | VERIFIED | 실사건 보고서 `evidence/scenario01/01A-incident-1-report.*`. Markdown의 따옴표가 `&#39;`로 나오는 표시 문제 있음 |
+| 사건 보고서(HTML·Markdown, 마스킹) | P0 | VERIFIED | 실사건 보고서 `evidence/scenario01/01A-incident-1-report.*`. Markdown의 따옴표가 HTML 엔티티로 나오던 표시 문제는 STEP 02에서 수정(화면 점검 `scripts/capture/actions.js`가 실제 보고서로 확인) |
 
 ## AI 분석
 | 기능 | 우선 | 상태 | 근거·비고 |

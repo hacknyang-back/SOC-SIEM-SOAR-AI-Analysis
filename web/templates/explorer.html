@@ -21,30 +21,34 @@
 </form>
 {% if err %}<p class="err" role="alert">{{ err }}</p>{% endif %}
 {% if hist %}{{ m.hist(hist, f) }}{% endif %}
-{% if can('triage') and not err %}<form method="post" action="/hunting/save" class="row meta">{{ csrf_field }}{% for k, v in f.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input name="name" required placeholder="{{ _('이 검색의 이름') }}" size="24"><button>{{ _('이 검색 저장') }}</button> <a href="/hunting">{{ _('저장된 검색') }}</a></form>{% endif %}
 <div class="split">
+  <div>
   <section class="facets" aria-label="{{ _('상위 값') }}">
     {% for key, title, param in [('agent_name', _('자산'), 'agent_name'), ('rule_id', _('규칙'), 'rule'), ('src_ip', _('출발지 IP'), 'ip'), ('user', _('사용자'), 'user')] %}
     {% if tops.get(key) %}<h3>{{ title }}</h3><ul>{% for t in tops[key] %}<li><a href="/explorer?{{ qs(f, **{param: t.v}) }}">{{ t.v }}</a><span>{{ t.n }}</span></li>{% endfor %}</ul>{% endif %}
     {% endfor %}
     {% if sampled %}<p class="hint">{{ _('상위 값은 최근 일치 20,000건을 센 것입니다. 전체 건수는 오른쪽 위 숫자를 보세요.') }}</p>{% endif %}
   </section>
+  {#- 검색 저장은 왼쪽 칸 아래에 둔다: 결과 목록이 한 줄 위에서 시작한다 #}
+  {% if can('triage') and not err %}<form method="post" action="/hunting/save" class="stack savesearch">{{ csrf_field }}{% for k, v in f.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input name="name" required placeholder="{{ _('이 검색의 이름') }}"><button>{{ _('이 검색 저장') }}</button> <a href="/hunting">{{ _('저장된 검색') }}</a></form>{% endif %}
+  </div>
   <section>
     <p class="meta">{% if total is not none %}{{ _('이 조건의 레코드') }} <b>{{ total }}</b>{{ _('건') }} · {% endif %}{{ took }} ms{% if f.q %} · FTS5{% endif %}</p>
     {% if rows %}
     <form method="post" action="/explorer/promote">{{ csrf_field }}
     {% if can('triage') %}<div class="actions"><span>{{ _('선택한 레코드를') }}</span><input name="incident_id" placeholder="{{ _('사건 # (비우면 새 사건)') }}" size="16" inputmode="numeric"><input name="title" placeholder="{{ _('새 사건 제목') }}" size="26"><button class="primary">{{ _('사건의 증거로 승격') }}</button></div>{% endif %}
     <table class="grid rows-click">
-      <thead><tr><th></th><th>{{ _('시각') }} ({{ tzname }})</th><th>{{ _('유형') }}</th><th>Lv</th><th>{{ _('자산') }}</th><th>{{ _('규칙 / 메시지') }}</th><th>{{ _('출발지') }}</th><th>{{ _('사용자') }}</th></tr></thead>
+      <thead><tr><th></th><th>{{ _('시각') }} ({{ tzname }})</th><th>{{ _('유형') }}</th><th>Lv</th><th>{{ _('자산') }}</th><th>{{ _('규칙 / 메시지') }}</th></tr></thead>
       <tbody>{% for r in rows %}
       <tr data-uid="{{ r.uid }}" tabindex="0">
         <td><input type="checkbox" name="uid" value="{{ r.uid }}" aria-label="{{ _('선택') }}"></td>
-        <td class="num">{{ r.ts|ts }}</td>
+        <td class="num" title="{{ r.ts|ts }}">{{ r.ts|ts('%m-%d %H:%M:%S') }}</td>
         <td><span class="kind {{ r.kind }}">{{ _('경보') if r.kind == 'alert' else _('이벤트') }}</span>{% if r.test %} <span class="lab test">{{ _('부하') }}</span>{% endif %}</td>
         <td>{{ m.sevlabel(r.rule_level) if r.rule_id else '' }}</td>
         <td class="nw">{{ r.agent_name or r.agent_id or '-' }}</td>
-        <td class="msg">{% if r.rule_id and r.rule_level %}<b>{{ r.rule_id }}</b> {{ r.rule_desc }}<br>{% endif %}<code>{{ (r.message|masked)[:300] }}</code></td>
-        <td>{{ r.src_ip or '' }}</td><td>{{ r.user or '' }}</td>
+        <td class="msg">{% if r.rule_id and r.rule_level %}<span class="what">{{ (r|say)|masked }}</span>{% else %}<code>{{ (r.message|masked)[:300] }}</code>{% endif %}
+          {#- 출발지·사용자는 따로 칸을 두지 않고 둘째 줄에 모은다(1366px에서 문장 칸을 넓게 쓰기 위해) #}
+          <span class="ident">{% if r.rule_id %}<span class="bit mono">rule {{ r.rule_id }}</span>{% endif %}{% if r.src_ip %}<span class="bit mono">{{ r.src_ip }}</span>{% endif %}{% if r.user %}<span class="bit">{{ _('사용자') }} <span class="mono">{{ r.user }}</span></span>{% endif %}{% if r.rule_id and r.rule_level %}<span class="bit">{{ (r.message|masked)[:300] }}</span>{% endif %}</span></td>
       </tr>{% endfor %}</tbody>
     </table></form>
     {% if nxt %}<p class="pager"><a class="btn" href="/explorer?{{ qs(f, cursor=nxt) }}">{{ _('이전 시각의 다음 100건') }}</a></p>{% endif %}

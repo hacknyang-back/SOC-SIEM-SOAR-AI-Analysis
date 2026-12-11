@@ -5,7 +5,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import incidents, store
+from .. import humanize, incidents, store
 from ..db import now_ms
 from ..wazuh import WazuhError
 from ..masking import mask
@@ -105,7 +105,10 @@ def api_live(ctx: Ctx = Depends(need())):
             "lag_s": round((now_ms() - newest) / 1000) if lagb and newest else 0 if st else None,
             "rows": [dict(uid=r["uid"], ts=r["ts"], kind=r["kind"], rule_id=r["rule_id"], rule_level=r["rule_level"],
                           rule_desc=r["rule_desc"], agent_name=r["agent_name"], message=mask(r["message"] or "")[0][:300],
-                          sev=sev_of_level(r["rule_level"])) for r in rows]}
+                          sev=sev_of_level(r["rule_level"]),
+                          # 규칙이 붙은 행은 사람 말 한 줄(영어 화면은 Wazuh 규칙 설명)
+                          say=(ctx._(r["rule_desc"] or "") if ctx.lang == "en" else mask(humanize.say(r))[0]) if r["rule_id"] and r["rule_level"] else "")
+                     for r in rows]}
 
 
 @router.get("/agents")

@@ -20,22 +20,24 @@ templates.env.autoescape = True  # 확장자와 무관하게(.j2 보고서 포�
 COOKIE = "hnsoc_session"
 state = {"wazuh": None, "executor": None}  # 백그라운드 구성요소(web.py에서 채움)
 
-# 좌측 메뉴: 구현된 화면만 등록한다(빈 메뉴 금지). (경로, 이름, 권한)
+# 좌측 메뉴: (경로, 이름, 권한). 화면이 아직 없는 기능(FEATURE_INVENTORY의 PLANNED)도 숨기지 않고 '준비 중'으로 보여 준다.
 NAV = [
     ("관제", [("/", "보안 개요", "read"), ("/live", "실시간 이벤트", "read"), ("/agents", "자산·에이전트", "read"),
             ("/metrics", "SOC 지표", "read"), ("/health", "엔진 상태", "read")]),
     ("탐지·검색", [("/explorer", "로그 탐색", "read"), ("/sources", "데이터 소스", "read"), ("/rules", "탐지 규칙", "read"),
                ("/correlation", "상관분석", "read"), ("/hunting", "위협 헌팅", "read"),
-               ("/suppressions", "경보 튜닝·억제", "read"), ("/mitre", "MITRE ATT&CK", "read")]),
+               ("/suppressions", "경보 튜닝·억제", "read"), ("/mitre", "MITRE ATT&CK", "read"),
+               ("/sigma", "Sigma 규칙 변환", "read")]),
     ("조사", [("/alerts", "경보 센터", "read"), ("/incidents", "사건 센터", "read"), ("/cve", "취약점 (CVE)", "read"), ("/entities", "엔터티 관계", "read"),
-            ("/watchlist", "워치리스트", "read")]),
+            ("/watchlist", "워치리스트", "read"), ("/intel", "위협 인텔 피드", "read")]),
     ("AI 분석", [("/ai", "AI 분석 센터", "read"), ("/ai/provider", "AI Provider", "read"),
               ("/ai/evaluation", "분석 평가", "read")]),
-    ("대응", [("/playbooks", "플레이북", "read"), ("/runs", "대응 작업", "read"), ("/integrations", "제품 연동", "read")]),
+    ("대응", [("/playbooks", "플레이북", "read"), ("/runs", "대응 작업", "read"), ("/integrations", "제품 연동", "read"),
+            ("/playbook-designer", "드래그 편집기", "read")]),
     ("학습·시스템", [("/learn", "학습 센터", "read"), ("/lab", "실습 랩", "read"), ("/reports", "보고서", "read"),
                 ("/trust", "검증 상태", "read"), ("/settings", "시스템 설정", "admin"), ("/audit", "감사 로그", "admin")]),
 ]
-ROUTES = set()  # 실제 등록된 GET 경로(web.py에서 채움) — 미구현 메뉴는 표시하지 않는다
+ROUTES = set()  # 실제 등록된 GET 경로(web.py에서 채움) — 여기에 없는 메뉴는 링크 없이 '준비 중'으로 표시한다
 
 
 def get_db():
@@ -161,7 +163,17 @@ def qs(base=None, **over):
     return urlencode(d)
 
 
-templates.env.filters.update(masked=lambda s: masking.mask(s or '')[0], ts=fmt_ts, iso=fmt_iso, ago=ago, dur=dur, sev=sev_of_level,
+@pass_context
+def _ago(jctx, ms):
+    return jctx["_"](ago(ms))
+
+
+@pass_context
+def _dur(jctx, ms):
+    return jctx["_"](dur(ms))
+
+
+templates.env.filters.update(masked=lambda s: masking.mask(s or '')[0], ts=fmt_ts, iso=fmt_iso, ago=_ago, dur=_dur, sev=sev_of_level,
                              fromjson=lambda s: json.loads(s) if s else None,
                              pretty=lambda o: json.dumps(o, ensure_ascii=False, indent=2),
                              size=lambda n: "-" if n is None else next(
@@ -178,15 +190,15 @@ NAMES = {"critical": "치명", "high": "높음", "medium": "중간", "low": "낮
 templates.env.globals.update(names=NAMES)
 
 
-# 사람 말 문장은 한국어 틀이다. 영어 화면에서는 Wazuh 규칙 설명·저장된 제목 원문을 보여 준다.
+# 경보 문장은 한국어 틀이다. 영어 화면에서는 Wazuh 규칙 설명(원래 영어)을 보여 준다. 사건 문장은 사전의 {} 틀로 옮긴다.
 @pass_context
 def _say(jctx, row, group=False):
-    return (row["rule_desc"] or "") if jctx.get("lang") == "en" else humanize.say(row, group)
+    return jctx["_"](row["rule_desc"] or "") if jctx.get("lang") == "en" else humanize.say(row, group)
 
 
 @pass_context
 def _isay(jctx, inc):
-    return inc["title"] if jctx.get("lang") == "en" else humanize.incident_say(inc)
+    return jctx["_"](humanize.incident_say(inc))
 
 
 templates.env.filters.update(say=_say, isay=_isay)
@@ -206,14 +218,22 @@ def topbar_health(c):
 
 def render(ctx, name, status_code=200, **kw):
     c = ctx.db
-    nav = [(g, [(p, l) for p, l, perm in items if p in ROUTES and ctx.can(perm)]) for g, items in NAV]
+    health = topbar_health(c)
+    # 메뉴 옆 상태 라벨: 화면은 열리지만 그 뒤의 기능이 지금 동작하지 않는 것을 사실대로 적는다
+    tags = {}
+    if health["ai"] == "none":
+        tags.update({p: "미연결" for p in ("/ai", "/ai/provider", "/ai/evaluation")})
+    if not c.execute("SELECT 1 FROM connectors WHERE status!='NOT CONNECTED' LIMIT 1").fetchone():
+        tags["/integrations"] = "외부 미연결"
+    nav = [(g, [(p, l, tags.get(p) if p in ROUTES else "준비 중") for p, l, perm in items if ctx.can(perm)]) for g, items in NAV]
     path = ctx.request.url.path
-    active = max((p for _, items in nav for p, _ in items if path == p or (p != "/" and path.startswith(p + "/"))),
+    active = max((p for _, items in nav for p, _, _ in items if path == p or (p != "/" and path.startswith(p + "/"))),
                  key=len, default=path)
     base = dict(ctx=ctx, user=ctx.user, _=ctx._, lang=ctx.lang, csrf=ctx.user["csrf"], can=ctx.can,
-                nav=[(g, i) for g, i in nav if i], active=active, health=topbar_health(c),
+                nav=[(g, i) for g, i in nav if i], active=active, health=health, routes=ROUTES,
                 theme=ctx.request.cookies.get("theme", "light"), flash=ctx.request.query_params.get("m"),
                 version=config.VERSION, tzname=cfg["timezone"], now=db.now_ms(),
-                csrf_field=Markup(f'<input type="hidden" name="_csrf" value="{ctx.user["csrf"]}">'))
+                csrf_field=Markup(f'<input type="hidden" name="_csrf" value="{ctx.user["csrf"]}">'),
+                js_i18n=i18n.js_dict(ctx.lang))
     base.update(kw)
     return templates.TemplateResponse(ctx.request, name, base, status_code=status_code)

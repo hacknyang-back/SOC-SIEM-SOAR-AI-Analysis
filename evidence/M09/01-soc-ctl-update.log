@@ -17,6 +17,6 @@ listen 0.0.0.0:1514
 listen 0.0.0.0:1515
 listen 127.0.0.1:55000
 listen 192.168.111.155:8443
-MemAvailable:    1799568 kB
-SwapFree:        2871184 kB
+MemAvailable:    1981024 kB
+SwapFree:        2701444 kB
 /dev/sda3        39G   24G   14G   65% /

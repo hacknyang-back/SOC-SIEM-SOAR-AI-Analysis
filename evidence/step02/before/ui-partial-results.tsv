@@ -1,0 +1,167 @@
+PASS	사건 센터	사건 만들기	사건 상세로 이동	/incidents/18
+PASS	사건 센터	사건 만들기	DB에 사건(수동·테스트 표시)	{"source":"manual","test":1}
+PASS	사건 센터	사건 만들기	감사 기록 incident.create	incident.create
+PASS	사건 센터	사건 만들기	화면에 제목	
+PASS	사건 상세	담당자 지정	DB 담당자	
+PASS	사건 상세	담당자 지정	감사 기록 incident.assign	incident.assign
+PASS	사건 상세	담당자 지정	화면 갱신(담당 표시)	
+PASS	사건 상세·타임라인	메모 추가	DB 타임라인(note)	
+PASS	사건 상세·타임라인	메모 추가	감사 기록 incident.note	
+PASS	사건 상세·타임라인	메모 추가	화면에 메모	
+PASS	사건 상세·타임라인	메모 추가	타임라인 탭에 머무름	/incidents/18?tab=timeline
+PASS	사건 상세·타임라인	메모 추가(분석 의견으로 기록)	DB 타임라인(analysis)	
+PASS	사건 상세·타임라인	메모 추가(분석 의견으로 기록)	화면에 "의견" 표시	
+PASS	사건 상세·증거	IOC 추가	DB IOC	
+PASS	사건 상세·증거	IOC 추가	감사 기록 ioc.add	
+PASS	사건 상세·증거	IOC 추가	화면에 IOC	
+PASS	사건 상세	상태 변경 → 조사 중	DB 상태	
+PASS	사건 상세	상태 변경 → 조사 중	감사 기록 incident.status	
+PASS	사건 상세	상태 변경 → 종료(분류 없이)	거부(400)	400
+PASS	사건 상세	상태 변경 → 종료(분류 없이)	DB 상태 그대로	
+PASS	사건 상세	상태 변경 → 종료(분류 없이)	사유를 알려 줌	400 — 사건을 종료하려면 분류와 종료 사유가 필요합니다.
+PASS	사건 상세	상태 변경 → 종료(분류 없이)	이전 화면으로 돌아갈 길	/incidents/18/update
+PASS	사건 상세	상태 변경 → 종료(분류·사유)	DB 종료·분류·사유·시각	{"status":"closed","classification":"test","close_reason":"S2점검 종료 사유","closed_at":1796971943014}
+PASS	사건 상세	상태 변경 → 종료(분류·사유)	감사 기록 incident.status	
+PASS	사건 상세	상태 변경 → 종료(분류·사유)	화면에 종료 표시	
+PASS	사건 상세	상태 변경 → 재개	DB 상태 new	
+PASS	사건 상세	상태 변경 → 재개	타임라인에 재개 기록	
+PASS	사건 상세	사건 보고서 html	HTTP 200	200
+PASS	사건 상세	사건 보고서 html	형식	text/html; charset=utf-8
+PASS	사건 상세	사건 보고서 html	제목·메모가 들어 있음	
+PASS	사건 상세	사건 보고서 html	HTML 엔티티가 글자로 새지 않음	
+PASS	사건 상세	사건 보고서 html	감사 기록 report.export	
+PASS	사건 상세	사건 보고서 md	HTTP 200	200
+PASS	사건 상세	사건 보고서 md	형식	text/markdown; charset=utf-8
+PASS	사건 상세	사건 보고서 md	제목·메모가 들어 있음	
+PASS	사건 상세	사건 보고서 md	HTML 엔티티가 글자로 새지 않음	
+PASS	사건 상세	사건 보고서 md	감사 기록 report.export	
+PASS	경보 센터	확인	DB 경보 상태 status=ack	{"uid":"a:1796971818.1763238","status":"ack","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1796971947584}
+PASS	경보 센터	확인	감사 기록 alert.*	alert.ack
+PASS	경보 센터	확인	경보 화면으로 복귀	/alerts?status=new&range=7d&view=list&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20ack
+PASS	경보 센터	내가 담당	DB 경보 상태 assignee=soc-verify	{"uid":"a:1796971818.1763238","status":"ack","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1796971949623}
+PASS	경보 센터	내가 담당	감사 기록 alert.*	alert.assign
+PASS	경보 센터	내가 담당	경보 화면으로 복귀	/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20assign
+PASS	경보 센터	종료	DB 경보 상태 status=closed	{"uid":"a:1796971818.1763238","status":"closed","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1796971951212}
+PASS	경보 센터	종료	감사 기록 alert.*	alert.closed
+PASS	경보 센터	종료	경보 화면으로 복귀	/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20closed
+PASS	경보 센터	오탐	DB 경보 상태 status=false_positive	{"uid":"a:1796971818.1762430","status":"false_positive","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1796971952793}
+PASS	경보 센터	오탐	감사 기록 alert.*	alert.false_positive
+PASS	경보 센터	오탐	경보 화면으로 복귀	/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20false_positive
+PASS	경보 센터	사건에 연결(기존 사건)	사건으로 이동	/incidents/18?m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%EC%9D%84%20%EC%82%AC%EA%B1%B4%EC%97%90%20%EC%97%B0%EA%B2%B0%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	경보 센터	사건에 연결(기존 사건)	DB 증거 연결	
+PASS	경보 센터	사건에 연결(기존 사건)	경보에 사건 번호	
+PASS	경보 센터	사건에 연결(기존 사건)	감사 기록 evidence.add	
+PASS	경보 센터	사건에 연결(기존 사건)	위험 점수 계산됨	
+PASS	경보 센터	선택 없이 확인	거부(400)와 안내	400 — 경보를 하나 이상 선택하세요
+PASS	경보 센터·상세	행 클릭	서랍 제목이 사람 말 문장	dev-linux-01에서 로그인 세션이 닫혔습니다
+PASS	경보 센터·상세	행 클릭	원본은 접혀 있음	
+PASS	경보 센터·상세	행 클릭	규칙 번호 표시	
+PASS	경보 센터·상세	원본 로그 보기	원본 JSON이 펼쳐짐	
+PASS	경보 센터·상세	마스킹 없이 보기	감사 기록 event.view_original	event.view_original
+PASS	경보 센터·상세	마스킹 없이 보기	서랍에 "보호된 원본" 안내	
+PASS	경보 센터·상세	Esc	서랍 닫힘	
+PASS	경보 센터·상세	행에서 Enter	서랍 열림	
+PASS	경보 센터·상세	Pivot "자산"	로그 탐색으로 이동(조건 포함)	/explorer?agent=000&range=24h
+PASS	경보 센터·상세	Pivot "자산"	HTTP 200	200
+PASS	경보 센터(묶음)	억제…	억제 화면으로 이동	/suppressions?rule_id=5712&agent_id=000
+PASS	경보 센터(묶음)	억제…	규칙·자산이 채워짐	
+PASS	경보 센터(묶음)	묶음 문장 클릭	그 규칙·자산의 목록 보기	/alerts?range=7d&status=all&rule=5712&agent=000&view=list
+PASS	로그 탐색	검색	결과 화면	/explorer?q=sshd&kind=&range=7d&agent=&user=&ip=&rule=&level=
+PASS	로그 탐색	검색	결과 행이 있음	
+PASS	로그 탐색	검색	검색어 유지	
+PASS	로그 탐색	히스토그램 막대	그 구간으로 좁혀짐(from·to)	/explorer?q=sshd&from=1796971967678&to=1796984567678
+PASS	로그 탐색	상위 값 링크	조건이 추가됨	/explorer?q=sshd&range=7d&agent_name=dev-linux-01
+PASS	로그 탐색	사건의 증거로 승격	사건으로 이동	/incidents/18?m=%EC%A6%9D%EA%B1%B0%201%EA%B1%B4%20%EC%97%B0%EA%B2%B0
+PASS	로그 탐색	사건의 증거로 승격	DB 증거 연결	
+PASS	로그 탐색	사건의 증거로 승격	감사 기록 evidence.add	
+PASS	사건 상세·증거	증거 행 클릭	해시 일치 표시	
+PASS	사건 상세·증거	증거 원본 내보내기 (JSON)	HTTP 200·JSON	200
+PASS	사건 상세·증거	증거 원본 내보내기 (JSON)	감사 기록 evidence.export	
+PASS	로그 탐색	이 검색 저장	DB 저장	
+PASS	로그 탐색	이 검색 저장	헌팅 화면에 표시	/hunting?m=%EA%B2%80%EC%83%89%EC%9D%84%20%EC%A0%80%EC%9E%A5%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	로그 탐색	이 검색 저장	감사 기록 hunt.save	
+PASS	위협 헌팅	저장된 검색 열기	저장한 조건으로 탐색	/explorer?q=sshd&range=7d
+PASS	위협 헌팅	삭제	확인 창이 뜸	이 저장된 검색을 삭제할까요?
+PASS	위협 헌팅	삭제	DB에서 삭제	
+PASS	위협 헌팅	삭제	감사 기록 hunt.delete	
+PASS	워치리스트	추가	DB 추가	
+PASS	워치리스트	추가	화면에 표시	
+PASS	워치리스트	추가	감사 기록 watchlist.add	
+PASS	워치리스트	가져오기(CSV 붙여넣기)	DB 2건	
+PASS	워치리스트	가져오기(CSV 붙여넣기)	결과 안내	2건 반영
+PASS	워치리스트	삭제(203.0.113.99)	DB에서 삭제	
+PASS	워치리스트	삭제(203.0.113.99)	감사 기록 watchlist.delete	
+PASS	워치리스트	삭제(s2check-user)	DB에서 삭제	
+PASS	워치리스트	삭제(s2check-user)	감사 기록 watchlist.delete	
+PASS	워치리스트	삭제(s2check-host)	DB에서 삭제	
+PASS	워치리스트	삭제(s2check-host)	감사 기록 watchlist.delete	
+PASS	탐지 규칙	실제 엔진으로 테스트	규칙 판정 결과가 보임(5710)	
+PASS	탐지 규칙	실제 엔진으로 테스트	감사 기록 rules.logtest	
+PASS	탐지 규칙	탭 fired	HTTP 200	200
+PASS	탐지 규칙	탭 fired	표 또는 빈 상태 안내	
+PASS	탐지 규칙	탭 all	HTTP 200	200
+PASS	탐지 규칙	탭 all	표 또는 빈 상태 안내	
+PASS	탐지 규칙	탭 custom	HTTP 200	200
+PASS	탐지 규칙	탭 custom	표 또는 빈 상태 안내	
+PASS	플레이북	저장(기본 제공과 같은 id)	거부(400)와 이유	400 — 기본 제공 플레이북과 같은 id는 쓸 수 없습니다. 다른 id로 저장하세요.
+PASS	플레이북	저장(형식 오류)	거부(400)와 이유	400 — YAML 오류: while parsing a flow sequence in "<unicode string>", line 1, column 5: id: [broken ^ expected ',' or ']', but got '<stream end>' in "<unicode string>", line 1, column 12: id: [broken ^
+PASS	플레이북	검증 후 사용자 플레이북으로 저장	저장되어 탭에 나타남	/playbooks?id=s2-check-pb&m=%ED%94%8C%EB%A0%88%EC%9D%B4%EB%B6%81%EC%9D%84%20%EC%A0%80%EC%9E%A5%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	플레이북	검증 후 사용자 플레이북으로 저장	파일 생성	
+PASS	플레이북	검증 후 사용자 플레이북으로 저장	감사 기록 playbook.save	
+PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	실행 화면으로 이동	/runs/33?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	실행 성공(succeeded)	succeeded
+PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	단계 이력	
+PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	감사 기록 soar.request	soar.request,soar.finish
+PASS	사건 상세·대응	차단 요청(Manager 000 대상)	거부(400)	400
+PASS	사건 상세·대응	차단 요청(Manager 000 대상)	이유 안내	400 — 서버 측 차단: 에이전트 000는 보호 대상입니다(Manager 자신·관리 경로).
+PASS	사건 상세·대응	차단 요청(Manager 000 대상)	감사 기록 soar.blocked	soar.blocked
+PASS	사건 상세·대응	차단 요청(Manager 000 대상)	실행이 만들어지지 않음	
+PASS	사건 상세·대응	차단 요청(관리 주소 192.168.111.155)	거부(400)	400
+PASS	사건 상세·대응	차단 요청(관리 주소 192.168.111.155)	이유 안내	400 — 서버 측 차단: 192.168.111.155는 보호 목록(관리 경로)에 있습니다.
+PASS	사건 상세·대응	차단 요청(관리 주소 192.168.111.155)	감사 기록 soar.blocked	
+PASS	사건 상세·대응	차단 요청(IP 없이)	거부(400)와 안내	400 — 서버 측 차단: IP 형식이 아닙니다:
+PASS	대응 실행	차단 요청 → 승인 대기 (승인 거부용)	승인 대기 상태	waiting_approval
+PASS	대응 실행	차단 요청 → 승인 대기 (승인 거부용)	승인·거부·중지 버튼이 보임	
+PASS	대응 실행	승인 거부	실행되지 않고 끝남	{"status":"cancelled","approved_by":null,"error":"soc-verify가 승인 거부: S2점검 거부"}
+PASS	대응 실행	승인 거부	감사 기록 soar.reject	soar.reject
+PASS	대응 실행	승인 거부	차단 단계가 실행되지 않음	
+PASS	대응 실행	승인 거부	화면에 상태·사유	
+PASS	대응 실행	차단 요청 → 승인 대기 (플레이북 중지용)	승인 대기 상태	waiting_approval
+PASS	대응 실행	차단 요청 → 승인 대기 (플레이북 중지용)	승인·거부·중지 버튼이 보임	
+PASS	대응 실행	플레이북 중지	실행되지 않고 끝남	{"status":"cancelled","approved_by":null,"error":"soc-verify가 중지"}
+PASS	대응 실행	플레이북 중지	감사 기록 soar.cancel	soar.finish,soar.cancel
+PASS	대응 실행	플레이북 중지	차단 단계가 실행되지 않음	
+PASS	대응 실행	플레이북 중지	화면에 상태·사유	
+PASS	AI Provider	연결 테스트 (실제 요청 1회)	연결 성공 안내	연결 성공: claude-sonnet-5-5 응답 3164 ms
+PASS	AI Provider	연결 테스트 (실제 요청 1회)	감사 기록 ai.test	
+PASS	AI Provider	AI 설정 저장(값 그대로)	저장 안내	AI 설정을 저장했습니다
+PASS	AI Provider	AI 설정 저장(값 그대로)	감사 기록 settings.ai	
+PASS	AI Provider	AI 설정 저장(값 그대로)	Provider 유지	
+PASS	제품 연동	대응 계정 연결 테스트	인증 성공 안내	대응 계정 인증 성공 — 권한: active-response:command, agent:read, rbac_mode
+PASS	제품 연동	대응 계정 연결 테스트	감사 기록 integration.test	
+PASS	제품 연동	Connector 등록(허용 목록 밖 주소)	거부(400)와 이유	400 — 호스트 example.com가 허용 목록(soc.yaml connectors.allowed_hosts)에 없습니다
+PASS	제품 연동	Connector 등록(주소 없이)	DB 등록(NOT CONNECTED)	
+PASS	제품 연동	Connector 등록(주소 없이)	화면에 정직한 상태 표시	
+PASS	제품 연동	Connector 등록(주소 없이)	감사 기록 connector.save	
+PASS	제품 연동	연결 테스트(Connector)	연결됐다고 표시하지 않음	
+PASS	제품 연동	연결 테스트(Connector)	이유가 화면에 보임	
+PASS	제품 연동	연결 테스트(Connector)	감사 기록 connector.test	
+PASS	제품 연동	삭제(Connector)	DB에서 삭제	
+PASS	제품 연동	삭제(Connector)	감사 기록 connector.delete	
+PASS	실습 랩	진행 상태 저장	저장 안내	진행 상태를 저장했습니다
+PASS	실습 랩	진행 상태 저장	다시 열어도 유지	
+PASS	시스템 설정	보존 정책 저장(값 그대로)	저장 안내	보존 정책을 저장했습니다. 반입기가 10분 안에 적용합니다(사건 증거 스냅샷은 삭제되지 않음).
+PASS	시스템 설정	보존 정책 저장(값 그대로)	값 유지	
+PASS	시스템 설정	보존 정책 저장(값 그대로)	감사 기록 settings.retention	
+PASS	시스템 설정	보존 정책 저장(숫자 아님)	거부(400)와 안내	400 — 보존 기간은 숫자(일)여야 합니다
+PASS	시스템 설정	지금 백업	백업 완료 안내	백업 완료: soc-20261211-155400.db (ok)
+PASS	시스템 설정	지금 백업	파일이 만들어짐	soc-20261211-155400.db
+PASS	시스템 설정	지금 백업	감사 기록 backup.create	
+PASS	시스템 설정	비밀번호 초기화	임시 비밀번호가 한 번 표시됨	(표시됨)
+PASS	시스템 설정	비밀번호 초기화	DB 변경 필요 표시	
+PASS	시스템 설정	비밀번호 초기화	감사 기록 user.reset	
+PASS	시스템 설정	저장(역할 viewer)	DB 역할	viewer
+PASS	시스템 설정	저장(역할 viewer)	감사 기록 user.update	
+PASS	계정	첫 로그인 → 비밀번호 변경 강제	비밀번호 변경 화면으로 보냄	/account/password
+FAIL	계정	비밀번호 변경(서로 다름)	버튼을 누를 수 있다	locator.waitFor: Timeout 5000ms exceeded.
+FAIL	계정	비밀번호 변경	버튼을 누를 수 있다	locator.waitFor: Timeout 5000ms exceeded.

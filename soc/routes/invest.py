@@ -134,7 +134,7 @@ def incident_detail(iid: int, ctx: Ctx = Depends(need())):
     risk = json.loads(inc["risk_detail"] or "[]")
     data = dict(inc=inc, tab=tab, ev=ev, risk=risk, cards=humanize.risk_cards(risk), host=host,
                 steps=humanize.recommend(inc, host, aid, books), pre=ctx.request.query_params,
-                say=inc["title"] if ctx.lang == "en" else humanize.incident_say(inc, host),
+                say=ctx._(humanize.incident_say(inc, host)),
                 ents=incidents.entities(c, iid), users=[r["username"] for r in c.execute(
                     "SELECT username FROM users WHERE disabled=0 AND role!='viewer' ORDER BY username")],
                 classifications=incidents.CLASSIFICATIONS, statuses=incidents.STATUSES)
@@ -256,6 +256,9 @@ def incident_report(iid: int, fmt: str, ctx: Ctx = Depends(need())):
     d = report_data(ctx.db, iid)
     ctx.audit("report.export", iid, {"format": fmt})
     body = templates.get_template(f"report.{fmt}.j2").render(**d, _=ctx._, tzname=cfg["timezone"], brand_mark=BRAND_MARK)
+    if fmt == "md":
+        # 자동 이스케이프는 유지하되(렌더러가 HTML을 실행하지 못하게 < > &는 그대로 엔티티), 본문에서 무해한 따옴표만 되돌린다
+        body = body.replace("&#39;", "'").replace("&#34;", '"')
     name = f"hnsoc-incident-{iid}.{fmt}"
     return Response(body, media_type="text/html; charset=utf-8" if fmt == "html" else "text/markdown; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

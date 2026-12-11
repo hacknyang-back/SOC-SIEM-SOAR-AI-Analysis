@@ -5,8 +5,8 @@
 {{ m.chain([('alerts.json / archives.json', _('Manager가 기록')), ('hnsoc-ingest', _('1초 주기 tail')), ('events.db', _('반입 순서(id)')), ('/api/live', _('3초 주기 조회'))], _('표시되는 지연은 Manager 기록 시각과 SOC 반입 시각의 차이입니다.')) }}
 <form id="live-form" class="filters">
   <input class="q" name="q" placeholder="{{ _('전문 검색 필터') }}">
-  <select name="kind"><option value="">{{ _('경보+이벤트') }}</option><option value="alert">{{ _('경보만') }}</option><option value="event">{{ _('이벤트만') }}</option></select>
-  <select name="agent"><option value="">{{ _('모든 자산') }}</option>{% for a in agents %}<option value="{{ a.id }}">{{ a.id }} {{ a.name }}</option>{% endfor %}</select>
+  <select name="kind" aria-label="{{ _('종류') }}"><option value="">{{ _('경보+이벤트') }}</option><option value="alert">{{ _('경보만') }}</option><option value="event">{{ _('이벤트만') }}</option></select>
+  <select name="agent" aria-label="{{ _('에이전트') }}"><option value="">{{ _('모든 자산') }}</option>{% for a in agents %}<option value="{{ a.id }}">{{ a.id }} {{ a.name }}</option>{% endfor %}</select>
   <input name="level" placeholder="level ≥" size="6" inputmode="numeric">
   <label class="chk"><input type="checkbox" name="test" value="1"> {{ _('부하·합성 포함') }}</label>
   <button type="button" id="live-pause" data-pause="{{ _('일시정지') }}" data-resume="{{ _('다시 시작') }}">{{ _('일시정지') }}</button>

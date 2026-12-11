@@ -9,7 +9,8 @@ async function session({ width = 1366, height = 768, theme = 'light', lang = 'ko
   const ctx = await browser.newContext({ ignoreHTTPSErrors: !spki && loopback, viewport: { width, height } });
   const page = await ctx.newPage();
   const log = { console: [], failed: [] };
-  page.on('console', m => { if (m.type() === 'error') log.console.push(m.text().slice(0, 200)); });
+  // 4xx 응답은 failed에 따로 잡히므로 콘솔의 'Failed to load resource'는 중복이다
+  page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) log.console.push(m.text().slice(0, 200)); });
   page.on('pageerror', e => log.console.push('pageerror: ' + e.message.slice(0, 200)));
   page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.request().method() + ' ' + r.url().replace(base, '')); });
   await page.goto(base + '/login');
@@ -47,6 +48,8 @@ function inspect(lang) {
     if (r.right > innerWidth + 2 && getComputedStyle(e.parentElement).overflowX === 'visible') { out.issues.push('가로로 잘림: ' + e.tagName + '.' + e.className + ' right=' + Math.round(r.right)); break; }
   }
   // 이름 없는 입력·버튼(접근성), 깨진 이미지
+  // pattern 속성은 브라우저가 v 플래그로 해석한다. 틀리면 검증이 조용히 꺼진다
+  for (const i of document.querySelectorAll('input[pattern]')) { try { new RegExp(i.pattern, 'v'); } catch (e) { out.issues.push('잘못된 pattern 속성: ' + (i.name || '') + ' ' + i.pattern); } }
   for (const b of document.querySelectorAll('button, a.btn')) if (vis(b) && !b.innerText.trim() && !b.getAttribute('aria-label') && !b.title) out.issues.push('이름 없는 버튼: ' + b.outerHTML.slice(0, 80));
   for (const i of main.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea'))
     if (vis(i) && !i.getAttribute('aria-label') && !i.placeholder && !i.title && !(i.id && document.querySelector('label[for="' + i.id + '"]')) && !i.closest('label')) out.issues.push('이름 없는 입력: ' + (i.name || i.outerHTML.slice(0, 60)));

@@ -15,21 +15,11 @@
     <span>{{ _('승인 대기') }} {{ runs.get('waiting_approval', 0) }} · {{ _('성공') }} {{ runs.get('succeeded', 0) }} · {{ _('실패') }} {{ runs.get('failed', 0) }}</span></a>
 </div>
 
-<div class="cols2">
-  <section class="panel"><div class="panel-head"><h2>{{ _('시간대별 경보·이벤트') }}</h2><span class="hint">{{ _('수집 이벤트') }} <span class="num">{{ tot.event }}</span>{{ _('건') }}</span></div>
-    {% if tot.alert + tot.event %}{{ m.hist(hist, f) }}{% else %}
-    <div class="empty"><h3>{{ _('아직 수집된 이벤트가 없습니다') }}</h3><p>{{ _('Wazuh Manager가 실행 중인지, 반입기가 로그를 읽고 있는지 엔진 상태에서 확인하세요. 에이전트를 추가하려면 자산·에이전트 화면의 등록 안내를 따릅니다.') }}</p><p><a href="/health">{{ _('엔진 상태 보기') }}</a> · <a href="/agents">{{ _('에이전트 등록 안내') }}</a></p></div>{% endif %}</section>
-  <section class="panel"><div class="panel-head"><h2>{{ _('수집 이상') }}</h2><span class="hint">{{ _('조용히 끊긴 로그가 가장 위험합니다') }}</span></div>
-    {% if anomalies %}<ul class="issues">{% for level, title, desc, href in anomalies %}<li class="{{ level }}"><a href="{{ href }}">{{ title }}</a><span>{{ desc }}</span></li>{% endfor %}</ul>
-    {% elif total_agents %}<ul class="issues"><li class="ok"><b>{{ _('수집 이상 없음') }}</b><span>{{ _('에이전트') }} {{ total_agents }}{{ _('대 모두 연결') }} · {{ _('소스') }} {{ n_sources }}{{ _('개 수신 중') }}{% if delay %} · {{ _('반입 지연 p95') }} {{ (delay.p95 / 1000)|round(1) }}{{ _('초') }}{% endif %}</span></li></ul>
-    {% else %}<p class="hint">{{ _('Manager에서 에이전트 목록을 받지 못해 판단할 수 없습니다.') }} <a href="/health">{{ _('엔진 상태 보기') }}</a></p>{% endif %}
-    <p class="hint"><a href="/sources">{{ _('소스별 상세') }}</a></p></section>
-</div>
-
+{# 처리할 일과 열린 사건을 먼저(1366×768 첫 화면 안), 추이와 수집 상태는 그 아래 #}
 <div class="cols2">
   <section class="panel"><div class="panel-head"><h2>{{ _('열린 사건') }}</h2><a href="/incidents">{{ _('사건 센터에서 전체 보기') }}</a></div>
     {% if open_inc %}<table class="grid"><thead><tr><th>{{ _('위험') }}</th><th>{{ _('사건') }}</th><th>{{ _('호스트') }}</th><th>{{ _('상태') }}</th><th>{{ _('최근') }}</th></tr></thead>
-    {% for i in open_inc %}<tr><td>{{ m.risk(i.risk_score, i.severity) }}</td><td><a class="what" href="/incidents/{{ i.id }}">{{ i|isay }}</a><span class="ident mono">#{{ i.id }}</span></td><td>{{ m.host(i.host) }}</td><td>{{ m.label(i.status) }}</td><td class="num">{{ i.updated|ago }}</td></tr>{% endfor %}</table>
+    {% for i in open_inc %}<tr><td>{{ m.risk(i.risk_score, i.severity) }}</td><td><a class="what" href="/incidents/{{ i.id }}" data-raw>{{ i|isay }}</a><span class="ident mono">#{{ i.id }}</span></td><td>{{ m.host(i.host) }}</td><td>{{ m.label(i.status) }}</td><td class="num">{{ i.updated|ago }}</td></tr>{% endfor %}</table>
     {% else %}<div class="empty"><h3>{{ _('열린 사건이 없습니다') }}</h3><p>{{ _('상관 규칙이 충족되면 사건이 자동으로 만들어집니다. 경보 센터에서 직접 사건으로 묶을 수도 있습니다.') }}</p><p><a href="/correlation">{{ _('상관 규칙 보기') }}</a> · <a href="/alerts">{{ _('경보 센터') }}</a></p></div>{% endif %}</section>
   <section class="panel"><div class="panel-head"><h2>{{ _('지금 처리할 일') }}</h2></div>
     <ul class="todo">
@@ -38,6 +28,17 @@
       <li class="{{ '' if todo.critical else 'zero' }}"><a href="/incidents?status=investigating&severity=critical">{{ _('조사 중인 치명 사건') }}<b>{{ todo.critical or 0 }}</b></a></li>
     </ul>
     {% if not (todo.approvals or todo.unassigned or todo.critical) %}<p class="hint">{{ _('지금 기다리는 일이 없습니다.') }}</p>{% endif %}</section>
+</div>
+
+<div class="cols2">
+  <section class="panel"><div class="panel-head"><h2>{{ _('시간대별 경보·이벤트') }}</h2><span class="hint">{{ _('수집 이벤트') }} <span class="num">{{ tot.event }}</span>{{ _('건') }}</span></div>
+    {% if tot.alert + tot.event %}{{ m.hist(hist, f) }}{% else %}
+    <div class="empty"><h3>{{ _('아직 수집된 이벤트가 없습니다') }}</h3><p>{{ _('Wazuh Manager가 실행 중인지, 반입기가 로그를 읽고 있는지 엔진 상태에서 확인하세요. 에이전트를 추가하려면 자산·에이전트 화면의 등록 안내를 따릅니다.') }}</p><p><a href="/health">{{ _('엔진 상태 보기') }}</a> · <a href="/agents">{{ _('에이전트 등록 안내') }}</a></p></div>{% endif %}</section>
+  <section class="panel"><div class="panel-head"><h2>{{ _('수집 이상') }}</h2><span class="hint">{{ _('조용히 끊긴 로그가 가장 위험합니다') }}</span></div>
+    {% if anomalies %}<ul class="issues">{% for level, title, desc, href in anomalies %}<li class="{{ level }}"><a href="{{ href }}">{{ _(title) }}</a><span>{{ _(desc) }}</span></li>{% endfor %}</ul>
+    {% elif total_agents %}<ul class="issues"><li class="ok"><b>{{ _('수집 이상 없음') }}</b><span>{{ _('에이전트') }} {{ total_agents }}{{ _('대 모두 연결') }} · {{ _('소스') }} {{ n_sources }}{{ _('개 수신 중') }}{% if delay %} · {{ _('반입 지연 p95') }} {{ (delay.p95 / 1000)|round(1) }}{{ _('초') }}{% endif %}</span></li></ul>
+    {% else %}<p class="hint">{{ _('Manager에서 에이전트 목록을 받지 못해 판단할 수 없습니다.') }} <a href="/health">{{ _('엔진 상태 보기') }}</a></p>{% endif %}
+    <p class="hint"><a href="/sources">{{ _('소스별 상세') }}</a></p></section>
 </div>
 
 <div class="cols">

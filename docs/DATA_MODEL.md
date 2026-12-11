@@ -101,8 +101,8 @@
 | (자동) | `uid` UNIQUE | 중복 제거, `store.get`/`get_many`, `alert_state`와의 조인 |
 | `ev_ts` | `(ts, kind, test)` | 필터 없는 최근 조회, 히스토그램·건수를 인덱스만으로 계산 |
 | `ev_kind_ts` | `(kind, ts)` | kind별 범위 조회, 보존 삭제(`kind=? AND ts<?`) |
-| `ev_agent_ts` | `(agent_id, ts)` | 에이전트 필터, 에이전트별 마지막 수신, 상관분석의 자산 묶음, Active Response 검증 조회 |
-| `ev_rule_ts` | `(rule_id, ts) WHERE rule_id IS NOT NULL` | 규칙 필터, 규칙별 탐지 이력 |
+| `ev_agent_t` | `(agent_id, ts, test, kind)` — test·kind는 부하 시험 이벤트를 행을 읽지 않고 거르기 위한 것 | 에이전트 필터, 에이전트별 마지막 수신, 상관분석의 자산 묶음, Active Response 검증 조회 |
+| `ev_rule_t` | `(rule_id, ts, test, kind) WHERE rule_id IS NOT NULL` | 규칙 필터, 규칙별 탐지 이력 |
 | `ev_src_ts` | `(src_ip, ts) WHERE src_ip IS NOT NULL` | IP 필터, 상관분석의 출발지 IP 묶음 |
 | `ev_dst_ts` | `(dst_ip, ts) WHERE dst_ip IS NOT NULL` | IP 필터(`src_ip=? OR dst_ip=?`)의 목적지 쪽 |
 | `ev_user_ts` | `(user, ts) WHERE user IS NOT NULL` | 사용자 필터 |

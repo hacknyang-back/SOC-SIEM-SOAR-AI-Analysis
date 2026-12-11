@@ -1,4 +1,4 @@
-// 화면 전수 점검.  scripts/capture/run.sh check.js crawl <출력 폴더> [--shots]
+// 화면 전수 점검.  scripts/capture/run.sh check.js crawl <출력 폴더> [--shots] [--only=1366-light-en,…]
 //   crawl: 모든 메뉴·상세·탭을 1366/1920 × 라이트/다크 × 한국어/영어로 열어 오류·넘침·빈 상태·미번역·죽은 링크·반응 없는 버튼을 찾고,
 //          폼과 버튼의 목록(inventory.json)을 만든다. 읽기만 한다(GET, 서랍 열기, 필터 제출).
 const fs = require('fs');
@@ -18,7 +18,8 @@ async function crawl() {
   await s0.page.goto(base + '/');
   const nav = await s0.page.evaluate(() => [...document.querySelectorAll('nav.side a')].map(a => a.getAttribute('href')));
   const pick = async (path, sel) => { await s0.page.goto(base + path); return s0.page.evaluate(s => { const a = document.querySelector(s); return a && a.getAttribute('href'); }, sel); };
-  const inc = await pick('/incidents?status=all&test=1', 'main table a[href^="/incidents/"]');
+  // 대응 실행·AI 분석까지 있는 실제 사건을 먼저 고른다(없으면 가장 최근 사건)
+  const inc = await pick('/runs', 'main table a[href^="/incidents/"]') || await pick('/incidents?status=all&test=1', 'main table a[href^="/incidents/"]');
   const run = await pick('/runs', 'main table a[href^="/runs/"]');
   const agent = await pick('/agents', 'main table a[href^="/agents/"]');
   await s0.browser.close();
@@ -30,8 +31,10 @@ async function crawl() {
 
   const profiles = [];
   for (const width of [1366, 1920]) for (const theme of ['light', 'dark']) for (const lang of ['ko', 'en']) profiles.push({ width, theme, lang });
+  const only = (flags.find(f => f.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
   for (const pr of profiles) {
     const name = `${pr.width}-${pr.theme}-${pr.lang}`, first = pr === profiles[0];
+    if (only.length && !only.includes(name)) continue;
     const s = await session({ ...pr, height: pr.width === 1920 ? 1080 : 768 });
     for (const p of pages) {
       const t0 = Date.now();

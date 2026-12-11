@@ -5,9 +5,9 @@
 {{ m.chain([('Wazuh analysisd', _('규칙 일치 → alerts.json')), ('events.db', "kind='alert'"), ('soc.db alert_state', _('상태 · 담당자 · 사건 연결 · 억제')), (_('사건'), _('선택한 경보를 증거로 연결'))], _('기본 보기는 같은 규칙·자산의 경보를 한 줄로 묶습니다. 억제된 경보는 상태 필터에서 "억제됨"으로 볼 수 있습니다.')) }}
 <form class="filters" method="get" action="/alerts">
   <select name="status" aria-label="{{ _('상태') }}">{% for k, t in [('open', _('미처리(신규+확인)')), ('new', _('신규')), ('ack', _('확인')), ('closed', _('종료')), ('false_positive', _('오탐')), ('suppressed', _('억제됨')), ('all', _('전체'))] %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ t }}</option>{% endfor %}</select>
-  <select name="range">{% for r in ranges %}<option {{ 'selected' if f.range == r }}>{{ r }}</option>{% endfor %}</select>
+  <select name="range" aria-label="{{ _('기간') }}">{% for r in ranges %}<option {{ 'selected' if f.range == r }}>{{ r }}</option>{% endfor %}</select>
   <input name="level" value="{{ f.level }}" placeholder="level ≥" size="6"><input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="6"><input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="7"><input name="ip" value="{{ f.ip }}" placeholder="IP" size="13">
-  <select name="view"><option value="group" {{ 'selected' if grouped }}>{{ _('묶음 보기') }}</option><option value="list" {{ 'selected' if not grouped }}>{{ _('목록 보기') }}</option></select>
+  <select name="view" aria-label="{{ _('보기 방식') }}"><option value="group" {{ 'selected' if grouped }}>{{ _('묶음 보기') }}</option><option value="list" {{ 'selected' if not grouped }}>{{ _('목록 보기') }}</option></select>
   <button class="primary">{{ _('적용') }}</button><a href="/alerts">{{ _('초기화') }}</a>
 </form>
 {% if err %}<p class="err">{{ err }}</p>{% endif %}
@@ -21,12 +21,12 @@
 {% if grouped %}
 <table class="grid"><thead><tr><th></th><th>Lv</th><th>{{ _('무슨 일') }}</th><th>{{ _('자산') }}</th><th class="r">{{ _('건수') }}</th><th class="r">{{ _('출발지 수') }}</th><th class="r">{{ _('사건 연결') }}</th><th>{{ _('처음') }}</th><th>{{ _('마지막') }}</th><th></th></tr></thead>
 {% for g in groups %}<tr><td><input type="checkbox" name="group" value="{{ g.rule_id }}|{{ g.agent_id }}" aria-label="{{ _('선택') }}"></td><td>{{ m.sevlabel(g.rule_level) }}</td>
-<td class="msg"><a class="what" href="/alerts?{{ qs(f, rule=g.rule_id, agent=g.agent_id, view='list') }}">{{ g|say(true) }}</a><span class="ident"><span class="mono">rule {{ g.rule_id }}</span> · {{ g.rule_desc }}</span></td><td>{{ m.host(g.agent_name) }}</td><td class="r num">{{ g.n }}</td><td class="r num">{{ g.ips }}</td><td class="r num">{{ g.linked or 0 }}</td>
+<td class="msg"><a class="what" href="/alerts?{{ qs(f, rule=g.rule_id, agent=g.agent_id, view='list') }}">{{ g|say(true) }}</a><span class="ident"><span class="mono">rule {{ g.rule_id }}</span> · {{ _(g.rule_desc) }}</span></td><td>{{ m.host(g.agent_name) }}</td><td class="r num">{{ g.n }}</td><td class="r num">{{ g.ips }}</td><td class="r num">{{ g.linked or 0 }}</td>
 <td class="num">{{ g.first_ts|ts('%m-%d %H:%M:%S') }}</td><td class="num">{{ g.last_ts|ago }}</td><td class="nw"><a href="/suppressions?rule_id={{ g.rule_id }}&agent_id={{ g.agent_id }}">{{ _('억제…') }}</a></td></tr>{% endfor %}</table>
 {% else %}
 <table class="grid rows-click"><thead><tr><th></th><th>{{ _('시각') }}</th><th>Lv</th><th>{{ _('무슨 일') }}</th><th>{{ _('자산') }}</th><th>{{ _('출발지') }}</th><th>{{ _('사용자') }}</th><th>{{ _('상태') }}</th><th>{{ _('담당') }}</th><th>{{ _('사건') }}</th></tr></thead>
 {% for r in rows %}<tr data-uid="{{ r.uid }}" tabindex="0"><td><input type="checkbox" name="uid" value="{{ r.uid }}" aria-label="{{ _('선택') }}"></td><td class="num">{{ r.ts|ts }}</td><td>{{ m.sevlabel(r.rule_level) }}</td>
-<td class="msg"><span class="what">{{ (r|say)|masked }}</span><span class="ident"><span class="mono">rule {{ r.rule_id }}</span> · {{ r.rule_desc }}</span></td><td class="nw">{{ m.host(r.agent_name) }}</td><td class="num">{{ r.src_ip or '' }}</td><td>{{ r.user or '' }}</td>
+<td class="msg"><span class="what">{{ (r|say)|masked }}</span><span class="ident"><span class="mono">rule {{ r.rule_id }}</span> · {{ _(r.rule_desc) }}</span></td><td class="nw">{{ m.host(r.agent_name) }}</td><td class="num">{{ r.src_ip or '' }}</td><td>{{ r.user or '' }}</td>
 <td>{% if r.suppressed_by %}{{ m.label('억제됨', 'planned') }}{% else %}{{ m.label(r.status) }}{% endif %}</td><td>{{ r.assignee or '' }}</td><td>{% if r.incident_id %}<a href="/incidents/{{ r.incident_id }}">#{{ r.incident_id }}</a>{% endif %}</td></tr>{% endfor %}</table>
 {% if nxt %}<p class="pager"><a class="btn" href="/alerts?{{ qs(f, view='list', cursor=nxt) }}">{{ _('이전 시각의 다음 100건') }}</a></p>{% endif %}
 {% endif %}</form>

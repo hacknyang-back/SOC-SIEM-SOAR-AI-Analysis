@@ -1,0 +1,1171 @@
+[
+ {
+  "area": "사건 센터",
+  "button": "사건 만들기",
+  "expect": "사건 상세로 이동",
+  "ok": true,
+  "actual": "/incidents/18"
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 만들기",
+  "expect": "DB에 사건(수동·테스트 표시)",
+  "ok": true,
+  "actual": "{\"source\":\"manual\",\"test\":1}"
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 만들기",
+  "expect": "감사 기록 incident.create",
+  "ok": true,
+  "actual": "incident.create"
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 만들기",
+  "expect": "화면에 제목",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "담당자 지정",
+  "expect": "DB 담당자",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "담당자 지정",
+  "expect": "감사 기록 incident.assign",
+  "ok": true,
+  "actual": "incident.assign"
+ },
+ {
+  "area": "사건 상세",
+  "button": "담당자 지정",
+  "expect": "화면 갱신(담당 표시)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가",
+  "expect": "DB 타임라인(note)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가",
+  "expect": "감사 기록 incident.note",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가",
+  "expect": "화면에 메모",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가",
+  "expect": "타임라인 탭에 머무름",
+  "ok": true,
+  "actual": "/incidents/18?tab=timeline"
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가(분석 의견으로 기록)",
+  "expect": "DB 타임라인(analysis)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·타임라인",
+  "button": "메모 추가(분석 의견으로 기록)",
+  "expect": "화면에 \"의견\" 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "IOC 추가",
+  "expect": "DB IOC",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "IOC 추가",
+  "expect": "감사 기록 ioc.add",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "IOC 추가",
+  "expect": "화면에 IOC",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 조사 중",
+  "expect": "DB 상태",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 조사 중",
+  "expect": "감사 기록 incident.status",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류 없이)",
+  "expect": "거부(400)",
+  "ok": true,
+  "actual": "400"
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류 없이)",
+  "expect": "DB 상태 그대로",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류 없이)",
+  "expect": "사유를 알려 줌",
+  "ok": true,
+  "actual": "400 — 사건을 종료하려면 분류와 종료 사유가 필요합니다."
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류 없이)",
+  "expect": "이전 화면으로 돌아갈 길",
+  "ok": true,
+  "actual": "/incidents/18/update"
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류·사유)",
+  "expect": "DB 종료·분류·사유·시각",
+  "ok": true,
+  "actual": "{\"status\":\"closed\",\"classification\":\"test\",\"close_reason\":\"S2점검 종료 사유\",\"closed_at\":1796971943014}"
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류·사유)",
+  "expect": "감사 기록 incident.status",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(분류·사유)",
+  "expect": "화면에 종료 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 재개",
+  "expect": "DB 상태 new",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 재개",
+  "expect": "타임라인에 재개 기록",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "형식",
+  "ok": true,
+  "actual": "text/html; charset=utf-8"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "제목·메모가 들어 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "HTML 엔티티가 글자로 새지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "감사 기록 report.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "형식",
+  "ok": true,
+  "actual": "text/markdown; charset=utf-8"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "제목·메모가 들어 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "HTML 엔티티가 글자로 새지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "감사 기록 report.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터",
+  "button": "확인",
+  "expect": "DB 경보 상태 status=ack",
+  "ok": true,
+  "actual": "{\"uid\":\"a:1796971818.1763238\",\"status\":\"ack\",\"assignee\":null,\"incident_id\":null,\"suppressed_by\":null,\"updated\":1796971947584}"
+ },
+ {
+  "area": "경보 센터",
+  "button": "확인",
+  "expect": "감사 기록 alert.*",
+  "ok": true,
+  "actual": "alert.ack"
+ },
+ {
+  "area": "경보 센터",
+  "button": "확인",
+  "expect": "경보 화면으로 복귀",
+  "ok": true,
+  "actual": "/alerts?status=new&range=7d&view=list&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20ack"
+ },
+ {
+  "area": "경보 센터",
+  "button": "내가 담당",
+  "expect": "DB 경보 상태 assignee=soc-verify",
+  "ok": true,
+  "actual": "{\"uid\":\"a:1796971818.1763238\",\"status\":\"ack\",\"assignee\":\"soc-verify\",\"incident_id\":null,\"suppressed_by\":null,\"updated\":1796971949623}"
+ },
+ {
+  "area": "경보 센터",
+  "button": "내가 담당",
+  "expect": "감사 기록 alert.*",
+  "ok": true,
+  "actual": "alert.assign"
+ },
+ {
+  "area": "경보 센터",
+  "button": "내가 담당",
+  "expect": "경보 화면으로 복귀",
+  "ok": true,
+  "actual": "/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20assign"
+ },
+ {
+  "area": "경보 센터",
+  "button": "종료",
+  "expect": "DB 경보 상태 status=closed",
+  "ok": true,
+  "actual": "{\"uid\":\"a:1796971818.1763238\",\"status\":\"closed\",\"assignee\":\"soc-verify\",\"incident_id\":null,\"suppressed_by\":null,\"updated\":1796971951212}"
+ },
+ {
+  "area": "경보 센터",
+  "button": "종료",
+  "expect": "감사 기록 alert.*",
+  "ok": true,
+  "actual": "alert.closed"
+ },
+ {
+  "area": "경보 센터",
+  "button": "종료",
+  "expect": "경보 화면으로 복귀",
+  "ok": true,
+  "actual": "/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20closed"
+ },
+ {
+  "area": "경보 센터",
+  "button": "오탐",
+  "expect": "DB 경보 상태 status=false_positive",
+  "ok": true,
+  "actual": "{\"uid\":\"a:1796971818.1762430\",\"status\":\"false_positive\",\"assignee\":null,\"incident_id\":null,\"suppressed_by\":null,\"updated\":1796971952793}"
+ },
+ {
+  "area": "경보 센터",
+  "button": "오탐",
+  "expect": "감사 기록 alert.*",
+  "ok": true,
+  "actual": "alert.false_positive"
+ },
+ {
+  "area": "경보 센터",
+  "button": "오탐",
+  "expect": "경보 화면으로 복귀",
+  "ok": true,
+  "actual": "/alerts?status=all&view=list&from=1796971817631&to=1796971819631&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20false_positive"
+ },
+ {
+  "area": "경보 센터",
+  "button": "사건에 연결(기존 사건)",
+  "expect": "사건으로 이동",
+  "ok": true,
+  "actual": "/incidents/18?m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%EC%9D%84%20%EC%82%AC%EA%B1%B4%EC%97%90%20%EC%97%B0%EA%B2%B0%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+ },
+ {
+  "area": "경보 센터",
+  "button": "사건에 연결(기존 사건)",
+  "expect": "DB 증거 연결",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터",
+  "button": "사건에 연결(기존 사건)",
+  "expect": "경보에 사건 번호",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터",
+  "button": "사건에 연결(기존 사건)",
+  "expect": "감사 기록 evidence.add",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터",
+  "button": "사건에 연결(기존 사건)",
+  "expect": "위험 점수 계산됨",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터",
+  "button": "선택 없이 확인",
+  "expect": "거부(400)와 안내",
+  "ok": true,
+  "actual": "400 — 경보를 하나 이상 선택하세요"
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "행 클릭",
+  "expect": "서랍 제목이 사람 말 문장",
+  "ok": true,
+  "actual": "dev-linux-01에서 로그인 세션이 닫혔습니다"
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "행 클릭",
+  "expect": "원본은 접혀 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "행 클릭",
+  "expect": "규칙 번호 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "원본 로그 보기",
+  "expect": "원본 JSON이 펼쳐짐",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "마스킹 없이 보기",
+  "expect": "감사 기록 event.view_original",
+  "ok": true,
+  "actual": "event.view_original"
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "마스킹 없이 보기",
+  "expect": "서랍에 \"보호된 원본\" 안내",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "Esc",
+  "expect": "서랍 닫힘",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "행에서 Enter",
+  "expect": "서랍 열림",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "Pivot \"자산\"",
+  "expect": "로그 탐색으로 이동(조건 포함)",
+  "ok": true,
+  "actual": "/explorer?agent=000&range=24h"
+ },
+ {
+  "area": "경보 센터·상세",
+  "button": "Pivot \"자산\"",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "경보 센터(묶음)",
+  "button": "억제…",
+  "expect": "억제 화면으로 이동",
+  "ok": true,
+  "actual": "/suppressions?rule_id=5712&agent_id=000"
+ },
+ {
+  "area": "경보 센터(묶음)",
+  "button": "억제…",
+  "expect": "규칙·자산이 채워짐",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터(묶음)",
+  "button": "묶음 문장 클릭",
+  "expect": "그 규칙·자산의 목록 보기",
+  "ok": true,
+  "actual": "/alerts?range=7d&status=all&rule=5712&agent=000&view=list"
+ },
+ {
+  "area": "로그 탐색",
+  "button": "검색",
+  "expect": "결과 화면",
+  "ok": true,
+  "actual": "/explorer?q=sshd&kind=&range=7d&agent=&user=&ip=&rule=&level="
+ },
+ {
+  "area": "로그 탐색",
+  "button": "검색",
+  "expect": "결과 행이 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "로그 탐색",
+  "button": "검색",
+  "expect": "검색어 유지",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "로그 탐색",
+  "button": "히스토그램 막대",
+  "expect": "그 구간으로 좁혀짐(from·to)",
+  "ok": true,
+  "actual": "/explorer?q=sshd&from=1796971967678&to=1796984567678"
+ },
+ {
+  "area": "로그 탐색",
+  "button": "상위 값 링크",
+  "expect": "조건이 추가됨",
+  "ok": true,
+  "actual": "/explorer?q=sshd&range=7d&agent_name=dev-linux-01"
+ },
+ {
+  "area": "로그 탐색",
+  "button": "사건의 증거로 승격",
+  "expect": "사건으로 이동",
+  "ok": true,
+  "actual": "/incidents/18?m=%EC%A6%9D%EA%B1%B0%201%EA%B1%B4%20%EC%97%B0%EA%B2%B0"
+ },
+ {
+  "area": "로그 탐색",
+  "button": "사건의 증거로 승격",
+  "expect": "DB 증거 연결",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "로그 탐색",
+  "button": "사건의 증거로 승격",
+  "expect": "감사 기록 evidence.add",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 행 클릭",
+  "expect": "해시 일치 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 원본 내보내기 (JSON)",
+  "expect": "HTTP 200·JSON",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 원본 내보내기 (JSON)",
+  "expect": "감사 기록 evidence.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "로그 탐색",
+  "button": "이 검색 저장",
+  "expect": "DB 저장",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "로그 탐색",
+  "button": "이 검색 저장",
+  "expect": "헌팅 화면에 표시",
+  "ok": true,
+  "actual": "/hunting?m=%EA%B2%80%EC%83%89%EC%9D%84%20%EC%A0%80%EC%9E%A5%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+ },
+ {
+  "area": "로그 탐색",
+  "button": "이 검색 저장",
+  "expect": "감사 기록 hunt.save",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "위협 헌팅",
+  "button": "저장된 검색 열기",
+  "expect": "저장한 조건으로 탐색",
+  "ok": true,
+  "actual": "/explorer?q=sshd&range=7d"
+ },
+ {
+  "area": "위협 헌팅",
+  "button": "삭제",
+  "expect": "확인 창이 뜸",
+  "ok": true,
+  "actual": "이 저장된 검색을 삭제할까요?"
+ },
+ {
+  "area": "위협 헌팅",
+  "button": "삭제",
+  "expect": "DB에서 삭제",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "위협 헌팅",
+  "button": "삭제",
+  "expect": "감사 기록 hunt.delete",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "추가",
+  "expect": "DB 추가",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "추가",
+  "expect": "화면에 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "추가",
+  "expect": "감사 기록 watchlist.add",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "가져오기(CSV 붙여넣기)",
+  "expect": "DB 2건",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "가져오기(CSV 붙여넣기)",
+  "expect": "결과 안내",
+  "ok": true,
+  "actual": "2건 반영"
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(203.0.113.99)",
+  "expect": "DB에서 삭제",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(203.0.113.99)",
+  "expect": "감사 기록 watchlist.delete",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(s2check-user)",
+  "expect": "DB에서 삭제",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(s2check-user)",
+  "expect": "감사 기록 watchlist.delete",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(s2check-host)",
+  "expect": "DB에서 삭제",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "워치리스트",
+  "button": "삭제(s2check-host)",
+  "expect": "감사 기록 watchlist.delete",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "실제 엔진으로 테스트",
+  "expect": "규칙 판정 결과가 보임(5710)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "실제 엔진으로 테스트",
+  "expect": "감사 기록 rules.logtest",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 fired",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 fired",
+  "expect": "표 또는 빈 상태 안내",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 all",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 all",
+  "expect": "표 또는 빈 상태 안내",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 custom",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "탐지 규칙",
+  "button": "탭 custom",
+  "expect": "표 또는 빈 상태 안내",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "플레이북",
+  "button": "저장(기본 제공과 같은 id)",
+  "expect": "거부(400)와 이유",
+  "ok": true,
+  "actual": "400 — 기본 제공 플레이북과 같은 id는 쓸 수 없습니다. 다른 id로 저장하세요."
+ },
+ {
+  "area": "플레이북",
+  "button": "저장(형식 오류)",
+  "expect": "거부(400)와 이유",
+  "ok": true,
+  "actual": "400 — YAML 오류: while parsing a flow sequence in \"<unicode string>\", line 1, column 5: id: [broken ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 1, column 12: id: [broken ^"
+ },
+ {
+  "area": "플레이북",
+  "button": "검증 후 사용자 플레이북으로 저장",
+  "expect": "저장되어 탭에 나타남",
+  "ok": true,
+  "actual": "/playbooks?id=s2-check-pb&m=%ED%94%8C%EB%A0%88%EC%9D%B4%EB%B6%81%EC%9D%84%20%EC%A0%80%EC%9E%A5%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+ },
+ {
+  "area": "플레이북",
+  "button": "검증 후 사용자 플레이북으로 저장",
+  "expect": "파일 생성",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "플레이북",
+  "button": "검증 후 사용자 플레이북으로 저장",
+  "expect": "감사 기록 playbook.save",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(증거 보강)",
+  "expect": "실행 화면으로 이동",
+  "ok": true,
+  "actual": "/runs/33?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(증거 보강)",
+  "expect": "실행 성공(succeeded)",
+  "ok": true,
+  "actual": "succeeded"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(증거 보강)",
+  "expect": "단계 이력",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(증거 보강)",
+  "expect": "감사 기록 soar.request",
+  "ok": true,
+  "actual": "soar.request,soar.finish"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(Manager 000 대상)",
+  "expect": "거부(400)",
+  "ok": true,
+  "actual": "400"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(Manager 000 대상)",
+  "expect": "이유 안내",
+  "ok": true,
+  "actual": "400 — 서버 측 차단: 에이전트 000는 보호 대상입니다(Manager 자신·관리 경로)."
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(Manager 000 대상)",
+  "expect": "감사 기록 soar.blocked",
+  "ok": true,
+  "actual": "soar.blocked"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(Manager 000 대상)",
+  "expect": "실행이 만들어지지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(관리 주소 192.168.111.155)",
+  "expect": "거부(400)",
+  "ok": true,
+  "actual": "400"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(관리 주소 192.168.111.155)",
+  "expect": "이유 안내",
+  "ok": true,
+  "actual": "400 — 서버 측 차단: 192.168.111.155는 보호 목록(관리 경로)에 있습니다."
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(관리 주소 192.168.111.155)",
+  "expect": "감사 기록 soar.blocked",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "차단 요청(IP 없이)",
+  "expect": "거부(400)와 안내",
+  "ok": true,
+  "actual": "400 — 서버 측 차단: IP 형식이 아닙니다:"
+ },
+ {
+  "area": "대응 실행",
+  "button": "차단 요청 → 승인 대기 (승인 거부용)",
+  "expect": "승인 대기 상태",
+  "ok": true,
+  "actual": "waiting_approval"
+ },
+ {
+  "area": "대응 실행",
+  "button": "차단 요청 → 승인 대기 (승인 거부용)",
+  "expect": "승인·거부·중지 버튼이 보임",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 거부",
+  "expect": "실행되지 않고 끝남",
+  "ok": true,
+  "actual": "{\"status\":\"cancelled\",\"approved_by\":null,\"error\":\"soc-verify가 승인 거부: S2점검 거부\"}"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 거부",
+  "expect": "감사 기록 soar.reject",
+  "ok": true,
+  "actual": "soar.reject"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 거부",
+  "expect": "차단 단계가 실행되지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 거부",
+  "expect": "화면에 상태·사유",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "차단 요청 → 승인 대기 (플레이북 중지용)",
+  "expect": "승인 대기 상태",
+  "ok": true,
+  "actual": "waiting_approval"
+ },
+ {
+  "area": "대응 실행",
+  "button": "차단 요청 → 승인 대기 (플레이북 중지용)",
+  "expect": "승인·거부·중지 버튼이 보임",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "플레이북 중지",
+  "expect": "실행되지 않고 끝남",
+  "ok": true,
+  "actual": "{\"status\":\"cancelled\",\"approved_by\":null,\"error\":\"soc-verify가 중지\"}"
+ },
+ {
+  "area": "대응 실행",
+  "button": "플레이북 중지",
+  "expect": "감사 기록 soar.cancel",
+  "ok": true,
+  "actual": "soar.finish,soar.cancel"
+ },
+ {
+  "area": "대응 실행",
+  "button": "플레이북 중지",
+  "expect": "차단 단계가 실행되지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "플레이북 중지",
+  "expect": "화면에 상태·사유",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "AI Provider",
+  "button": "연결 테스트 (실제 요청 1회)",
+  "expect": "연결 성공 안내",
+  "ok": true,
+  "actual": "연결 성공: claude-sonnet-5-5 응답 3164 ms"
+ },
+ {
+  "area": "AI Provider",
+  "button": "연결 테스트 (실제 요청 1회)",
+  "expect": "감사 기록 ai.test",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "AI Provider",
+  "button": "AI 설정 저장(값 그대로)",
+  "expect": "저장 안내",
+  "ok": true,
+  "actual": "AI 설정을 저장했습니다"
+ },
+ {
+  "area": "AI Provider",
+  "button": "AI 설정 저장(값 그대로)",
+  "expect": "감사 기록 settings.ai",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "AI Provider",
+  "button": "AI 설정 저장(값 그대로)",
+  "expect": "Provider 유지",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "대응 계정 연결 테스트",
+  "expect": "인증 성공 안내",
+  "ok": true,
+  "actual": "대응 계정 인증 성공 — 권한: active-response:command, agent:read, rbac_mode"
+ },
+ {
+  "area": "제품 연동",
+  "button": "대응 계정 연결 테스트",
+  "expect": "감사 기록 integration.test",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "Connector 등록(허용 목록 밖 주소)",
+  "expect": "거부(400)와 이유",
+  "ok": true,
+  "actual": "400 — 호스트 example.com가 허용 목록(soc.yaml connectors.allowed_hosts)에 없습니다"
+ },
+ {
+  "area": "제품 연동",
+  "button": "Connector 등록(주소 없이)",
+  "expect": "DB 등록(NOT CONNECTED)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "Connector 등록(주소 없이)",
+  "expect": "화면에 정직한 상태 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "Connector 등록(주소 없이)",
+  "expect": "감사 기록 connector.save",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "연결 테스트(Connector)",
+  "expect": "연결됐다고 표시하지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "연결 테스트(Connector)",
+  "expect": "이유가 화면에 보임",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "연결 테스트(Connector)",
+  "expect": "감사 기록 connector.test",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "삭제(Connector)",
+  "expect": "DB에서 삭제",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "제품 연동",
+  "button": "삭제(Connector)",
+  "expect": "감사 기록 connector.delete",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "실습 랩",
+  "button": "진행 상태 저장",
+  "expect": "저장 안내",
+  "ok": true,
+  "actual": "진행 상태를 저장했습니다"
+ },
+ {
+  "area": "실습 랩",
+  "button": "진행 상태 저장",
+  "expect": "다시 열어도 유지",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "보존 정책 저장(값 그대로)",
+  "expect": "저장 안내",
+  "ok": true,
+  "actual": "보존 정책을 저장했습니다. 반입기가 10분 안에 적용합니다(사건 증거 스냅샷은 삭제되지 않음)."
+ },
+ {
+  "area": "시스템 설정",
+  "button": "보존 정책 저장(값 그대로)",
+  "expect": "값 유지",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "보존 정책 저장(값 그대로)",
+  "expect": "감사 기록 settings.retention",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "보존 정책 저장(숫자 아님)",
+  "expect": "거부(400)와 안내",
+  "ok": true,
+  "actual": "400 — 보존 기간은 숫자(일)여야 합니다"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "지금 백업",
+  "expect": "백업 완료 안내",
+  "ok": true,
+  "actual": "백업 완료: soc-20261211-155400.db (ok)"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "지금 백업",
+  "expect": "파일이 만들어짐",
+  "ok": true,
+  "actual": "soc-20261211-155400.db"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "지금 백업",
+  "expect": "감사 기록 backup.create",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "비밀번호 초기화",
+  "expect": "임시 비밀번호가 한 번 표시됨",
+  "ok": true,
+  "actual": "(표시됨)"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "비밀번호 초기화",
+  "expect": "DB 변경 필요 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "비밀번호 초기화",
+  "expect": "감사 기록 user.reset",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "저장(역할 viewer)",
+  "expect": "DB 역할",
+  "ok": true,
+  "actual": "viewer"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "저장(역할 viewer)",
+  "expect": "감사 기록 user.update",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "계정",
+  "button": "첫 로그인 → 비밀번호 변경 강제",
+  "expect": "비밀번호 변경 화면으로 보냄",
+  "ok": true,
+  "actual": "/account/password"
+ },
+ {
+  "area": "계정",
+  "button": "비밀번호 변경(서로 다름)",
+  "expect": "버튼을 누를 수 있다",
+  "ok": false,
+  "actual": "locator.waitFor: Timeout 5000ms exceeded."
+ },
+ {
+  "area": "계정",
+  "button": "비밀번호 변경",
+  "expect": "버튼을 누를 수 있다",
+  "ok": false,
+  "actual": "locator.waitFor: Timeout 5000ms exceeded."
+ }
+]

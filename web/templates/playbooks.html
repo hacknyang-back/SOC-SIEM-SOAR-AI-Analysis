@@ -5,16 +5,16 @@
 {{ m.chain([('playbooks/*.yaml', _('정의 (트리거·조건·승인·Action·검증)')), (_('검증'), _('등록된 Action · 승인 선행 · 입력 스키마')), (_('실행기'), _('상태 머신')), ('soc.db', _('실행·단계 이력'))], _('아래 흐름도는 YAML 정의와 같은 데이터에서 그립니다. 범용 셸 실행은 없으며 등록된 Action만 쓸 수 있습니다.')) }}
 <div class="cols2">
 <div>
-<nav class="tabs">{% for id, p in pbs.items() %}<a href="/playbooks?id={{ id }}" {{ 'aria-current=page' if sel and sel.id == id }}>{{ p.name or id }}{% if p._errors %} ⚠{% endif %}</a>{% endfor %}</nav>
+<nav class="tabs">{% for id, p in pbs.items() %}<a href="/playbooks?id={{ id }}" {{ 'aria-current=page' if sel and sel.id == id }}>{{ _(p.name or id) }}{% if p._errors %} ⚠{% endif %}</a>{% endfor %}</nav>
 {% if sel %}
-<p>{{ sel.description }}</p>
+<p data-raw>{{ sel.description }}</p>
 <p class="row"><span>{{ _('트리거') }}: <b>{{ (sel.trigger or {}).get('on', 'manual') }}</b>{% if (sel.trigger or {}).get('when') %} <code>{{ sel.trigger.when }}</code>{% endif %}</span>{% if sel.target %}<span>{{ _('대상') }}: <code>{{ sel.target|join(', ') }}</code></span>{% endif %}<span class="lab">{{ _('기본 제공') if sel._builtin else _('사용자 정의') }}</span></p>
 {% if sel._errors %}<p class="err">{{ sel._errors|join(' / ') }}</p>{% else %}
 <ol class="flow">{% for s in sel.steps %}<li class="{{ 'waiting_approval' if s.type == 'approval' else '' }}"><b>{{ s.id }}</b>
 {% if s.type == 'approval' %}<small>{{ _('사람의 승인 (responder)') }}</small>{% else %}{% set a = actions[s.action] %}<small><code>{{ s.action }}</code></small><small>{{ _(a.title) }}</small>
 {% if a.verify %}<small>✔ {{ _('검증') }}: {{ _(a.verify_desc) }}</small>{% endif %}{% if s.when %}<small>{{ _('조건') }}: {{ s.when }}</small>{% endif %}{% endif %}</li>{% endfor %}</ol>{% endif %}
 <h2>{{ _('정의 (YAML)') }}</h2>
-<form method="post" action="/playbooks/save" class="stack">{{ csrf_field }}<textarea name="source" rows="22" spellcheck="false" {{ 'readonly' if not can('admin') }}>{{ src }}</textarea>
+<form method="post" action="/playbooks/save" class="stack">{{ csrf_field }}<textarea name="source" rows="22" aria-label="{{ _('플레이북 YAML') }}" spellcheck="false" {{ 'readonly' if not can('admin') }}>{{ src }}</textarea>
 {% if can('admin') %}<div class="row"><button class="primary">{{ _('검증 후 사용자 플레이북으로 저장') }}</button><span class="hint">{{ _('기본 제공 플레이북은 덮어쓸 수 없습니다. id를 바꿔 저장하세요. 검증에 실패하면 저장되지 않습니다.') }}</span></div>{% endif %}</form>
 <p>{{ m.label('PLANNED') }} {{ _('드래그 편집기는 이번 단계에 없습니다. 정의는 YAML로 편집합니다.') }}</p>
 {% endif %}
