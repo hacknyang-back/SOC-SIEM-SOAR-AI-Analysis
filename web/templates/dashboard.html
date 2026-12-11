@@ -1,40 +1,55 @@
 {% extends "base.html" %}{% import "_macros.html" as m with context %}
-{% block title %}{{ _('보안 대시보드') }}{% endblock %}
+{% block title %}{{ _('보안 개요') }}{% endblock %}
 {% block main %}
-<h1>{{ _('보안 대시보드') }}</h1>
-{{ m.chain([('events.db', _('최근 24시간 경보·이벤트 집계')), ('soc.db', _('사건·대응 실행 상태')), ('Wazuh Server API', _('에이전트 연결 상태')), ('hnsoc-ingest', _('반입 지연'))],
-   _('모든 숫자는 누르면 같은 조건의 검색·목록으로 이동합니다. 부하·합성 데이터는 집계에서 제외됩니다.')) }}
+<div class="page-head"><div><p class="meta">{{ now|ts('%Y-%m-%d %H:%M') }} {{ tzname }} {{ _('기준') }} · {{ _('지난 24시간') }}</p><h1>{{ _('보안 개요') }}</h1></div>
+  <div class="row"><a class="btn" href="/alerts">{{ _('경보 센터') }}</a><a class="btn primary" href="/explorer?range=24h">{{ _('로그 검색 열기') }}</a></div></div>
+{% set total_agents = agents.values()|sum %}
 <div class="kpis">
-  <a class="kpi {{ 'bad' if inc.hot else '' }}" href="/incidents?status=open"><b>{{ inc.open or 0 }}</b><span>{{ _('열린 사건') }} ({{ _('신규') }} {{ inc.new or 0 }}, {{ _('고위험') }} {{ inc.hot or 0 }})</span></a>
-  <a class="kpi" href="/alerts?range=24h"><b>{{ tot.alert }}</b><span>{{ _('경보 (24시간)') }}</span></a>
-  <a class="kpi {{ 'bad' if sev.critical + sev.high else '' }}" href="/alerts?range=24h&level=12&view=list"><b>{{ sev.critical + sev.high }}</b><span>{{ _('고위험 경보 level ≥ 12') }}</span></a>
-  <a class="kpi" href="/explorer?kind=event&range=24h"><b>{{ tot.event }}</b><span>{{ _('수집 이벤트 (24시간)') }}</span></a>
-  <a class="kpi {{ 'warn' if waiting else '' }}" href="/runs?status=waiting_approval"><b>{{ waiting }}</b><span>{{ _('승인 대기 대응') }}</span></a>
-  <a class="kpi {{ 'warn' if agents.get('disconnected') else 'ok' if agents.get('active') else '' }}" href="/agents"><b>{{ agents.get('active', 0) }}<small> / {{ agents.values()|sum }}</small></b><span>{{ _('연결된 에이전트') }}</span></a>
-  <a class="kpi {{ 'ok' if health.ingest == 'ok' else 'bad' }}" href="/health"><b>{% if delay %}{{ (delay.p95 / 1000)|round(1) }}<small>s</small>{% else %}-{% endif %}</b><span>{{ _('반입 지연 p95 (15분)') }}</span></a>
+  <a class="kpi {{ 'bad' if anomalies|selectattr(0, 'equalto', 'bad')|list else '' }}" href="/agents"><span>{{ _('수집 상태') }}</span><b>{{ agents.get('active', 0) }}<small> / {{ total_agents }}</small></b>
+    <span>{% if total_agents %}{{ _('에이전트 연결') }}{% if total_agents - agents.get('active', 0) %} · {{ total_agents - agents.get('active', 0) }}{{ _('대 응답 없음') }}{% endif %}{% else %}{{ _('Manager에서 에이전트 목록을 받지 못했습니다') }}{% endif %}{% if delay %} · {{ _('반입 지연') }} {{ (delay.p95 / 1000)|round(1) }}{{ _('초') }}{% endif %}</span></a>
+  <a class="kpi" href="/alerts?range=24h&status=all"><span>{{ _('경보 (24시간)') }}</span><b>{{ tot.alert }}</b>
+    <span>{{ _('치명') }} {{ sev.critical }} · {{ _('높음') }} {{ sev.high }} · {{ _('중간') }} {{ sev.medium }} · {{ _('낮음') }} {{ sev.low }}</span></a>
+  <a class="kpi {{ 'bad' if inc.hot else '' }}" href="/incidents?status=open"><span>{{ _('열린 사건') }}</span><b>{{ inc.open or 0 }}</b>
+    <span>{{ _('신규') }} {{ inc.new or 0 }} · {{ _('높음 이상') }} {{ inc.hot or 0 }}</span></a>
+  <a class="kpi {{ 'warn' if todo.approvals else '' }}" href="/runs"><span>{{ _('대응 실행 (7일)') }}</span><b>{{ runs.values()|sum }}<small>{{ _('건') }}</small></b>
+    <span>{{ _('승인 대기') }} {{ runs.get('waiting_approval', 0) }} · {{ _('성공') }} {{ runs.get('succeeded', 0) }} · {{ _('실패') }} {{ runs.get('failed', 0) }}</span></a>
 </div>
-<h2>{{ _('경보·이벤트 추이 (24시간)') }}</h2>
-{% if tot.alert + tot.event %}{{ m.hist(hist, f) }}{% else %}
-<div class="empty"><h3>{{ _('아직 수집된 이벤트가 없습니다') }}</h3><p>{{ _('Wazuh Manager가 실행 중인지, 반입기가 로그를 읽고 있는지 엔진 상태에서 확인하세요. 에이전트를 추가하려면 자산·에이전트 화면의 등록 안내를 따릅니다.') }}</p><p><a href="/health">{{ _('엔진 상태 보기') }}</a> · <a href="/agents">{{ _('에이전트 등록 안내') }}</a></p></div>{% endif %}
+
+<div class="cols2">
+  <section class="panel"><div class="panel-head"><h2>{{ _('시간대별 경보·이벤트') }}</h2><span class="hint">{{ _('수집 이벤트') }} <span class="num">{{ tot.event }}</span>{{ _('건') }}</span></div>
+    {% if tot.alert + tot.event %}{{ m.hist(hist, f) }}{% else %}
+    <div class="empty"><h3>{{ _('아직 수집된 이벤트가 없습니다') }}</h3><p>{{ _('Wazuh Manager가 실행 중인지, 반입기가 로그를 읽고 있는지 엔진 상태에서 확인하세요. 에이전트를 추가하려면 자산·에이전트 화면의 등록 안내를 따릅니다.') }}</p><p><a href="/health">{{ _('엔진 상태 보기') }}</a> · <a href="/agents">{{ _('에이전트 등록 안내') }}</a></p></div>{% endif %}</section>
+  <section class="panel"><div class="panel-head"><h2>{{ _('수집 이상') }}</h2><span class="hint">{{ _('조용히 끊긴 로그가 가장 위험합니다') }}</span></div>
+    {% if anomalies %}<ul class="issues">{% for level, title, desc, href in anomalies %}<li class="{{ level }}"><a href="{{ href }}">{{ title }}</a><span>{{ desc }}</span></li>{% endfor %}</ul>
+    {% elif total_agents %}<ul class="issues"><li class="ok"><b>{{ _('수집 이상 없음') }}</b><span>{{ _('에이전트') }} {{ total_agents }}{{ _('대 모두 연결') }} · {{ _('소스') }} {{ n_sources }}{{ _('개 수신 중') }}{% if delay %} · {{ _('반입 지연 p95') }} {{ (delay.p95 / 1000)|round(1) }}{{ _('초') }}{% endif %}</span></li></ul>
+    {% else %}<p class="hint">{{ _('Manager에서 에이전트 목록을 받지 못해 판단할 수 없습니다.') }} <a href="/health">{{ _('엔진 상태 보기') }}</a></p>{% endif %}
+    <p class="hint"><a href="/sources">{{ _('소스별 상세') }}</a></p></section>
+</div>
+
+<div class="cols2">
+  <section class="panel"><div class="panel-head"><h2>{{ _('열린 사건') }}</h2><a href="/incidents">{{ _('사건 센터에서 전체 보기') }}</a></div>
+    {% if open_inc %}<table class="grid"><thead><tr><th>{{ _('위험') }}</th><th>{{ _('사건') }}</th><th>{{ _('호스트') }}</th><th>{{ _('상태') }}</th><th>{{ _('최근') }}</th></tr></thead>
+    {% for i in open_inc %}<tr><td>{{ m.risk(i.risk_score, i.severity) }}</td><td><a class="what" href="/incidents/{{ i.id }}">{{ i|isay }}</a><span class="ident mono">#{{ i.id }}</span></td><td>{{ m.host(i.host) }}</td><td>{{ m.label(i.status) }}</td><td class="num">{{ i.updated|ago }}</td></tr>{% endfor %}</table>
+    {% else %}<div class="empty"><h3>{{ _('열린 사건이 없습니다') }}</h3><p>{{ _('상관 규칙이 충족되면 사건이 자동으로 만들어집니다. 경보 센터에서 직접 사건으로 묶을 수도 있습니다.') }}</p><p><a href="/correlation">{{ _('상관 규칙 보기') }}</a> · <a href="/alerts">{{ _('경보 센터') }}</a></p></div>{% endif %}</section>
+  <section class="panel"><div class="panel-head"><h2>{{ _('지금 처리할 일') }}</h2></div>
+    <ul class="todo">
+      <li class="{{ '' if todo.approvals else 'zero' }}"><a href="/runs?status=waiting_approval">{{ _('승인을 기다리는 대응') }}<b>{{ todo.approvals or 0 }}</b></a></li>
+      <li class="{{ '' if todo.unassigned else 'zero' }}"><a href="/incidents?status=open&assignee=none">{{ _('담당자 없는 사건') }}<b>{{ todo.unassigned or 0 }}</b></a></li>
+      <li class="{{ '' if todo.critical else 'zero' }}"><a href="/incidents?status=investigating&severity=critical">{{ _('조사 중인 치명 사건') }}<b>{{ todo.critical or 0 }}</b></a></li>
+    </ul>
+    {% if not (todo.approvals or todo.unassigned or todo.critical) %}<p class="hint">{{ _('지금 기다리는 일이 없습니다.') }}</p>{% endif %}</section>
+</div>
+
 <div class="cols">
+  <section class="panel"><h2>{{ _('많이 발생한 규칙') }}</h2>
+    {% if top_rules %}<table class="grid">{% for t in top_rules %}<tr><td><a class="mono" href="/explorer?kind=alert&range=24h&rule={{ t.v }}">{{ t.v }}</a></td><td>{{ rule_names.get(t.v, '') }}</td><td class="r num">{{ t.n }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('24시간 동안 경보가 없습니다.') }}</p>{% endif %}</section>
+  <section class="panel"><h2>{{ _('경보가 많은 자산') }}</h2>
+    {% if top_agents %}<table class="grid">{% for t in top_agents %}<tr><td><a class="mono" href="/explorer?kind=alert&range=24h&agent_name={{ t.v }}">{{ t.v }}</a></td><td class="r num">{{ t.n }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('24시간 동안 경보가 없습니다.') }}</p>{% endif %}</section>
   <section class="panel"><h2>{{ _('심각도 분포 (경보, 24시간)') }}</h2>
     <table class="grid">{% for k, lo in [('critical', 15), ('high', 12), ('medium', 7), ('low', 0)] %}
-    <tr><td>{{ m.label(k) }}</td><td class="r num"><a href="/alerts?range=24h&view=list&status=all&level={{ lo }}">{{ sev[k] }}</a></td><td class="w60"><svg width="100%" height="8"><rect class="bar-{{ k }}" width="{{ (sev[k] / ([sev.values()|max, 1]|max) * 100)|round }}%" height="8"/></svg></td></tr>{% endfor %}</table>
-    <p class="hint">critical = level 15, high = 12~14, medium = 7~11, low = 0~6</p></section>
-  <section class="panel"><h2>{{ _('많이 발생한 규칙') }}</h2>
-    {% if top_rules %}<table class="grid">{% for t in top_rules %}<tr><td><a href="/explorer?kind=alert&range=24h&rule={{ t.v }}">{{ t.v }}</a></td><td>{{ rule_names.get(t.v, '') }}</td><td class="r num">{{ t.n }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">{{ _('24시간 동안 경보가 없습니다.') }}</p>{% endif %}</section>
-  <section class="panel"><h2>{{ _('경보가 많은 자산') }}</h2>
-    {% if top_agents %}<table class="grid">{% for t in top_agents %}<tr><td><a href="/explorer?kind=alert&range=24h&agent_name={{ t.v }}">{{ t.v }}</a></td><td class="r num">{{ t.n }}</td></tr>{% endfor %}</table>{% else %}<p class="hint">-</p>{% endif %}</section>
+    <tr><td>{{ m.label(k) }}</td><td class="r num"><a href="/alerts?range=24h&view=list&status=all&level={{ lo }}">{{ sev[k] }}</a></td><td class="w60"><svg width="100%" height="8"><rect class="bar-{{ k }}" rx="4" width="{{ (sev[k] / ([sev.values()|max, 1]|max) * 100)|round }}%" height="8"/></svg></td></tr>{% endfor %}</table>
+    <p class="hint">{{ _('치명 = level 15, 높음 = 12~14, 중간 = 7~11, 낮음 = 0~6') }}</p></section>
 </div>
-<div class="cols2">
-  <section><h2>{{ _('최근 사건') }}</h2>
-    {% if recent %}<table class="grid"><thead><tr><th>#</th><th>{{ _('제목') }}</th><th>{{ _('심각도') }}</th><th>{{ _('위험') }}</th><th>{{ _('상태') }}</th><th>{{ _('생성') }}</th></tr></thead>
-    {% for i in recent %}<tr><td class="num">{{ i.id }}</td><td><a href="/incidents/{{ i.id }}">{{ i.title }}</a></td><td>{{ m.label(i.severity) }}</td><td class="num">{{ i.risk_score }}</td><td>{{ m.label(i.status) }}</td><td class="num">{{ i.created|ago }}</td></tr>{% endfor %}</table>
-    {% else %}<div class="empty"><h3>{{ _('사건이 없습니다') }}</h3><p>{{ _('상관 규칙이 충족되면 사건이 자동으로 만들어집니다. 경보 센터에서 직접 사건으로 묶을 수도 있습니다.') }}</p><p><a href="/correlation">{{ _('상관 규칙 보기') }}</a> · <a href="/alerts">{{ _('경보 센터') }}</a></p></div>{% endif %}</section>
-  <section><h2>{{ _('데이터 소스·대응 현황') }}</h2>
-    <table class="grid">{% for r in ingest %}<tr><td>{{ r.path.split('/')[-1] }}</td><td>{{ m.label(r.state if r.state == 'ok' else 'failed') }}</td><td class="num">{{ r.eps or 0 }} EPS</td><td class="num">{{ r.last_ingest_at|ago }}</td></tr>{% else %}<tr><td>{{ _('반입기 상태 없음 — hnsoc-ingest가 실행 중인지 확인') }}</td></tr>{% endfor %}</table>
-    <p><a href="/sources">{{ _('소스별 상세') }}</a></p>
-    <table class="grid">{% for k in ['waiting_approval', 'running', 'verifying', 'succeeded', 'failed', 'interrupted', 'cancelled'] %}{% if runs.get(k) %}<tr><td>{{ m.label(k) }}</td><td class="r num"><a href="/runs?status={{ k }}">{{ runs[k] }}</a></td></tr>{% endif %}{% endfor %}
-    {% if not runs %}<tr><td>{{ _('최근 7일 대응 실행 없음') }}</td></tr>{% endif %}</table></section>
-</div>
+{{ m.chain([('events.db', _('최근 24시간 경보·이벤트 집계')), ('soc.db', _('사건·대응 실행 상태')), ('Wazuh Server API', _('에이전트 연결 상태')), ('hnsoc-ingest', _('반입 지연'))],
+   _('모든 숫자는 누르면 같은 조건의 검색·목록으로 이동합니다. 부하·합성 데이터는 집계에서 제외됩니다.')) }}
 {% endblock %}

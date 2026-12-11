@@ -45,7 +45,7 @@
 2. `sudo /var/ossec/bin/agent_control -l` — db2가 붙었으면 D4(에이전트 중지 실험) → 01B.
 3. (완료 12-11) 1시간 측정과 재측정, README·TEST_REPORT·FEATURE_INVENTORY 갱신.
 4. D4 마무리: 사용자가 db2에서 `sudo systemctl start wazuh-agent` → `agent_control -l`과 자산 화면이 active인지 확인해 `evidence/M04/D4-agent-stop.txt`에 덧붙인다.
-5. (완료 12-11) D6. **다음: UI 개선 5항목(사용자 지시 12-11, "로그를 사람 말로 번역한다") — 최종 보고서는 사용자가 아직 쓰지 말라고 함.**
+5. (완료 12-11) D6, UI 개선 5항목("로그를 사람 말로 번역한다": 한 줄 문장, 위험 점수 구성, 권장 대응, 지금 처리할 일·수집 이상, CVE 화면, 디자인 토큰. `docs/UI_BEFORE_AFTER.md`). **최종 보고서는 사용자가 아직 쓰지 말라고 했다 — 지시를 기다린다.**
 6. `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`) → `soc-verify` 계정 삭제 → 임시물 정리.
 
 ## 정리해야 할 임시물

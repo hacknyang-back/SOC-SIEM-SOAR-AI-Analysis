@@ -19,11 +19,13 @@
     if (!r.ok) { body.append(el('p', { class: 'err' }, d.error || 'error')); drawer.hidden = false; return; }
     const pv = (label, key, val) => val ? el('a', { class: 'btn', href: '/explorer?' + new URLSearchParams({ [key]: val, range: '24h' }) }, label + ' ' + val) : null;
     body.append(
-      el('h2', {}, (evidence ? `증거 E${d.evidence_id} · ` : '') + (d.kind === 'alert' ? `경보 · 규칙 ${d.rule_id} (level ${d.rule_level})` : '이벤트')),
+      el('h2', {}, d.say || d.rule_desc || (d.kind === 'alert' ? '경보' : '규칙이 붙지 않은 이벤트')),
+      el('p', { class: 'meta' }, evidence ? `증거 E${d.evidence_id} · ` : '', d.kind === 'alert' ? '경보' : '이벤트',
+        d.rule_id ? [' · ', el('span', { class: 'mono' }, `rule ${d.rule_id}`), ` · level ${d.rule_level}`] : null,
+        d.say && d.rule_desc ? ' · ' + d.rule_desc : null),
       evidence ? el('p', {}, el('span', { class: 'lab ' + (d.integrity_ok ? 'ok' : 'failed') }, d.integrity_ok ? '해시 일치' : '해시 불일치'), ' SHA-256 ', el('code', {}, d.sha256)) : '',
       el('p', { class: 'hint' }, original ? '보호된 원본을 보고 있습니다(조회가 감사 로그에 기록됨).' : `마스킹 사본 (가려진 항목 ${d.masked}건). `,
-        original ? null : el('button', { 'data-original': evidence ? 'e' + evidence : uid }, '원본 보기')),
-      el('p', {}, d.rule_desc || ''),
+        original ? null : el('button', { 'data-original': evidence ? 'e' + evidence : uid }, '마스킹 없이 보기')),
       el('dl', { class: 'kv' },
         ...[['Manager 처리 시각', fmt(d.ts)], ['원본 발생 시각(원문)', d.orig_ts], ['SOC 반입 시각', fmt(d.ingested_at)],
             ['자산', `${d.agent_name || '-'} (${d.agent_id || '-'})`], ['출발지 → 목적지', `${d.src_ip || '-'} → ${d.dst_ip || '-'}`],
@@ -33,8 +35,9 @@
       el('div', { class: 'pivots' }, pv('자산', 'agent', d.agent_id), pv('IP', 'ip', d.src_ip), pv('사용자', 'user', d.user), pv('규칙', 'rule', d.rule_id),
         d.kind === 'alert' ? (d.related_event ? el('button', { 'data-uid': d.related_event, class: 'btn' }, '원본 이벤트(archives) 보기')
           : el('span', { class: 'lab warn' }, '원본 이벤트 연결 불확실')) : null),
-      el('h3', {}, '메시지 (full_log)'), el('pre', {}, d.message || '-'),
-      el('h3', {}, '원본 Wazuh JSON'), el('pre', {}, JSON.stringify(d.raw, null, 2)));
+      el('details', { class: 'raw' }, el('summary', {}, '원본 로그 보기'),
+        el('h3', {}, '메시지 (full_log)'), el('pre', {}, d.message || '-'),
+        el('h3', {}, '원본 Wazuh JSON'), el('pre', {}, JSON.stringify(d.raw, null, 2))));
     const slot = $('#drawer-actions-tpl');
     if (slot) { const f = slot.content.cloneNode(true); f.querySelectorAll('[name=uid]').forEach(i => i.value = d.uid); body.append(f); }
     drawer.hidden = false;

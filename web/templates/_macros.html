@@ -1,7 +1,7 @@
 {# 공통 매크로 #}
 {% macro chain(nodes, note='') %}
 {# 이 화면의 데이터가 어디서 오는가 — 교육의 최소 단위. nodes = [(이름, 설명)] #}
-<details class="chain" open>
+<details class="chain">
   <summary>{{ _('이 화면의 데이터는 어디서 오는가') }}</summary>
   <ol>{% for name, desc in nodes %}<li><b>{{ name }}</b><span>{{ desc }}</span></li>{% endfor %}</ol>
   {% if note %}<p>{{ note }}</p>{% endif %}
@@ -10,7 +10,12 @@
 
 {% macro sevlabel(level) %}<span class="sev {{ level|sev }}" title="rule.level {{ level }}">{{ level if level is not none else '-' }}</span>{% endmacro %}
 
-{% macro label(text, cls='') %}<span class="lab {{ cls or text|lower|replace(' ', '-') }}">{{ _(text) }}</span>{% endmacro %}
+{% macro label(text, cls='') %}<span class="lab {{ cls or text|lower|replace(' ', '-') }}">{{ _(names.get(text, text)) }}</span>{% endmacro %}
+
+{# 위험 점수 + 등급 이름. 색만으로 구분하지 않는다 #}
+{% macro risk(score, sev) %}<span class="risk {{ sev }}"><b>{{ score }}</b>{{ _(names.get(sev, sev)) }}</span>{% endmacro %}
+
+{% macro host(name) %}{% if name %}<span class="host">{{ name }}</span>{% else %}-{% endif %}{% endmacro %}
 
 {% macro hist(h, f) %}
 {% set mx = h.buckets|map(attribute='event')|max %}{% set mxa = h.buckets|map(attribute='alert')|max %}{% set m = [mx, mxa, 1]|max %}

@@ -68,6 +68,7 @@ def api_event(uid: str, ctx: Ctx = Depends(need())):
     if isinstance(d["raw"], str):
         d["raw"] = json.loads(d["raw"])
     d["mitre"] = json.loads(d["mitre"]) if d["mitre"] else None
+    d["say"] = "" if ctx.lang == "en" else mask(humanize.say(r))[0]
     if r["kind"] == "alert":
         rel = store.related_event(ctx.db, r)
         d["related_event"] = rel["uid"] if rel else None
@@ -77,7 +78,7 @@ def api_event(uid: str, ctx: Ctx = Depends(need())):
 # ---- 데이터 소스 -----------------------------------------------------------
 from fastapi.responses import RedirectResponse  # noqa: E402
 
-from .. import correlate, incidents  # noqa: E402
+from .. import correlate, humanize, incidents  # noqa: E402
 from ..db import now_ms  # noqa: E402
 from ..masking import mask, mask_obj  # noqa: E402
 from ..wazuh import WazuhError  # noqa: E402

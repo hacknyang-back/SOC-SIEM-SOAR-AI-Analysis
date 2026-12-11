@@ -7,7 +7,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 
-from .. import ai, config, incidents, soar, store
+from .. import ai, config, humanize, incidents, soar, store
 from ..db import now_ms
 from ..masking import mask, mask_obj
 from ..webcore import Ctx, cfg, fmt_ts, need, render, state, templates
@@ -90,13 +90,15 @@ def incident_list(ctx: Ctx = Depends(need())):
         w.append("status=?"); p.append(status)
     if q.get("severity"):
         w.append("severity=?"); p.append(q["severity"])
-    if q.get("assignee"):
+    if q.get("assignee") == "none":
+        w.append("assignee IS NULL")
+    elif q.get("assignee"):
         w.append("assignee=?"); p.append(q["assignee"])
     if not q.get("test"):
         w.append("is_test=0")
     if q.get("q"):
         w.append("title LIKE ?"); p.append(f"%{q['q']}%")
-    rows = ctx.db.execute(f"SELECT i.*, (SELECT count(*) FROM evidence e WHERE e.incident_id=i.id) ev FROM incidents i"
+    rows = ctx.db.execute(f"SELECT i.*, (SELECT count(*) FROM evidence e WHERE e.incident_id=i.id) ev, {incidents.HOST_SQL} FROM incidents i"
                           f" WHERE {' AND '.join(w)} ORDER BY (status='closed'), risk_score DESC, id DESC LIMIT 300", p).fetchall()
     counts = {r["status"]: r["n"] for r in ctx.db.execute("SELECT status, count(*) n FROM incidents WHERE is_test=0 GROUP BY status")}
     return render(ctx, "incidents.html", rows=rows, status=status, counts=counts, q=q)
@@ -122,14 +124,25 @@ def _incident(ctx, iid):
 @router.get("/incidents/{iid}")
 def incident_detail(iid: int, ctx: Ctx = Depends(need())):
     c, inc = ctx.db, _incident(ctx, iid)
-    tab = ctx.request.query_params.get("tab", "timeline")
+    tab = ctx.request.query_params.get("tab", "overview")
     ev = c.execute("SELECT id,event_uid,kind,event_ts,summary,sha256,added_by,actor_type,added_at,note FROM evidence"
                    " WHERE incident_id=? ORDER BY event_ts", (iid,)).fetchall()
-    data = dict(inc=inc, tab=tab, ev=ev, risk=json.loads(inc["risk_detail"] or "[]"),
+    first = c.execute("SELECT json_extract(snapshot,'$.agent.name') host, json_extract(snapshot,'$.agent.id') aid FROM evidence"
+                      " WHERE incident_id=? ORDER BY id LIMIT 1", (iid,)).fetchone()
+    host, aid = (first["host"], first["aid"]) if first else (None, None)
+    books = {p["id"]: p.get("name") or p["id"] for p in soar.load_playbooks(cfg).values() if not p["_errors"]}
+    risk = json.loads(inc["risk_detail"] or "[]")
+    data = dict(inc=inc, tab=tab, ev=ev, risk=risk, cards=humanize.risk_cards(risk), host=host,
+                steps=humanize.recommend(inc, host, aid, books), pre=ctx.request.query_params,
+                say=inc["title"] if ctx.lang == "en" else humanize.incident_say(inc, host),
                 ents=incidents.entities(c, iid), users=[r["username"] for r in c.execute(
                     "SELECT username FROM users WHERE disabled=0 AND role!='viewer' ORDER BY username")],
                 classifications=incidents.CLASSIFICATIONS, statuses=incidents.STATUSES)
-    if tab == "timeline":
+    if tab == "overview":
+        r = c.execute("SELECT * FROM ai_analyses WHERE incident_id=? ORDER BY id DESC LIMIT 1", (iid,)).fetchone()
+        data["last_ai"] = dict(r, res=json.loads(r["result"]) if r["result"] else None) if r else None
+        data["ai"] = ai.settings(c)
+    elif tab == "timeline":
         data["timeline"] = incidents.timeline(c, iid)
     elif tab == "evidence":
         data["iocs"] = c.execute("SELECT * FROM iocs WHERE incident_id=? ORDER BY id", (iid,)).fetchall()
@@ -202,7 +215,7 @@ def api_evidence(eid: int, ctx: Ctx = Depends(need())):
     else:
         raw, masked = mask_obj(raw)
     rule = raw.get("rule") or {}
-    return {"uid": e["event_uid"], "kind": e["kind"], "ts": e["event_ts"], "ingested_at": e["added_at"], "evidence_id": e["id"],
+    d = {"uid": e["event_uid"], "kind": e["kind"], "ts": e["event_ts"], "ingested_at": e["added_at"], "evidence_id": e["id"],
             "sha256": e["sha256"], "integrity_ok": incidents.evidence_ok(e), "masked": masked, "raw": raw,
             "rule_id": rule.get("id"), "rule_level": rule.get("level"), "rule_desc": rule.get("description"),
             "agent_id": (raw.get("agent") or {}).get("id"), "agent_name": (raw.get("agent") or {}).get("name"),
@@ -211,6 +224,9 @@ def api_evidence(eid: int, ctx: Ctx = Depends(need())):
             "decoder": (raw.get("decoder") or {}).get("name"), "program": (raw.get("predecoder") or {}).get("program_name"),
             "location": raw.get("location"), "message": raw.get("full_log"), "orig_ts": (raw.get("predecoder") or {}).get("timestamp"),
             "mitre": rule.get("mitre"), "note": e["note"], "added_by": e["added_by"]}
+    d["say"] = "" if ctx.lang == "en" else humanize.say(
+        {**d, "rule_groups": "," + ",".join(g for g in rule.get("groups") or [] if isinstance(g, str)) + ","})
+    return d
 
 
 def report_data(c, iid):
@@ -258,6 +274,16 @@ def evidence_export(iid: int, ctx: Ctx = Depends(need("triage"))):
 
 
 # ---- 엔터티 관계 -----------------------------------------------------------
+@router.get("/cve")
+def cve_page(ctx: Ctx = Depends(need())):
+    rng = ctx.request.query_params.get("range")
+    rng = rng if rng in ("7d", "30d") else "30d"
+    w = state["wazuh"]
+    rows = store.cves(ctx.db, now_ms() - store.RANGES[rng] * 1000)
+    return render(ctx, "cve.html", rows=rows, rng=rng, total_agents=len(w.agents) if w else 0,
+                  hosts=sorted({h for r in rows for h in r["affected"]}))
+
+
 @router.get("/entities")
 def entity_graph(ctx: Ctx = Depends(need())):
     """열린 사건들의 엔터티를 유형별 열로 놓고 사건과 선으로 잇는다(동시 발생 ≠ 인과)."""

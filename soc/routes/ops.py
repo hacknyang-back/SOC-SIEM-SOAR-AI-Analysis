@@ -9,7 +9,7 @@ from .. import incidents, store
 from ..db import now_ms
 from ..wazuh import WazuhError
 from ..masking import mask
-from ..webcore import Ctx, cfg, need, render, sev_of_level, state
+from ..webcore import Ctx, ago, cfg, fmt_iso, need, render, sev_of_level, state, topbar_health
 
 router = APIRouter()
 DAY = 86400_000
@@ -32,14 +32,55 @@ def dashboard(ctx: Ctx = Depends(need())):
     agents = {}
     for a in (w.agents if w else []):
         agents[a["status"]] = agents.get(a["status"], 0) + 1
-    return render(ctx, "dashboard.html", hist=hist, tot=tot, inc=inc, runs=runs, agents=agents,
+    delay, ingest, sources = store.ingest_delay(c), store.ingest_status(c), store.sources(c, now)
+    todo = c.execute("SELECT (SELECT count(*) FROM playbook_runs WHERE status='waiting_approval') approvals,"
+                     " sum(status!='closed' AND assignee IS NULL) unassigned,"
+                     " sum(severity='critical' AND status='investigating') critical FROM incidents WHERE is_test=0").fetchone()
+    return render(ctx, "dashboard.html", hist=hist, tot=tot, inc=inc, runs=runs, agents=agents, todo=todo, n_sources=len(sources),
+                  anomalies=collection_anomalies(w, sources, ingest, delay, topbar_health(c)["ingest"]),
+                  open_inc=c.execute(f"SELECT i.*, {incidents.HOST_SQL} FROM incidents i WHERE is_test=0 AND status!='closed'"
+                                     " ORDER BY risk_score DESC, id DESC LIMIT 6").fetchall(),
                   sev=store.severity_distribution(c, now - DAY), f=f,
                   top_rules=store.top(c, {"range": "24h", "kind": "alert"}, "rule_id", 8),
                   rule_names={r["rule_id"]: r["d"] for r in store.rule_history(c, now - DAY, 50)},
                   top_agents=store.top(c, {"range": "24h", "kind": "alert"}, "agent_name", 8),
                   recent=c.execute("SELECT * FROM incidents WHERE is_test=0 ORDER BY id DESC LIMIT 8").fetchall(),
-                  ingest=store.ingest_status(c), delay=store.ingest_delay(c),
-                  waiting=c.execute("SELECT count(*) FROM playbook_runs WHERE status='waiting_approval'").fetchone()[0])
+                  ingest=ingest, delay=delay)
+
+
+DELAY_LIMIT_MS = 10_000  # 반입 지연 기준(제품 목표 p95 10초)
+
+
+def collection_anomalies(w, sources, ingest, delay, ingest_state):
+    """수집 이상: 끊긴 에이전트, 0건 소스, 반입 지연. 전부 Manager 상태와 실제 수신 기록에서 나온 사실만 싣는다.
+    반환: [(등급 bad|warn, 제목, 설명, 링크)]"""
+    out, agents = [], (w.agents if w else [])
+    if not w or w.status == "down":
+        out.append(("bad", "Wazuh Manager API 응답 없음", "에이전트 연결 상태를 확인할 수 없습니다.", "/health"))
+    if ingest_state == "down":
+        out.append(("bad", "반입기(hnsoc-ingest)가 멈춰 있습니다", "새 로그가 화면에 들어오지 않습니다.", "/health"))
+    for r in ingest:
+        if r["state"] != "ok":
+            out.append(("bad", f"{r['path'].split('/')[-1]} 반입 실패", f"마지막 반입 {ago(r['last_ingest_at'])}", "/health"))
+    active = set()
+    for a in agents:
+        if a["status"] == "active":
+            active.add(a["id"])
+        elif a["id"] != "000":
+            seen = fmt_iso(a.get("lastKeepAlive"))
+            out.append(("bad", f"{a['name']} 에이전트 응답 없음",
+                        f"마지막 연결 {seen}" if seen != "-" else "연결된 적이 없습니다", f"/agents/{a['id']}"))
+    got = {s["agent_id"] for s in sources}
+    for a in agents:
+        if a["id"] in active and a["id"] not in got:
+            out.append(("warn", f"{a['name']} 로그 0건", "에이전트는 연결돼 있지만 24시간 동안 받은 로그가 없습니다.", f"/agents/{a['id']}"))
+    for s in sources:  # 계속 들어오던 소스(24시간 중 18시간 이상 수신)가 최근 1시간 0건. 하루 몇 번 도는 점검(SCA 등)은 걸리지 않는다
+        if s["agent_id"] in active and s["n1h"] == 0 and s["hours"] >= 18:
+            out.append(("warn", f"{s['agent_name']} {s['location']} 로그 0건",
+                        f"지난 24시간 중 {s['hours']}시간 동안 들어오던 소스가 최근 1시간 동안 조용합니다.", "/sources"))
+    if delay and delay["p95"] > DELAY_LIMIT_MS:
+        out.append(("warn", f"반입 지연 {delay['p95'] / 1000:.1f}초", f"최근 15분 p95, 기준 {DELAY_LIMIT_MS // 1000}초", "/health"))
+    return out
 
 
 @router.get("/live")

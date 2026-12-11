@@ -63,7 +63,7 @@ def test_every_page_renders(site):
     from soc.webcore import ROUTES
     uid = site["db"].execute("SELECT uid FROM ev.events LIMIT 1").fetchone()[0]
     paths = sorted(p for p in ROUTES if "{" not in p) + [
-        "/incidents/1?tab=timeline", "/incidents/1?tab=evidence", "/incidents/1?tab=ai", "/incidents/1?tab=response",
+        "/incidents/1", "/incidents/1?tab=timeline", "/incidents/1?tab=evidence", "/incidents/1?tab=ai", "/incidents/1?tab=response",
         "/incidents/1/report.html", "/incidents/1/report.md", "/incidents/1/evidence.json", "/entities?incident=1",
         f"/api/events/{uid}", "/api/evidence/1", "/alerts?view=list&status=all", "/rules?view=logtest", "/rules?view=all",
         "/explorer?q=nouser&kind=alert", "/playbooks?id=pb-block-ip"]
@@ -184,7 +184,7 @@ def test_english_dictionary_covers_every_ui_string(site):
     assert not missing, missing[:10]
     site["admin"].cookies.set("lang", "en")
     try:
-        assert "Security dashboard" in site["admin"].get("/").text
+        assert "Security overview" in site["admin"].get("/").text
     finally:
         site["admin"].cookies.delete("lang")
 
@@ -229,3 +229,74 @@ def test_common_word_search_paths_agree(site, monkeypatch):
     assert tops["agent_name"] and not sampled
     with pytest.raises(store.QueryError):
         store.search(c, f, 5, "1,2,3")
+
+
+# ---- 로그를 사람 말로: 문장 틀, 위험 점수 구성, 권장 대응, CVE ---------------
+def test_alert_sentence_templates_and_fallback():
+    from soc import humanize
+    a = {"rule_id": "5710", "rule_desc": "sshd: Attempt to login using a non-existent user", "agent_name": "db-02",
+         "rule_groups": ",sshd,authentication_failed,", "src_ip": "10.0.0.9", "user": "ghost", "message": ""}
+    assert humanize.say(a) == "10.0.0.9에서 db-02에 없는 계정(ghost)으로 SSH 로그인을 시도했습니다"
+    assert humanize.say(a, group=True) == "db-02에 없는 계정으로 SSH 로그인을 시도했습니다"  # 묶음에는 건마다 다른 값을 넣지 않는다
+    # 틀이 없으면 그룹으로, 그것도 없으면 규칙 설명 원문 그대로(지어내지 않는다)
+    assert "로그인하려다 실패" in humanize.say({**a, "rule_id": "99001"})
+    assert humanize.say({"rule_id": "99002", "rule_desc": "Some vendor rule", "rule_groups": ",x,"}) == "Some vendor rule"
+    assert humanize.say({"rule_id": "550", "rule_desc": "Integrity checksum changed.", "agent_name": "h",
+                         "message": "File '/etc/passwd' modified\nMode: scheduled"}).endswith(": /etc/passwd")
+
+
+def test_risk_cards_sum_to_score_and_show_zero_parts():
+    from soc import humanize
+    items = [["최고 규칙 레벨", 40, "a"], ["반복", 17, "b"], ["MITRE 전술", 10, "c"], ["새 요인", 3, "d"]]
+    cards = humanize.risk_cards(items)
+    assert sum(c["pts"] for c in cards) == 70 and [c["label"] for c in cards][:5] == ["룰 심각도", "공격 단계", "위협 정보", "자산 중요도", "취약점"]
+    assert cards[0]["pts"] == 57 and cards[2]["pts"] == 0 and cards[2]["why"] and cards[-1]["label"] == "새 요인"
+
+
+def test_recommend_links_only_existing_playbooks_and_never_targets_manager():
+    from soc import humanize
+    inc = {"id": 7, "corr_rule": "auth_bruteforce", "corr_key": "ip:10.0.0.9"}
+    steps = humanize.recommend(inc, "db-02", "001", {"pb-block-ip": "차단"})
+    assert steps[0]["playbook"]["href"] == "/incidents/7?tab=response&playbook=pb-block-ip&agent_id=001&src_ip=10.0.0.9"
+    assert not any(s.get("playbook", {}).get("id") == "pb-enrich-notify" for s in steps)  # 등록되지 않은 플레이북은 권하지 않는다
+    assert not any(s.get("playbook") for s in humanize.recommend(inc, "mgr", "000", {"pb-block-ip": "차단"}))  # Manager는 차단 대상이 아니다
+
+
+def test_cve_page_uses_only_our_alerts_and_latest_check_result(site):
+    import json as _json
+    import sqlite3
+    from soc import db, store
+    from soc.webcore import cfg
+    ev = sqlite3.connect(cfg["events_db"])
+    now = db.now_ms()
+
+    def sca(n, agent, result, t):
+        raw = {"rule": {"id": "19007", "level": 7, "description": "x"}, "agent": {"id": agent, "name": "host-" + agent},
+               "data": {"sca": {"check": {"id": "900", "title": "Ensure MACs", "result": result,
+                                          "references": "https://nvd.nist.gov/vuln/detail/CVE-2099-0001"}}}}
+        ev.execute("INSERT INTO events(uid,kind,ts,ingested_at,agent_id,agent_name,rule_id,rule_level,rule_desc,test,raw)"
+                   " VALUES (?,?,?,?,?,?,?,?,?,0,?)", (f"a:cve{n}", "alert", t, t, agent, "host-" + agent, "19007", 7, "x", _json.dumps(raw)))
+    sca(1, "001", "failed", now - 5000); sca(2, "002", "failed", now - 4000); sca(3, "002", "passed", now - 1000)
+    ev.commit(); ev.close()
+    row = next(r for r in store.cves(site["db"], now - 60_000) if r["cve"] == "CVE-2099-0001")
+    assert row["affected"] == [("001", "host-001")] and row["cleared"] == [("002", "host-002")] and row["n"] == 3
+    page = site["viewer"].get("/cve").text
+    assert "CVE-2099-0001" in page and "host-001" in page and "CVSS" in page  # CVSS는 '표시하지 않는다'는 설명으로만 나온다
+
+
+def test_overview_todo_counts_and_collection_anomalies(site):
+    from soc.routes.ops import collection_anomalies
+
+    class W:
+        status = "ok"
+        agents = [{"id": "000", "name": "mgr", "status": "active"}, {"id": "001", "name": "db", "status": "disconnected", "lastKeepAlive": None},
+                  {"id": "002", "name": "quiet", "status": "active"}]
+    src = [{"agent_id": "000", "agent_name": "mgr", "location": "journald", "n1h": 0, "n24": 480, "hours": 20},
+           {"agent_id": "000", "agent_name": "mgr", "location": "sca", "n1h": 0, "n24": 600, "hours": 2}]  # 주기 점검은 이상이 아니다
+    got = collection_anomalies(W, src, [], {"p95": 15_700}, "ok")
+    titles = [t for _, t, _, _ in got]
+    assert titles == ["db 에이전트 응답 없음", "quiet 로그 0건", "mgr journald 로그 0건", "반입 지연 15.7초"]
+    assert collection_anomalies(W, [], [], None, "down")[0][0] == "bad"
+    page = site["admin"].get("/").text
+    assert "지금 처리할 일" in page and "수집 이상" in page and "/incidents?status=open&assignee=none" in page
+    assert site["admin"].get("/incidents?status=open&assignee=none").status_code == 200

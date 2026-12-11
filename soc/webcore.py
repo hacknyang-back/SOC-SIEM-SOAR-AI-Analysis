@@ -8,9 +8,10 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
 from markupsafe import Markup
 
-from . import auth, config, db, i18n, masking, store
+from . import auth, config, db, humanize, i18n, masking, store
 
 cfg = config.load()
 _local = threading.local()
@@ -21,12 +22,12 @@ state = {"wazuh": None, "executor": None}  # 백그라운드 구성요소(web.py
 
 # 좌측 메뉴: 구현된 화면만 등록한다(빈 메뉴 금지). (경로, 이름, 권한)
 NAV = [
-    ("관제", [("/", "보안 대시보드", "read"), ("/live", "실시간 이벤트", "read"), ("/agents", "자산·에이전트", "read"),
+    ("관제", [("/", "보안 개요", "read"), ("/live", "실시간 이벤트", "read"), ("/agents", "자산·에이전트", "read"),
             ("/metrics", "SOC 지표", "read"), ("/health", "엔진 상태", "read")]),
     ("탐지·검색", [("/explorer", "로그 탐색", "read"), ("/sources", "데이터 소스", "read"), ("/rules", "탐지 규칙", "read"),
                ("/correlation", "상관분석", "read"), ("/hunting", "위협 헌팅", "read"),
                ("/suppressions", "경보 튜닝·억제", "read"), ("/mitre", "MITRE ATT&CK", "read")]),
-    ("조사", [("/alerts", "경보 센터", "read"), ("/incidents", "사건 센터", "read"), ("/entities", "엔터티 관계", "read"),
+    ("조사", [("/alerts", "경보 센터", "read"), ("/incidents", "사건 센터", "read"), ("/cve", "취약점 (CVE)", "read"), ("/entities", "엔터티 관계", "read"),
             ("/watchlist", "워치리스트", "read")]),
     ("AI 분석", [("/ai", "AI 분석 센터", "read"), ("/ai/provider", "AI Provider", "read"),
               ("/ai/evaluation", "분석 평가", "read")]),
@@ -167,6 +168,28 @@ templates.env.filters.update(masked=lambda s: masking.mask(s or '')[0], ts=fmt_t
                                  f"{n / 1024 ** i:.1f} {u}" for i, u in ((3, "GiB"), (2, "MiB"), (1, "KiB"), (0, "B"))
                                  if n >= 1024 ** i or i == 0))
 templates.env.globals.update(qs=qs, ranges=list(store.RANGES))
+
+# 상태·심각도 값의 화면 이름. 저장·필터·CSS 클래스는 원래 값을 그대로 쓴다.
+NAMES = {"critical": "치명", "high": "높음", "medium": "중간", "low": "낮음", "new": "신규", "ack": "확인", "investigating": "조사 중",
+         "contained": "차단됨", "closed": "종료", "false_positive": "오탐", "waiting_approval": "승인 대기", "running": "실행 중",
+         "verifying": "검증 중", "succeeded": "성공", "failed": "실패", "interrupted": "중단됨", "cancelled": "취소", "skipped": "건너뜀",
+         "rolled_back": "되돌림", "active": "연결됨", "disconnected": "끊김", "never_connected": "연결 이력 없음", "pending": "대기",
+         "ok": "정상", "down": "중지"}
+templates.env.globals.update(names=NAMES)
+
+
+# 사람 말 문장은 한국어 틀이다. 영어 화면에서는 Wazuh 규칙 설명·저장된 제목 원문을 보여 준다.
+@pass_context
+def _say(jctx, row, group=False):
+    return (row["rule_desc"] or "") if jctx.get("lang") == "en" else humanize.say(row, group)
+
+
+@pass_context
+def _isay(jctx, inc):
+    return inc["title"] if jctx.get("lang") == "en" else humanize.incident_say(inc)
+
+
+templates.env.filters.update(say=_say, isay=_isay)
 
 
 def topbar_health(c):

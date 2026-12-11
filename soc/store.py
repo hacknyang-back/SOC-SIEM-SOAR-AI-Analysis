@@ -1,6 +1,7 @@
 """이벤트 저장소 접근 경계. events.db를 읽는 SQL은 이 파일에만 둔다(웹은 `ev` 스키마로 읽기 전용 ATTACH).
 모든 값은 파라미터 바인딩. 페이지네이션은 (ts,id) 키셋."""
 import collections
+import json
 import re
 import sqlite3
 import time
@@ -225,8 +226,9 @@ def sources(c, now=None):
     """데이터 소스(agent × location)별 마지막 수신·유입량. events(archives) 기준, 없으면 alert도 포함."""
     now = now or int(time.time() * 1000)
     return c.execute(
-        "SELECT agent_id, agent_name, location, decoder, max(ts) last_ts, count(*) n24,"
-        " sum(ts>=?) n1h, sum(kind='alert') alerts FROM ev.events WHERE ts>=? AND test=0"
+        "SELECT agent_id, agent_name, location, decoder, max(ts) last_ts, count(*) n24, count(DISTINCT ts/3600000) hours,"
+        # INDEXED BY: 시간 인덱스(ts,kind,test)로 부하·합성 행을 먼저 거른다. 없으면 자산 인덱스로 표 전체를 훑는다(47만 건에서 2.5초 → 0.1초)
+        " sum(ts>=?) n1h, sum(kind='alert') alerts FROM ev.events INDEXED BY ev_ts WHERE ts>=? AND test=0"
         " GROUP BY agent_id, location ORDER BY agent_id, n24 DESC", (now - 3600_000, now - 86400_000)).fetchall()
 
 
@@ -354,3 +356,32 @@ def live(c, after_id, f, limit=100):
         w.append("e.id IN (SELECT rowid FROM ev.events_fts WHERE events_fts MATCH ?)"); p.append(q)
     rows = _run(c, f"SELECT {COLS} FROM ev.events e WHERE {' AND '.join(w)} ORDER BY e.id DESC LIMIT ?", p + [limit])
     return rows[::-1]
+
+
+def cves(c, since_ms):
+    """우리 경보 원문에 나온 CVE만 모은다(외부 피드·패키지 대조 없음).
+    설정 점검(SCA) 경보는 자산·점검 항목별 최신 결과로 영향 여부를 가른다: 실패 = 영향, 통과 = 조치됨."""
+    from .humanize import CVE_RE
+    out = {}
+    for r in c.execute("SELECT uid, ts, rule_id, rule_desc, agent_id, agent_name, raw FROM ev.events"
+                       " WHERE kind='alert' AND test=0 AND ts>=? AND instr(raw,'CVE-')>0 ORDER BY ts", (since_ms,)):
+        j = json.loads(r["raw"])
+        data = j.get("data") if isinstance(j.get("data"), dict) else {}
+        chk = (data.get("sca") or {}).get("check") if isinstance(data.get("sca"), dict) else None
+        chk = chk if isinstance(chk, dict) else {}
+        src = (f"sca:{chk.get('id')}", str(chk.get("title") or r["rule_desc"])) if chk else (f"rule:{r['rule_id']}", r["rule_desc"])
+        state = {"failed": "affected", "passed": "passed"}.get(chk.get("result"), "na") if chk else "seen"
+        for cve in set(CVE_RE.findall(r["raw"])):
+            d = out.setdefault(cve, {"cve": cve, "n": 0, "last": 0, "sources": {}, "_h": {}})
+            d["n"] += 1
+            d["last"] = max(d["last"], r["ts"])
+            d["sources"][src[0]] = {"title": src[1], "rule_id": r["rule_id"], "sca": bool(chk)}
+            d["_h"][(r["agent_id"], src[0])] = (state, r["agent_name"])  # 시간순이라 마지막에 남는 것이 최신 결과
+    for d in out.values():
+        hit = {(aid, name) for (aid, _), (st, name) in d["_h"].items() if st in ("affected", "seen")}
+        d["affected"] = sorted(hit)
+        for key, s in d["sources"].items():
+            s["failed"] = any(st == "affected" for (_, k), (st, _) in d["_h"].items() if k == key)
+        d["cleared"] = sorted({(aid, name) for (aid, _), (st, name) in d.pop("_h").items()} - hit)
+        d["attack"] = any(not s["sca"] for s in d["sources"].values())
+    return sorted(out.values(), key=lambda d: (-len(d["affected"]), -d["last"]))

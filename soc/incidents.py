@@ -5,10 +5,13 @@ import math
 
 from . import store
 from .db import now_ms
+from .humanize import CVE_RE
 
 STATUSES = ("new", "investigating", "contained", "closed")
 CLASSIFICATIONS = ("true_positive", "false_positive", "benign", "test")
 SEV_ORDER = ("low", "medium", "high", "critical")
+# 사건의 대표 자산: 처음 연결된 증거의 에이전트 (incidents i 를 조회할 때 SELECT에 붙인다)
+HOST_SQL = "(SELECT json_extract(snapshot,'$.agent.name') FROM evidence e WHERE e.incident_id=i.id ORDER BY e.id LIMIT 1) host"
 
 
 def tl(c, incident_id, type_, actor, body, actor_type="human", ref=None, ts=None):
@@ -84,7 +87,7 @@ def set_status(c, incident_id, status, actor, classification=None, reason=None, 
 def score(c, incident_id):
     """설명 가능한 위험 점수 = 근거 항목 점수의 합. 각 항목은 (요인, 점수, 이유)로 저장·표시한다."""
     ev = c.execute("SELECT snapshot, kind FROM evidence WHERE incident_id=?", (incident_id,)).fetchall()
-    levels, agents, users, ips, tactics, alerts = [], set(), set(), set(), set(), 0
+    levels, agents, users, ips, tactics, alerts, cves = [], set(), set(), set(), set(), 0, set()
     for e in ev:
         j = json.loads(e["snapshot"])
         rule, data = (j.get(k) if isinstance(j.get(k), dict) else {} for k in ("rule", "data"))
@@ -92,6 +95,9 @@ def score(c, incident_id):
             alerts += 1
             levels.append(rule.get("level") if isinstance(rule.get("level"), int) else 0)
             tactics.update(t for t in ((rule.get("mitre") or {}).get("tactic") or []) if isinstance(t, str))
+            sca = data.get("sca") if isinstance(data.get("sca"), dict) else {}
+            if (sca.get("check") or {}).get("result") != "passed":  # 통과한 설정 점검이 인용한 CVE는 취약점이 아니다
+                cves.update(CVE_RE.findall(e["snapshot"]))
         agents.add(str((j.get("agent") or {}).get("name")))
         users.update(v for v in (data.get("dstuser"), data.get("srcuser")) if v and isinstance(v, str))
         ips.update(v for v in (data.get("srcip"), data.get("dstip")) if v and isinstance(v, str))
@@ -109,6 +115,8 @@ def score(c, incident_id):
         if w["value"] in hit:
             name = {"asset": "자산 중요도", "user": "주요 사용자", "ip": "워치리스트 IP"}[w["type"]]
             items.append((name, w["weight"], f"{w['value']} — {w['label'] or '워치리스트'}"))
+    if cves:
+        items.append(("취약점", 10, "증거 경보에 나온 CVE: " + ", ".join(sorted(cves)[:5])))
     total = sum(i[1] for i in items)
     sev = "critical" if total >= 90 else "high" if total >= 65 else "medium" if total >= 40 else "low"
     c.execute("UPDATE incidents SET risk_score=?, risk_detail=?, severity=?, updated=? WHERE id=?",
