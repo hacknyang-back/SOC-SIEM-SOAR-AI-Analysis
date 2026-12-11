@@ -1,0 +1,29 @@
+{
+ "label": "S4B",
+ "seconds": 900,
+ "samples": 176,
+ "started": "2026-12-11T03:20:34+00:00",
+ "ended": "2026-12-11T03:35:39+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1947,
+ "swap_used_max_mib": 1122,
+ "swap_used_start_mib": 1116,
+ "rss_max_mib": {
+  "wazuh": 567.7,
+  "hnsoc_web": 117.4,
+  "hnsoc_ingest": 55.5,
+  "claude": 208.5
+ },
+ "load1_max": 1.7470703125,
+ "eps_avg": 0.2,
+ "eps_max": 8.0,
+ "events_added": 171,
+ "ingest_delay_p95_ms_worst": 1534,
+ "ingest_delay_p95_ms_median": 820,
+ "oom_kills": 0,
+ "criteria": {
+  "mem_available_min>=300MiB": true,
+  "oom_kills==0": true,
+  "ingest_delay_p95<=10s": true
+ }
+}

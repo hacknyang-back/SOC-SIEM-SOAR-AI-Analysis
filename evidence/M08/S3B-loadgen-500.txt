@@ -1,0 +1,3 @@
+run=175fd5b2ea eps=500.0 seconds=300 total=150000
+sent=150000 elapsed=300.0s
+{'run': '175fd5b2ea', 'sent': 150000, 'ingested_distinct': 149272, 'lost': 728, 'duplicates': 0, 'ingest_delay_p50_ms': 681, 'ingest_delay_p95_ms': 3713, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 오차가 있다.'}

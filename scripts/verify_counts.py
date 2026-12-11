@@ -12,7 +12,9 @@ import time
 cfg = sys.argv[1] if len(sys.argv) > 1 else "/etc/hacknyang-soc/soc.yaml"
 val = lambda key, d: next((l.split(":", 1)[1].strip() for l in open(cfg) if l.strip().startswith(key + ":")), d)
 logs, db = val("logs_dir", "/var/ossec/logs"), os.path.join(val("data_dir", "/var/lib/hacknyang-soc"), "events.db")
-c = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+c = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10, isolation_level=None)
+c.execute("BEGIN")   # 체크포인트와 건수를 같은 시점(읽기 스냅샷)으로 본다. 아니면 파일을 읽는 사이에 들어온 행만큼 어긋난다
+c.execute("SELECT count(*) FROM checkpoints").fetchone()
 print("# 원본 줄 수 vs DB 건수", time.strftime("%F %T %z"))
 ok = True
 for sub, kind in (("alerts", "alert"), ("archives", "event")):

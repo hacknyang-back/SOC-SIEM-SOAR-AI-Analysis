@@ -1,0 +1,163 @@
+{
+ "seconds": 900,
+ "cycles": 5,
+ "http_errors": 0,
+ "latency_ms": {
+  "api_search": {
+   "n": 451,
+   "p50": 186.6,
+   "p95": 344.1,
+   "max": 3388.9
+  },
+  "explorer_page": {
+   "n": 451,
+   "p50": 652.0,
+   "p95": 963.8,
+   "max": 4156.2
+  },
+  "dashboard": {
+   "n": 46,
+   "p50": 476.3,
+   "p95": 941.0,
+   "max": 1331.2
+  }
+ },
+ "log": [
+  {
+   "t": 1796959243,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-1-9235",
+   "incident": 11,
+   "detect_s": 6.2
+  },
+  {
+   "t": 1796959243,
+   "do": "playbook",
+   "incident": 11,
+   "http": 303,
+   "to": "/runs/20?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796959243,
+   "do": "ai-analyze",
+   "incident": 11,
+   "http": 400,
+   "note": "습·시스템 학습 센터 실습 랩 보고서 검증 상태 시스템 설정 감사 로그 v0.1.0 Lab Edition Asia/Seoul 400 — AI Provider가 연결되지 않았습니다. 수동 분석은 그대로 사용할 수 있습니다. 문제가 계속되면 엔진 상태 화면을 확인하세요. 대시보드로 이동 ×"
+  },
+  {
+   "t": 1796959416,
+   "do": "close",
+   "incident": 11,
+   "http": 303
+  },
+  {
+   "t": 1796959424,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-2-9415",
+   "incident": 12,
+   "detect_s": 7.1
+  },
+  {
+   "t": 1796959424,
+   "do": "playbook",
+   "incident": 12,
+   "http": 303,
+   "to": "/runs/22?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796959424,
+   "do": "ai-analyze",
+   "incident": 12,
+   "http": 400,
+   "note": "습·시스템 학습 센터 실습 랩 보고서 검증 상태 시스템 설정 감사 로그 v0.1.0 Lab Edition Asia/Seoul 400 — AI Provider가 연결되지 않았습니다. 수동 분석은 그대로 사용할 수 있습니다. 문제가 계속되면 엔진 상태 화면을 확인하세요. 대시보드로 이동 ×"
+  },
+  {
+   "t": 1796959595,
+   "do": "close",
+   "incident": 12,
+   "http": 303
+  },
+  {
+   "t": 1796959601,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-3-9595",
+   "incident": 13,
+   "detect_s": 4.1
+  },
+  {
+   "t": 1796959601,
+   "do": "playbook",
+   "incident": 13,
+   "http": 303,
+   "to": "/runs/24?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796959601,
+   "do": "ai-analyze",
+   "incident": 13,
+   "http": 400,
+   "note": "습·시스템 학습 센터 실습 랩 보고서 검증 상태 시스템 설정 감사 로그 v0.1.0 Lab Edition Asia/Seoul 400 — AI Provider가 연결되지 않았습니다. 수동 분석은 그대로 사용할 수 있습니다. 문제가 계속되면 엔진 상태 화면을 확인하세요. 대시보드로 이동 ×"
+  },
+  {
+   "t": 1796959777,
+   "do": "close",
+   "incident": 13,
+   "http": 303
+  },
+  {
+   "t": 1796959783,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-4-9776",
+   "incident": 14,
+   "detect_s": 5.1
+  },
+  {
+   "t": 1796959783,
+   "do": "playbook",
+   "incident": 14,
+   "http": 303,
+   "to": "/runs/26?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796959783,
+   "do": "ai-analyze",
+   "incident": 14,
+   "http": 400,
+   "note": "습·시스템 학습 센터 실습 랩 보고서 검증 상태 시스템 설정 감사 로그 v0.1.0 Lab Edition Asia/Seoul 400 — AI Provider가 연결되지 않았습니다. 수동 분석은 그대로 사용할 수 있습니다. 문제가 계속되면 엔진 상태 화면을 확인하세요. 대시보드로 이동 ×"
+  },
+  {
+   "t": 1796959957,
+   "do": "close",
+   "incident": 14,
+   "http": 303
+  },
+  {
+   "t": 1796959963,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-5-9956",
+   "incident": 15,
+   "detect_s": 5.1
+  },
+  {
+   "t": 1796959964,
+   "do": "playbook",
+   "incident": 15,
+   "http": 303,
+   "to": "/runs/28?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796959964,
+   "do": "ai-analyze",
+   "incident": 15,
+   "http": 400,
+   "note": "습·시스템 학습 센터 실습 랩 보고서 검증 상태 시스템 설정 감사 로그 v0.1.0 Lab Edition Asia/Seoul 400 — AI Provider가 연결되지 않았습니다. 수동 분석은 그대로 사용할 수 있습니다. 문제가 계속되면 엔진 상태 화면을 확인하세요. 대시보드로 이동 ×"
+  },
+  {
+   "t": 1796960136,
+   "do": "close",
+   "incident": 15,
+   "http": 303
+  }
+ ],
+ "note": "지연은 TLS 포함 HTTP 왕복. explorer_page는 목록·히스토그램·상위 값까지 한 화면 전체."
+}
