@@ -7,7 +7,7 @@
 - **PARTIAL** 일부만 동작 · **BLOCKED** 외부 조건 때문에 진행 불가 · **NOT TESTED** 만들었지만 실행해 보지 못함 · **PLANNED** 이번 단계 범위 밖 · **NOT CONNECTED** 연결 대상이 제공되지 않음
 
 현재 기준일: 2026-12-11. 실제 Wazuh Manager 4.14.11-1과 Linux 에이전트 1대(db-02)로 확인한 항목만 VERIFIED다.
-"자동 테스트"는 `tests/`(41건, Fixture·스텁), "실데이터 화면"은 설치된 콘솔을 실제 Wazuh 데이터로 연 것을 뜻한다. 화면이 열리는 것만 본 항목은 IMPLEMENTED로 둔다.
+"자동 테스트"는 `tests/`(42건, Fixture·스텁), "실데이터 화면"은 설치된 콘솔을 실제 Wazuh 데이터로 연 것을 뜻한다. 화면이 열리는 것만 본 항목은 IMPLEMENTED로 둔다.
 
 ## 기반 (엔진·수집·저장)
 | 기능 | 우선 | 상태 | 근거·비고 |
@@ -19,15 +19,15 @@
 | 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함) |
 | 설치 스크립트·systemd 유닛·soc-ctl | P0 | VERIFIED | install.sh 설치·재설치(설정·데이터 보존), soc-ctl start/stop/status/update. `evidence/M01/05,08`, `evidence/M09/03`. VM 스냅샷 기준의 완전 초기 설치는 아님 |
 | 백업·복구 | P0 | VERIFIED | `soc-ctl backup --with-events` → 변경 → `restore` → 상태·건수 대조. `evidence/M09/02` |
-| 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | PARTIAL | S1 완료. S2~S4·1시간은 측정 중(결과는 TEST_REPORT) |
+| 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | VERIFIED | 65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0. 500 EPS는 Wazuh 수집 단계에서 약 0.5% 유실. `docs/TEST_REPORT.md` 2.4절. 8시간·6 GiB 비교는 안 함 |
 
 ## 관제
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 보안 대시보드(KPI → drill-down) | P0 | IMPLEMENTED | 자동 테스트, 실데이터 화면 |
+| 보안 대시보드(KPI → drill-down) | P0 | VERIFIED | 실데이터 화면, 47만 건에서 p95 0.94초(S4B) |
 | 자산·에이전트(연결 상태, 마지막 수집, 인벤토리·FIM·SCA) | P0 | PARTIAL | 실데이터 화면(agent 000, 001 active 표시). 에이전트 중지 → disconnected 실험(D4)은 미수행 |
 | 실시간 이벤트(주기 조회·필터·일시정지·지연 표시) | P1 | IMPLEMENTED | 화면 확인 |
-| SOC 지표(MTTD·MTTA·MTTR, 분석가별) | P1 | IMPLEMENTED | 화면 확인 |
+| SOC 지표(MTTD·MTTA·MTTR, 분석가별) | P1 | IMPLEMENTED | 실서버에서 화면 응답(200)만 확인. 수치 검산은 안 함 |
 | 엔진 상태(데몬, 반입 지연·오류, RAM/swap/디스크, Indexer 의존 기능 구분) | P0 | IMPLEMENTED | 실데이터 화면(데몬 목록·반입기 상태가 실제와 일치함을 눈으로 확인). 장애 주입 실험은 안 함 |
 
 ## 탐지·검색
@@ -63,7 +63,7 @@
 ## AI 분석
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| AI Provider 설정·연결 테스트·사용량 | P0 | IMPLEMENTED | 화면 확인 |
+| AI Provider 설정·연결 테스트·사용량 | P0 | PARTIAL | 미연결 상태 표시와 분석 요청 거부 문구는 실서버에서 확인. 연결 상태는 토큰 미제공으로 미확인 |
 | Provider: Claude Code CLI(구독 토큰, 도구 없음) | P0 | PARTIAL | 개발 계정으로 실제 호출 1회 확인(구조화 응답, 약 3초·150 MiB). 서비스 계정(hnsoc)+토큰으로는 미확인 |
 | Provider: Anthropic API | P1 | NOT TESTED | API 키 미제공 |
 | Provider: OpenAI 호환(외부 Ollama 등) | P2 | NOT TESTED | 허용 호스트 목록 필요 |
@@ -75,7 +75,7 @@
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
 | 플레이북 정의(YAML)·검증·흐름 시각화 | P0 | IMPLEMENTED | 자동 테스트, 개발 화면 |
-| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | PARTIAL | 실행·승인 대기·단계 이력은 01B에서 실증. 취소·interrupted는 자동 테스트만 |
+| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | PARTIAL | 실행·승인 대기·단계 이력(01B), 취소(D7 확인 중 실행 #29)는 실증. 재시작 시 interrupted는 자동 테스트만 |
 | 승인(responder 권한, 내용 해시 일치) | P0 | VERIFIED | 01B: 승인 전 미실행, 틀린 해시 거부(400), 맞는 해시로 승인 뒤 실행. 권한 없는 사용자 거부는 자동 테스트 |
 | 보호 대상(Manager 000·관리 경로) 서버 측 차단 | P0 | VERIFIED | 01B: 관리 주소·agent 000 요청 거부와 감사 기록. Wazuh RBAC에서도 000 거부 |
 | Wazuh Active Response 차단·자동 해제·독립 검증(규칙 651/652) | P0 | VERIFIED | 01B: db-02에서 실제 차단(연결 실패 확인)·관리 경로 유지·176초 뒤 자동 해제. `evidence/scenario01/01B-run.txt` |
@@ -86,7 +86,7 @@
 ## 학습·시스템
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 로그인·세션·CSRF·역할(viewer/analyst/admin+responder) | P0 | IMPLEMENTED | 자동 테스트(D7: viewer는 변경 불가, 거부 감사 기록) |
+| 로그인·세션·CSRF·역할(viewer/analyst/admin+responder) | P0 | VERIFIED | 실서버에 viewer·analyst 계정으로 요청: 금지 동작 403·거부 감사 기록, 비밀번호 변경 강제. `evidence/M07/D7-rbac-live.txt` |
 | 마스킹(화면·보고서·AI 전송 기본, 원본 보기는 감사) | P0 | IMPLEMENTED | 자동 테스트 |
 | 감사 로그(사람·AI·자동화·시스템 구분) | P0 | VERIFIED | 01A·01B의 감사 기록(사람·automation·system 구분) |
 | 학습 센터 | P1 | IMPLEMENTED | 화면 확인 |

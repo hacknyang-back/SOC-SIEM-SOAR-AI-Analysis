@@ -3,7 +3,7 @@
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
 ## 현재 위치 (2026-12-11 오전 갱신)
-- **12-11: D3 자정 회전 실증, S2 지연 원인 확인, db2(db-02, agent 001) 연결, Scenario 01B 실증 완료. 다음은 1시간 측정(S2→S3→S4) → D4 에이전트 중지 실험(사용자가 db2에서 에이전트 정지) → 문서·최종 보고.**
+- **12-11 오후: D3 자정 회전, S2 지연 원인, db2(db-02, agent 001) 연결, Scenario 01B, 1시간 연속 측정(S2~S4), 성능 수정 2건과 재측정, D7 실요청 확인까지 끝. 남은 것: D4 에이전트 중지 실험(사용자가 db2에서 에이전트 정지), AI 실분석(토큰), 최종 보고서.**
 - **현재 마일스톤: M9(4 GiB 측정) 진행 중 중단.** M1·M2는 실증 끝, M4는 01A까지 실증, M9는 S1·S2·백업/복구·재설치까지.
 - 실제 Wazuh Manager 4.14.11-1이 이 VM에 설치·고정(hold)되어 있고, 제품은 `/opt/hacknyang-soc`에 서비스(`hnsoc-ingest`, `hnsoc-web`)로 설치되어 https://192.168.111.155:8443 에서 **지금도 동작 중**이다(부팅 시 자동 시작). 멈추려면 `sudo soc-ctl stop`.
 - **sudo는 설정 완료 상태**(`/etc/sudoers.d/90-hnsoc-dev`, NOPASSWD). 개발이 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev`.
@@ -26,12 +26,12 @@
 - D3 자정 회전: **12-11 실증**(서비스가 12-10 17:52부터 멈춘 채 자정을 넘김 → 시작하자 gz가 된 어제 파일의 나머지와 오늘 파일을 반입, 원본=DB, 중복 0. `evidence/M02/04`). 반입기가 **켜진 채로** 자정을 넘기는 경우는 Fixture 테스트만 있다(오늘 밤 넘기면 내일 `verify_counts.py`로 확인).
 - **D4 에이전트 중지 실험**: 아직 안 했다. db2에서 사용자가 `sudo systemctl stop wazuh-agent`를 실행해야 한다(끊김 판정까지 기본 10분). **Scenario 02**(외부 센서)는 센서 미제공으로 미수행.
 - **D6 AI 실분석**: 토큰 미제공(`secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN` 없음). CLI는 `/usr/local/bin/claude`에 복사했고 `soc.yaml`의 `ai.cli_path`에 적어 두었다. hnsoc 계정으로는 `--version`만 확인.
-- **D8 S3·S4·1시간 연속**: 12-10에는 S3 50 EPS 도중 중단. 200/500 EPS, S4, 1시간 연속, 4 vs 6 GiB 비교 미수행. `scripts/workload.py`는 12-11에 50초 시험 실행만 했다(사건 #4·#5 생성·종료, AI 요청은 Provider 미연결로 400).
+- D8: **12-11 실증**(65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0, 수정 뒤 화면 p95 1초 미만. `docs/TEST_REPORT.md` 2.4절). **하지 않은 것**: 8시간 연속, 6 GiB 비교(메모리가 병목이 아니어서), 300~500 EPS 사이 한계, 에이전트 쪽 부하, 수정 뒤 100만 건 벤치. S4의 AI 요청은 Provider 미연결로 전부 400이라 AI 부하는 걸리지 않았다.
 - S2의 반입 지연 15.7초: **원인 확인**(재설치 시험으로 반입기가 16초 꺼져 있던 사이의 로그를 따라잡은 첫 표본 하나, 제품 결함 아님. `evidence/M08/S2-delay-cause.txt`). 측정 스크립트가 반입기 시작 90초 뒤에 시작하도록 고쳤다. S2는 1시간 측정에서 다시 잰다.
-- **D7 역할 권한**: 자동 테스트만. 설치된 서버에 대한 실요청 확인은 안 했다.
+- D7 역할 권한: **12-11 실증**(`evidence/M07/D7-rbac-live.txt`). 시험 계정 d7-viewer·d7-analyst는 비활성화해 두었다(삭제 기능 없음).
 - **Scenario 03(Windows)**: VM 미제공. 스크립트만 있고 미실행.
 - **화면**: 실데이터로 14개 화면만 캡처 확인. 오늘 고친 것(시각 표시, 사용자 규칙 목록, SCA 제외, 증거 중복 제외)은 자동 테스트만 통과했고 화면 재확인은 안 했다.
-- **문서가 낡았다**: `README.md`의 "현재 상태", `docs/TEST_REPORT.md`, `docs/FEATURE_INVENTORY.md`(화면 `/trust`가 읽음)는 아직 "Wazuh 미설치" 기준이다. `docs/FINAL_REPORT_STEP01.md`는 없다.
+- 문서: README·TEST_REPORT·FEATURE_INVENTORY·DECISIONS(19·20번)는 12-11 실증 기준으로 갱신했다. **`docs/FINAL_REPORT_STEP01.md`는 아직 없다.**
 - Markdown 사건 보고서에 따옴표가 `&#39;`로 나온다(표시 문제, 미수정).
 
 ## 막힌 것 (사용자 작업 대기)
@@ -43,8 +43,10 @@
 ## 다음 작업 순서
 1. (완료) 자정 회전 뒤 원본 대조.
 2. `sudo /var/ossec/bin/agent_control -l` — db2가 붙었으면 D4(에이전트 중지 실험) → 01B.
-3. `setsid nohup scripts/run_measure_1h.sh >> evidence/M08/run1h.log 2>&1 < /dev/null &` — S2→S3→S4 1시간 측정을 처음부터 다시.
-4. README·TEST_REPORT·FEATURE_INVENTORY 갱신 → `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`).
+3. (완료 12-11) 1시간 측정과 재측정, README·TEST_REPORT·FEATURE_INVENTORY 갱신.
+4. D4: 사용자가 db2에서 `sudo systemctl stop wazuh-agent` → 10분 뒤 화면·API가 disconnected인지 확인 → `start`.
+5. AI 토큰이 들어오면 `sudo soc-ctl restart` → AI Provider 설정 → 사건 #3 분석 1건(D6).
+6. `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`) → `soc-verify` 계정 삭제 → 임시물 정리.
 
 ## 정리해야 할 임시물
 - 검증 전용 콘솔 계정 `soc-verify`(admin+responder, 비밀번호 `/etc/hacknyang-soc/verify-account.pass` root 전용) — **최종 보고 전에 삭제**. 초기 관리자 `admin`의 비밀번호는 `/var/lib/hacknyang-soc/initial-admin-password`(미사용, 첫 로그인 때 변경).
@@ -64,11 +66,11 @@
 | M6 AI | 미검증 | 토큰 필요 |
 | M7 Windows·일반 소스 | 스크립트만, 미실행 | Windows VM 나중에 제공 |
 | M8 P1 화면·교육·i18n | 구현 / 실데이터 화면 일부 확인 | |
-| M9 설치 검증·4GiB 측정·보고 | 진행 중: 재설치·백업/복구·S1·S2 완료, S3·S4·1시간·최종 보고 남음 | `evidence/M08`, `evidence/M09` |
+| M9 설치 검증·4GiB 측정·보고 | 측정·재설치·백업/복구 VERIFIED / 최종 보고서 남음 | `evidence/M08`, `evidence/M09`, `docs/TEST_REPORT.md` |
 
 ## 개발 메모
 - 개발 서버(지금은 내려져 있음): `HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web` (https://127.0.0.1:8443, 개발 계정은 var/ DB에만 존재). 실제 서비스와 포트가 같으니 주소로 구분한다.
 - `pkill -f soc.web`은 자기 셸까지 죽인다 → `pkill -f "python -m [s]oc\.w[e]b"`를 별도 호출로.
 - 화면 캡처: 스크래치패드의 playwright-core + chromium-headless-shell(`~/.cache/ms-playwright`). 제품 의존성 아님.
 - 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
-- 자동 테스트: `.venv/bin/python -m pytest tests -q` → 41건 통과(2026-12-10).
+- 자동 테스트: `.venv/bin/python -m pytest tests -q` → 42건 통과(2026-12-11).
