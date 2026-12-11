@@ -15,12 +15,11 @@
 
 ## 현재 상태 (2026-12-11)
 
-실제 **Wazuh Manager 4.14.11**과 Linux 에이전트 1대로 핵심 흐름을 확인했습니다.
+실제 **Wazuh Manager 4.14.11**과 Linux 노드 2대(Manager 자신 + 에이전트 1대)로 핵심 흐름을 확인했습니다. STEP 01의 결과는 [최종 보고서](docs/FINAL_REPORT_STEP01.md)에 있습니다.
 
-- 확인한 것: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), 백업·복구·재설치.
-- 그 뒤 확인한 것: AI 실분석(구독 토큰), 에이전트 정지·복귀 시 화면 표시.
-- 아직 확인하지 않은 것: Windows 수집(Scenario 03), 외부 센서 연동(Scenario 02), 외부 제품 연동, 8시간 연속 실행.
-- 최종 보고서: [docs/FINAL_REPORT_STEP01.md](docs/FINAL_REPORT_STEP01.md)
+- **확인한 것**: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 에이전트·반입기 정지와 복귀가 화면에 그대로 나타남, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), AI 실분석(근거 ID 검증), 역할 권한, 백업·복구·재설치.
+- **4 GiB에서의 범위**: 65분 연속 측정에서 가용 메모리 최저 1.8 GiB, OOM 0. 300 EPS까지 유실 0, 500 EPS에서 0.49% 유실. 먼저 닿는 한계는 메모리가 아니라 CPU(2 vCPU)와 Wazuh 수집 큐입니다.
+- **아직 확인하지 않은 것**: Windows 수집(Scenario 03), 외부 센서·Syslog·JSON 수집(Scenario 02), 외부 제품 연동, 8시간 연속 실행, 반입기가 켜진 채 자정 회전, 새 VM에서의 초기 설치.
 - 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로, 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
 
 ## 구성

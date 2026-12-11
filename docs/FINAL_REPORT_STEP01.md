@@ -35,7 +35,7 @@
 | 항목 | 값 |
 |---|---|
 | Wazuh | `wazuh-manager 4.14.11-1` (apt, `hold`). Indexer·Dashboard·Filebeat 미설치 |
-| SOC Nexus | 커밋 `6d5ae32` 기준 코드가 `/opt/hacknyang-soc`에 설치됨(이 보고서 커밋은 문서만 추가) |
+| SOC Nexus | 커밋 `f52a629`(화면 개선)의 코드가 `/opt/hacknyang-soc`에 설치됨. 그 뒤 커밋은 문서·증거만 바꿨다 |
 | 서비스 | `wazuh-manager`, `hnsoc-ingest`(반입), `hnsoc-web`(콘솔), 계정 `hnsoc`, 부팅 시 자동 시작 |
 | 접속 주소 | https://192.168.111.155:8443 (자체 서명 인증서) |
 | Wazuh API | 127.0.0.1:55000, 전용 계정 `hnsoc-ro`(조회)·`hnsoc-ar`(대응, Manager 000 거부) |
@@ -208,7 +208,7 @@ SOC Nexus는 Connector 0개로 이 보고서의 모든 시험을 수행했다. �
 
 | 항목 | 상태 | 조치 |
 |---|---|---|
-| **AI 토큰 노출** | 12-11 14:10, 비밀번호 교체 검증 스크립트의 버그로 `secrets.env`의 토큰 값이 개발 세션 출력에 한 번 찍혔다. 저장소·Git 이력·증거 파일에는 없다(검색으로 확인). 값은 개발 세션의 로컬 대화 기록에 남아 있다 | **토큰 폐기 후 재발급**(`claude setup-token`), `CLAUDE_CODE_OAUTH_TOKEN=<값>` 형태로 저장, `sudo soc-ctl restart` |
+| **AI 토큰 노출** | 12-11 14:10, 비밀번호 교체 검증 스크립트의 버그로 `secrets.env`의 토큰 값이 개발 세션 출력에 한 번 찍혔다. 저장소·Git 이력·증거 파일에는 없다(검색으로 확인). 그 값은 개발 세션의 로컬 대화 기록에 남아 있다. **14:4x에 사용자가 새 토큰으로 교체**했고, 옛 토큰 줄을 지운 뒤 AI 연결 테스트가 통과했다(14:46, 3.3초) | 옛 토큰이 발급처에서 폐기됐는지는 이 VM에서 확인할 수 없다. 폐기하지 않았다면 폐기할 것 |
 | 임시 sudo 권한 | `/etc/sudoers.d/90-hnsoc-dev`(NOPASSWD 전체)가 남아 있다 | 개발이 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev` |
 | 검증 전용 콘솔 계정 | `soc-verify`(admin+responder)가 살아 있다. 비밀번호는 root 전용 파일 | 추가 검증이 끝나면 비활성화하고 `/etc/hacknyang-soc/verify-account.pass` 삭제 |
 | 초기 관리자 비밀번호 | `admin`의 초기 비밀번호가 `/var/lib/hacknyang-soc/initial-admin-password`에 그대로다(로그인한 적 없음) | 처음 로그인해 변경 |
@@ -248,7 +248,7 @@ SOC Nexus는 Connector 0개로 이 보고서의 모든 시험을 수행했다. �
 
 ### 다음 단계 제안
 
-1. 토큰 재발급과 임시물 정리(위 표).
+1. 옛 토큰 폐기 확인과 임시물 정리(위 표).
 2. Windows VM을 붙여 Scenario 03 실증 — P0 가운데 유일하게 실환경 확인이 통째로 빠진 영역이다.
 3. 하룻밤 연속 실행으로 자정 회전과 8시간 안정성을 한 번에 확인.
 4. Suricata 한 대로 Scenario 02와 JSON 수집 경로 실증.
@@ -286,6 +286,7 @@ sudo bash install-linux-agent.sh 192.168.111.155 '<등록 비밀번호>'
 원격 저장소는 없고 push하지 않았다. 브랜치 `main`의 커밋 목록(최신순, 이 보고서 커밋 직전까지):
 
 ```text
+ceb0850 12-11 14:44 최종 보고서 docs/FINAL_REPORT_STEP01.md, D4 복귀·문서 현황 반영
 6d5ae32 12-11 14:12 D4 복귀 확인, Wazuh API 계정(hnsoc-ro·hnsoc-ar) 비밀번호 교체와 검증
 f52a629 12-11 13:10 화면 개선: 로그를 사람 말로 — 한 줄 문장, 위험 점수 구성, 권장 대응, 처리할 일·수집 이상, CVE 화면, 디자인 토큰
 ca47e50 12-11 12:49 D6 실증: 서비스 계정+구독 토큰으로 AI 연결 테스트와 사건 #3 실분석(근거 ID 검증 통과)

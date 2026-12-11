@@ -25,3 +25,7 @@
    ('soc-verify', 'human', 'ai.request', 'incident:3', '{"analysis": 1, "provider": "claude_cli", "evidence": 18, "masked": 0}')
    ('ai', 'ai', 'ai.result', 'analysis:1', '{"ok": true, "duration_ms": 11811, "invalid_refs": [], "error": null}')
 ## 8) 사건 상태(AI는 아무것도 바꾸지 않음): {'status': 'contained', 'severity': 'high'} / 분석 뒤 새 플레이북 실행: 0
+
+## 토큰 교체 뒤 재확인 (사용자가 새 토큰을 넣음, 옛 토큰 줄 삭제, hnsoc-web 재시작)
+AI 연결 테스트 2026-12-11 14:46:23 (3.3초): 연결 성공: claude-sonnet-5-5 응답 3280 ms
+서비스 프로세스가 쓰는 값 == secrets.env의 새 토큰: True (해시 비교, 값 미출력)
