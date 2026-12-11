@@ -242,8 +242,8 @@ SOC Nexus는 Connector 0개로 이 보고서의 모든 시험을 수행했다. �
 
 ### 정리한 임시물 (12-11, 사용자 확인 뒤)
 
-- 시험 백업 12개와 `pre-restore-20261210-173130`을 지우고 최신 1개(`hnsoc-backup-20261211-131016.tar.gz`)만 남겼다.
-- 개발 세션의 임시 폴더(Wazuh 패키지를 풀어 둔 것 1.3 GiB, 검증 스크립트)를 지웠다. 화면 캡처 도구와 헤드리스 Chromium 캐시(`~/.cache/ms-playwright`, 287 MiB)는 다음 STEP에 쓰려고 남겼다.
+- 시험 백업 12개와 `pre-restore-20261210-173130`을 지우고 최신 1개(`hnsoc-backup-20261211-131016.tar.gz`)만 남긴 뒤, 정리 뒤 시점의 백업(`hnsoc-backup-20261211-145954.tar.gz`)을 하나 더 만들어 2개를 둔다. 둘 다 설정·`soc.db`·플레이북 백업이고 이벤트 DB는 포함하지 않는다.
+- 개발 세션의 임시 폴더(Wazuh 패키지를 풀어 둔 것 1.3 GiB, 검증 스크립트)를 지웠다. 화면 캡처 도구(`scripts/capture/`로 옮김)와 헤드리스 Chromium 캐시(`~/.cache/ms-playwright`, 287 MiB)는 다음 STEP에 쓰려고 남겼다.
 
 ### 환경 제약
 

@@ -52,11 +52,11 @@
 6. `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`) → `soc-verify` 계정 삭제 → 임시물 정리.
 
 ## 정리해야 할 임시물 (12-11 사용자 결정 반영)
-- **정리 끝(12-11)**: 시험 백업(최신 1개 `hnsoc-backup-20261211-131016.tar.gz`만 남김), 스크래치패드(캡처 도구 `pw/`와 `web.py`만 남김), 사건 #2(오탐으로 종료).
+- **정리 끝(12-11)**: 시험 백업(12-11 13:10 것과 정리 뒤 새로 만든 것, 2개만 남김), 스크래치패드(비움. 캡처 도구는 `scripts/capture/`로 옮김), 사건 #2(오탐으로 종료).
 - **다음 STEP 캡처에 쓰려고 남김(사용자 결정)**: 콘솔 계정 `soc-verify`(admin+responder, 비밀번호 `/etc/hacknyang-soc/verify-account.pass` root 전용), `~/.cache/ms-playwright`(헤드리스 Chromium). 다음 STEP이 끝나면 계정 비활성화 + 비밀번호 파일 삭제.
 - **사용자가 마지막에 직접 지움**: `/etc/sudoers.d/90-hnsoc-dev`.
 - 그대로 두는 것: `/usr/local/bin/claude`(서비스 계정의 AI 분석용 CLI 복사본, 지우면 AI 분석이 멈춘다), `/var/lib/hacknyang-soc/initial-admin-password`(`admin`으로 처음 로그인해 비밀번호를 바꾼 뒤 삭제), 비활성 계정 `d7-viewer`·`d7-analyst`(삭제 기능 없음).
-- 스크래치패드는 재부팅·정리 때 사라질 수 있다. 캡처 도구가 없으면 `npm i playwright-core`와 `shot_real.js`를 다시 만들어야 한다.
+- 캡처 도구는 `scripts/capture/`(`shot.js`, `web.py`)에 있다. 사용법은 `shot.js` 머리말. `node_modules`는 커밋하지 않으므로 새로 받은 저장소에서는 `npm ci`가 필요하다.
 - 사건 #3은 contained 상태로 남아 있다(01B 증거). 사건 #1은 test로 종료.
 - 코드를 고치면 `sudo soc-ctl update $PWD`로 배포한다(백업 → 코드 복사 → 재시작).
 
@@ -77,6 +77,6 @@
 ## 개발 메모
 - 개발 서버(지금은 내려져 있음): `HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web` (https://127.0.0.1:8443, 개발 계정은 var/ DB에만 존재). 실제 서비스와 포트가 같으니 주소로 구분한다.
 - `pkill -f soc.web`은 자기 셸까지 죽인다 → `pkill -f "python -m [s]oc\.w[e]b"`를 별도 호출로.
-- 화면 캡처: 스크래치패드의 playwright-core + chromium-headless-shell(`~/.cache/ms-playwright`). 제품 의존성 아님.
+- 화면 캡처: `scripts/capture/shot.js`(playwright-core + chromium-headless-shell `~/.cache/ms-playwright`). 제품 의존성 아님, 설치 경로(`/opt`)에는 `node_modules`를 복사하지 않는다.
 - 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
 - 자동 테스트: `.venv/bin/python -m pytest tests -q` → 47건 통과(2026-12-11).

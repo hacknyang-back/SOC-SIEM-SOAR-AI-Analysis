@@ -25,7 +25,7 @@ install -d -o hnsoc -g hnsoc -m 0750 "$DATA" "$DATA/backups" "$DATA/playbooks" "
 
 echo "== 3/7 코드 배치 ($SRC → $APP)"
 if [ "$SRC" != "$APP" ]; then
-  tar -C "$SRC" --exclude=.git --exclude=.venv --exclude=var --exclude=evidence --exclude=__pycache__ --exclude=.pytest_cache -cf - . | tar -C "$APP" -xf -
+  tar -C "$SRC" --exclude=.git --exclude=.venv --exclude=var --exclude=evidence --exclude=__pycache__ --exclude=.pytest_cache --exclude=node_modules -cf - . | tar -C "$APP" -xf -
 fi
 chown -R root:root "$APP"; chmod -R go-w "$APP"
 [ -x "$APP/.venv/bin/python" ] || python3 -m venv "$APP/.venv"
