@@ -19,3 +19,17 @@ inactive
   [다시 시작 뒤] 엔진 상태 화면: 반입기 (hnsoc-ingest) 파일 상태 EPS 미처리 누적 오류 마지막 반입 alerts.json alert ok 0 0.0 B 1200 0 2026-12-11 12:45:53 archives.json event ok 0 0.0 B 473503 0 2026-12-11 12:45:53 DB 레코드: 경보 1200, 이벤트 473503 (합산하지 않음) 저장소 크기 events.db 611.2 MiB eve
   [다시 시작 뒤] 머리글 '반입' 표시: class="dot ok" title="hnsoc-ingest">반입<
 RESULT PASS
+
+## 에이전트 재시작 뒤 복귀 확인 (사용자가 db2에서 wazuh-agent 시작)
+## Manager(agent_control) 14:09:52
+   ID: 000, Name: dev-linux-01 (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: db-02, IP: any, Active
+## 복귀 뒤의 SOC 화면 2026-12-11 14:09:52
+  자산·에이전트 화면의 db-02 행: ['.0.0.1 연결됨 Ubuntu 22.04.5 LTS Wazuh v4.14.11 - 47초 전 로그 001 db-02 192.168.111.30 연결됨 Ubuntu 22.04.5 LTS Wazuh v4.14.11 2026-12-11 14:09:36 3분 전 로그 에이전']
+  대시보드 '연결된 에이전트': []
+  데이터 소스 화면의 db-02: ['eck rootcheck 6 0 0 3시간 전 wazuh-monitord ossec 4 0 2 21시간 전 db-02 001 연결됨 sca sca 841 213 210 3분 전 syscollector syscolle']
+  실습 랩 전제 조건(별도 에이전트): [' 수 있음 준비됨 hnsoc-ingest가 alerts.json·archives.json을 반입 중 준비됨 별도 에이전트 연결됨 (1대 active) 준비됨 대응 전용 Wazuh API 계정이 설정됨 준비됨 AI P']
+  에이전트 상태 경보(db-02): [('14:05:36', '503', 'Wazuh agent started.'), ('12:43:58', '506', 'Wazuh agent stopped.'), ('10:50:29', '501', 'New wazuh agent connected.')]
+  db-02 최근 10분 이벤트: 269 건, 마지막 14:06:40
+  보안 개요 '수집 상태': 수집 상태 2 / 2 에이전트 연결 · 반입 지연 1.3초 경보 (24시간) 1410 치명 0 · 높음 0 
+  보안 개요 '수집 이상': 수집 이상 조용히 끊긴 로그가 가장 위험합니다 수집 이상 없음 에이전트 2대 모두 연결 · 소스 15개 수신 중 · 반입 지연 p95 1.3초 소스별 상세 열린 사건 사건 센터에서 전체 보기 위험 
