@@ -3,7 +3,10 @@
 #   - alerts.json + archives.json(JSON) 출력, 평문 archives.log 끔
 #   - Indexer 의존 기능(취약점 탐지, indexer 연결) 끔
 #   - 에이전트 등록에 비밀번호 요구(authd.pass)
-#   - SOAR용 firewall-drop Active Response(timeout) 정의, 사용자 규칙 배포
+#   - SOAR용 Active Response(Linux firewall-drop, Windows netsh, timeout) 정의, 사용자 규칙 배포
+#   - (선택) 에이전트를 못 넣는 장비의 Syslog 수신: HNSOC_SYSLOG_FROM="192.168.111.30,192.168.111.0/24" 처럼
+#     보내는 쪽 주소를 주면 그 주소에서 오는 514/udp·tcp만 받는다. 한 번 주면 다시 실행해도 유지되고,
+#     HNSOC_SYSLOG_FROM= (빈 값)으로 실행하면 수신을 끈다. 기본은 받지 않는다.
 # 적용 전 원본을 ossec.conf.orig-<날짜>로 한 번만 백업한다.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "root로 실행하세요: sudo bash $0" >&2; exit 1; }
@@ -12,10 +15,17 @@ CONF=/var/ossec/etc/ossec.conf
 AR_TIMEOUT="${HNSOC_AR_TIMEOUT:-180}"
 [ -f "$CONF" ] || { echo "Wazuh Manager가 설치되어 있지 않습니다($CONF 없음)" >&2; exit 1; }
 ls "$CONF".orig-* >/dev/null 2>&1 || cp -p "$CONF" "$CONF.orig-$(date +%Y%m%d)"
+SYSLOG_FROM="${HNSOC_SYSLOG_FROM-$(grep -oP 'HNSOC-SYSLOG-FROM: \K[0-9a-fA-F.:/,]+' "$CONF" || true)}"
+SYSLOG_BIND=""
+if [ -n "$SYSLOG_FROM" ]; then
+  [[ "$SYSLOG_FROM" =~ ^[0-9a-fA-F.:/,]+$ ]] || { echo "HNSOC_SYSLOG_FROM 형식 오류(IP 또는 CIDR, 쉼표 구분)" >&2; exit 1; }
+  first="${SYSLOG_FROM%%,*}"   # 첫 주소로 가는 길의 내 주소에만 바인딩한다(모든 인터페이스에 열지 않는다)
+  SYSLOG_BIND="$(ip -o route get "${first%%/*}" | grep -oP 'src \K\S+')"
+fi
 
-python3 - "$CONF" "$AR_TIMEOUT" <<'PY'
+python3 - "$CONF" "$AR_TIMEOUT" "$SYSLOG_FROM" "$SYSLOG_BIND" <<'PY'
 import re, sys
-path, timeout = sys.argv[1], sys.argv[2]
+path, timeout, syslog_from, syslog_bind = sys.argv[1:5]
 s = open(path, encoding="utf-8").read()
 
 def set_tag(s, tag, value, within=None):
@@ -37,6 +47,16 @@ for tag, value, within in [("jsonout_output", "yes", "global"), ("alerts_log", "
     s, ok = set_tag(s, tag, value, within)
     report.append(f"{'OK ' if ok else 'MISSING'} {within}/{tag}={value}")
 
+syslog = "".join(f"""
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>{proto}</protocol>
+{"".join(f"    <allowed-ips>{a}</allowed-ips>" + chr(10) for a in syslog_from.split(","))}    <local_ip>{syslog_bind}</local_ip>
+  </remote>""" for proto in ("udp", "tcp")) if syslog_from else ""
+if syslog:
+    syslog = f"\n  <!-- HNSOC-SYSLOG-FROM: {syslog_from} (이 주소에서 오는 Syslog만 받는다) -->{syslog}"
+    report.append(f"OK  syslog 514/udp·tcp 수신: {syslog_from} → {syslog_bind}")
 # HackNyang 전용 블록(표식 사이)을 통째로 다시 쓴다
 block = f"""<!-- HNSOC-BEGIN (deploy/wazuh/apply-lab-config.sh가 관리. 직접 고치지 마세요) -->
 <ossec_config>
@@ -49,6 +69,14 @@ block = f"""<!-- HNSOC-BEGIN (deploy/wazuh/apply-lab-config.sh가 관리. 직접
     <rules_id>100900</rules_id>
     <timeout>{timeout}</timeout>
   </active-response>
+  <!-- Windows 에이전트용: 같은 방식으로 'netsh{timeout}'(Windows 방화벽 인바운드 차단 규칙)을 요청한다. -->
+  <active-response>
+    <disabled>no</disabled>
+    <command>netsh</command>
+    <location>local</location>
+    <rules_id>100900</rules_id>
+    <timeout>{timeout}</timeout>
+  </active-response>{syslog}
 </ossec_config>
 <!-- HNSOC-END -->
 """

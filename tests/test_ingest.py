@@ -167,3 +167,18 @@ def test_ingest_delay_query_uses_an_index(tmp_path):
     c = db.init_events(str(tmp_path / "events.db"), "unicode61")
     plan = " ".join(r[3] for r in c.execute("EXPLAIN QUERY PLAN SELECT ingested_at-ts d FROM events WHERE ingested_at>=? ORDER BY d", (0,)))
     assert "ev_ingested" in plan and "SCAN events" not in plan.replace("USING", "")
+
+
+def test_measure_cpu_pcts():
+    """측정기의 군별 CPU %: 두 표본에 모두 있는 pid의 틱 차이만 센다(새로 뜬·사라진 프로세스는 제외)."""
+    import importlib.machinery
+    import importlib.util
+    import pathlib
+    path = str(pathlib.Path(__file__).parent.parent / "scripts" / "measure")
+    spec = importlib.util.spec_from_loader("measure", importlib.machinery.SourceFileLoader("measure", path))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    prev = {"1": ("wazuh", 100), "2": ("hnsoc_web", 50), "9": ("wazuh", 999)}
+    cur = {"1": ("wazuh", 100 + m.TICK), "2": ("hnsoc_web", 50 + m.TICK // 2), "3": ("wazuh", 5000)}
+    out = m.cpu_pcts(prev, cur, 2.0)
+    assert out["wazuh"] == 50.0 and out["hnsoc_web"] == 25.0 and out["hnsoc_ingest"] == 0.0

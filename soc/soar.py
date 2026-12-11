@@ -99,26 +99,32 @@ def _fw_drop(ctx, p):
     if not ag or ag.get("status") != "active":
         raise ActionError(f"에이전트 {p['agent_id']}가 active 상태가 아닙니다.")
     t0 = now_ms()
-    data = w.active_response(p["agent_id"], ctx["cfg"].get("soar", {}).get("firewall_drop_command", "firewall-drop180"),
+    # Windows 에이전트는 firewall-drop이 없다 → netsh.exe(Windows 방화벽 인바운드 차단 규칙)
+    name, default = (("netsh_command", "netsh180") if (ag.get("os") or {}).get("platform") == "windows"
+                     else ("firewall_drop_command", "firewall-drop180"))
+    data = w.active_response(p["agent_id"], ctx["cfg"].get("soar", {}).get(name, default),
                              alert={"data": {"srcip": p["src_ip"]},
                                     "rule": {"id": "100900", "description": f"HNSOC SOAR run {ctx['run_id']}"}})
     return {"requested_at": t0, "api": data, "owner": "hnsoc-soar"}
 
 
-def _ar_alert(ctx, p, resp, rule_id):
-    """대상 에이전트의 active-responses.log가 Wazuh를 거쳐 들어온 경보(독립 관측)로 효과를 확인."""
+def _ar_alert(ctx, p, resp, command):
+    """대상 에이전트의 active-responses.log가 Wazuh를 거쳐 들어온 경보(독립 관측)로 효과를 확인.
+    Linux firewall-drop은 규칙 651(add)·652(delete), Windows netsh.exe는 전용 규칙이 없어 657(add·delete 공용)로 온다."""
     r = ctx["db"].execute(
-        "SELECT uid, ts FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id=? AND ts>=? AND raw LIKE ?"
-        " ORDER BY ts LIMIT 1", (p["agent_id"], rule_id, resp["requested_at"] - 2000, f'%"{p["src_ip"]}"%')).fetchone()  # JSON 문자열 값 전체 일치
+        "SELECT uid, ts, rule_id FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id IN (?, '657') AND ts>=?"
+        " AND raw LIKE ? AND raw LIKE ? ORDER BY ts LIMIT 1",
+        (p["agent_id"], "651" if command == "add" else "652", resp["requested_at"] - 2000,
+         f'%"{p["src_ip"]}"%', f'%"command":"{command}"%')).fetchone()  # JSON 문자열 값 전체 일치
     return r
 
 
 def _fw_verify(ctx, p, resp):
-    r = _ar_alert(ctx, p, resp, "651")
+    r = _ar_alert(ctx, p, resp, "add")
     if r:
         incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 적용 관측")
-        return True, f"에이전트 {p['agent_id']}에서 차단 적용 관측 (규칙 651, {r['uid']})"
-    return False, "규칙 651(firewall-drop 적용) 경보가 아직 관측되지 않음"
+        return True, f"에이전트 {p['agent_id']}에서 차단 적용 관측 (규칙 {r['rule_id']}, {r['uid']})"
+    return False, "차단 적용 경보(규칙 651, Windows는 657)가 아직 관측되지 않음"
 
 
 def _await_unblock(ctx, p):
@@ -130,11 +136,11 @@ def _await_unblock(ctx, p):
 
 
 def _unblock_verify(ctx, p, resp):
-    r = _ar_alert(ctx, p, resp, "652")
+    r = _ar_alert(ctx, p, resp, "delete")
     if r:
         incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 해제 관측")
-        return True, f"timeout 만료로 차단 해제 관측 (규칙 652, {r['uid']})"
-    return False, "규칙 652(firewall-drop 해제) 경보가 아직 관측되지 않음"
+        return True, f"timeout 만료로 차단 해제 관측 (규칙 {r['rule_id']}, {r['uid']})"
+    return False, "차단 해제 경보(규칙 652, Windows는 657)가 아직 관측되지 않음"
 
 
 IP = {"type": "ip", "required": True}
@@ -158,16 +164,16 @@ ACTIONS = {
         execute=_incident_update),
     "wazuh.ar.firewall_drop": dict(
         title="Wazuh Active Response: 출발지 IP 차단(시간 제한)", target="agent",
-        effect="대상 에이전트의 호스트 방화벽에서 src_ip를 DROP. timeout 뒤 에이전트(execd)가 자동 해제",
+        effect="대상 에이전트의 호스트 방화벽에서 src_ip를 차단(Linux firewall-drop, Windows netsh). timeout 뒤 에이전트(execd)가 자동 해제",
         permission="approval", reversible="가역(timeout 자동 해제)",
         method="Wazuh Server API PUT /active-response (대응 전용 RBAC 계정)",
-        verify_desc="대상 에이전트 active-responses.log → 규칙 651 경보 관측",
-        rollback_desc="timeout 만료 시 자동 해제 → 규칙 652 경보로 확인(wazuh.ar.await_unblock)",
+        verify_desc="대상 에이전트 active-responses.log → 규칙 651(Windows는 657) 경보 관측",
+        rollback_desc="timeout 만료 시 자동 해제 → 규칙 652(Windows는 657) 경보로 확인(wazuh.ar.await_unblock)",
         schema={"agent_id": {"type": "str", "required": True, "pattern": r"^\d{3,}$"}, "src_ip": IP},
         execute=_fw_drop, verify=_fw_verify, verify_timeout=90),
     "wazuh.ar.await_unblock": dict(
         title="차단 만료·복구 확인", target="agent", effect="변경 없음(관측만)", permission="auto",
-        reversible="해당 없음", method="events.db에서 규칙 652 경보 대기", verify_desc="규칙 652 경보 관측", rollback_desc="-",
+        reversible="해당 없음", method="events.db에서 해제 경보 대기", verify_desc="규칙 652(Windows는 657) 경보 관측", rollback_desc="-",
         schema={"agent_id": {"type": "str", "required": True, "pattern": r"^\d{3,}$"}, "src_ip": IP},
         execute=_await_unblock, verify=_unblock_verify, verify_timeout=300),
 }

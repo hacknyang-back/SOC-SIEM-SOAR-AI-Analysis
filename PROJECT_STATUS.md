@@ -2,6 +2,30 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
+## STEP 03 — 수집 범위 확장과 새 설치 검증 (2026-12-11 17시 시작, **18시 사용자 지시로 중단. 네 항목 모두 실증 전**)
+사용자 지시: 8시간 연속 실행 안 함, 서브에이전트는 꼭 필요할 때만, push 안 함, 토큰·비밀번호 값 출력 금지, 측정은 5분 단위.
+
+**12-11 18:00 마감 시점 요약** (상세와 붙여 넣기 블록은 `docs/STEP03_REPORT.md`)
+- **완료**: Windows 설치·시험 스크립트 작성, 차단 플레이북의 Windows 경로(netsh180, 규칙 657 검증)와 테스트, Manager의 Syslog 수신(db2 주소만)·netsh 대응 정의·UFW 규칙 적용, db-02 JSON 파일 소스 중앙 등록, 측정기에 CPU 사용률 추가, 2노드 기준선 5분 측정(`evidence/step03/`), 새 복제본에서 의존성 설치·테스트·개발 서버 확인과 README 수정. 자동 테스트 50건 통과. 설치 경로(`/opt`)에 배포됨.
+- **미완료(실증 0건)**: 1 Windows 수집·문장·사건·대응·Sysmon, 2 Syslog·JSON 실제 전송과 화면 확인, 3 깨끗한 VM 설치, 4 3노드 실측과 4 GiB 운영 범위 갱신. 모두 사용자 작업(아래 표)이 먼저다.
+- **Windows 차단 작업이 안 된 원인**: 실패한 것이 아니라 **한 번도 실행하지 못했다.** winuser에 에이전트가 아직 없다(블록 ①을 사용자가 붙여 넣기 전). 그래서 netsh 차단은 스텁 테스트로만 확인했고 실제 Windows에서의 동작(방화벽이 꺼져 있으면 효과 없음, 657 경보의 실제 모양)은 모른다. 함께 막힌 것 하나: PowerShell 스크립트의 문법을 미리 검사하려고 PowerShell을 내려받아 실행하려 했으나 권한 정책(자동 모드 분류기)이 거부했다 → 우회하지 않았고, 두 스크립트는 **문법 검사 없이** 사용자에게 전달된 상태다. 첫 실행에서 구문 오류가 날 수 있다.
+- **다음 첫 작업**: `sudo /var/ossec/bin/agent_control -l`로 winuser 연결 여부를 본다. 없으면 사용자에게 블록 ①·②·④와 새 VM을 다시 요청한다(보고서 부록 A·B·C).
+- 측정 중 실수 기록: 처음 시작한 10분 측정은 대기에 걸린 테스트 프로세스가 CPU를 쓰는 중이어서 3분 만에 버렸고(파일 삭제), 테스트 실패 1건(영어 사전 누락)이 있는 코드를 한 번 배포했다가 2분 뒤 고쳐 다시 배포했다.
+
+| 항목 | 상태 | 비고 |
+|---|---|---|
+| 1 Windows(Scenario 03) | **사용자 대기** — winuser에 블록 ①(설치)·②(시험 이벤트)를 붙여 넣어야 함 | 준비 끝: `install-windows-agent.ps1`(비밀번호는 숨김 입력, authd.pass 삭제, 감사 정책), `windows-scenario03.ps1`, `pb-block-ip`의 Windows 경로(netsh180, 규칙 657로 검증), Manager에 netsh Active Response 정의. **PowerShell 두 스크립트는 문법 검사도 실행도 못 했다** |
+| 2 Syslog·JSON(Scenario 02) | **사용자 대기** — db2에 블록 ④를 붙여 넣어야 함 | 준비 끝: Manager 514/udp·tcp(192.168.111.30만 허용, .155에 바인딩), db-02의 `/var/log/hnsoc-s02/eve.json`을 중앙 설정(agent.conf)으로 등록, UFW 차단 규칙 100200·100201. logtest로만 확인 |
+| 3 새 설치 검증 | **사용자 대기** — 새 VM(Ubuntu 22.04)과 SSH 키 등록 요청함 | 이 VM에서 한 것: 저장소를 새로 복제해 의존성 설치·테스트 통과. README 개발 서버 절차가 새 복제본에서 실패하던 것 수정 |
+| 4 3노드 실측 | winuser 연결 뒤 | `scripts/measure`에 CPU 사용률(전체·프로세스군별) 추가. 2노드 기준선 5분: `evidence/step03/` |
+
+- **다음 세션이 먼저 볼 것**: `sudo /var/ossec/bin/agent_control -l`(winuser가 붙었는지), db2 이벤트가 왔는지(`location`이 192.168.111.30 또는 `hnsoc-s02`), 사용자가 새 VM의 IP·계정을 알려 줬는지.
+- 붙여 넣기 블록은 저장소에서 다시 만든다: `docs/DATA_SOURCES.md` 2절(①), `windows-scenario03.ps1`을 같은 방식으로 감싸고 끝에 `-AllowSmbFrom 192.168.111.155,192.168.111.156`(②), db2 블록(④)은 `docs/STEP03_REPORT.md` 부록.
+- Syslog로 들어온 이벤트는 자산이 Manager(000)로 찍힐 것으로 예상한다 → 실제 데이터를 본 뒤 문장의 자산 이름과 권장 대응 문구를 고칠지 결정(아직 손대지 않음).
+- winuser가 붙은 뒤 할 일: 문장 틀(60122 등) 실데이터 확인 → .156에서 SMB 로그온 실패(파이썬 `smbprotocol`을 스크래치 venv에 설치) → 사건 → 승인 → netsh 차단 확인 → 자동 해제 → Sysmon 부담 측정(선택 항목) → 정리 블록(`-Cleanup`).
+- 새로 만든 것: SSH 키 `~/.ssh/hnsoc_step03`(새 VM 접속용, STEP 03이 끝나면 삭제).
+- 열어 둔 것: Manager 514/udp·tcp(db2 주소만). 시험이 끝나고 계속 쓰지 않으면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`.
+
 ## STEP 02 — 실제 사용 제품 완성도 (2026-12-11 오후 시작)
 사용자 지시: 새 기능보다 기존 기능이 화면에서 진짜 동작하는지가 우선. 8시간 연속 실행 안 함, push 안 함, 토큰·비밀번호 값 출력 금지.
 

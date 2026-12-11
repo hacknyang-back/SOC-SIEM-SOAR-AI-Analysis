@@ -61,7 +61,7 @@ sudo bash scripts/verify_install.sh
 sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변경
 ```
 
-에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Linux는 Ubuntu 22.04에서 확인, Windows용 `install-windows-agent.ps1`은 미검증).
+에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Ubuntu 22.04에서 확인). Windows는 관리자 PowerShell에서 `install-windows-agent.ps1 -Manager <SOC IP>`(등록 비밀번호는 보이지 않게 묻는다. 아직 실제 Windows에서 실행해 보지 못했다). Syslog·JSON 파일 소스는 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## 운영
 
@@ -80,7 +80,11 @@ sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pytest tests -q                       # Fixture 기반 테스트(실연동 증거 아님)
-HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 개발 서버
+
+# 개발 서버(https://127.0.0.1:8443). var/는 저장소에 없으므로 인증서와 설정을 먼저 만든다
+bash scripts/gen-tls.sh var/tls
+printf 'web: {tls_cert: %s/var/tls/server.crt, tls_key: %s/var/tls/server.key}\n' "$PWD" "$PWD" > var/dev.yaml
+HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 첫 실행 때 var/initial-admin-password가 생긴다
 ```
 
 ## 문서

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """자원·지연 측정기. N초 동안 5초 간격으로 표본을 CSV에 쓰고 요약(JSON)을 남긴다.
   scripts/measure --label S1 --seconds 900 --out evidence/M08
-측정 항목: MemAvailable, swap 사용, 프로세스군별 RSS(wazuh / hnsoc-web / hnsoc-ingest), load, 디스크,
+측정 항목: MemAvailable, swap 사용, 프로세스군별 RSS·CPU(wazuh / hnsoc-web / hnsoc-ingest), 전체 CPU 사용률, load, 디스크,
 events.db 크기·건수 증가(EPS), 반입 지연(최근 1분 p95), OOM kill 횟수(/proc/vmstat).
 swap·탐지 설정은 건드리지 않는다. 읽기만 한다."""
 import argparse
@@ -32,9 +32,28 @@ def oom_kills():
     return 0
 
 
-def rss_by_group():
-    """프로세스군별 RSS 합(MiB). 공유 페이지가 중복 계산될 수 있어 상한값이다."""
-    g = {"wazuh": 0, "hnsoc_web": 0, "hnsoc_ingest": 0, "claude": 0}
+GROUPS = ("wazuh", "hnsoc_web", "hnsoc_ingest", "claude")
+TICK = os.sysconf("SC_CLK_TCK")
+
+
+def cpu_times():
+    """(바쁜 틱, 전체 틱). 전체 코어 합이고 iowait는 바쁜 쪽에 넣지 않는다."""
+    v = [int(x) for x in open("/proc/stat").readline().split()[1:9]]
+    return sum(v) - v[3] - v[4], sum(v)
+
+
+def cpu_pcts(prev, cur, dt):
+    """pid별 누적 틱 {pid: (군, 틱)} 두 표본 → 군별 CPU %(코어 하나 = 100). 두 표본에 모두 있는 pid만 센다."""
+    out = dict.fromkeys(GROUPS, 0.0)
+    for pid, (key, t) in cur.items():
+        if pid in prev and prev[pid][0] == key:
+            out[key] += max(t - prev[pid][1], 0)
+    return {k: round(v / TICK / dt * 100, 1) for k, v in out.items()}
+
+
+def rss_by_group(ticks=None):
+    """프로세스군별 RSS 합(MiB). 공유 페이지가 중복 계산될 수 있어 상한값이다. ticks를 주면 pid별 누적 CPU 틱을 채운다."""
+    g = dict.fromkeys(GROUPS, 0)
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             cmd = open(f"/proc/{pid}/cmdline", "rb").read().replace(b"\0", b" ").decode("utf-8", "replace")
@@ -46,6 +65,12 @@ def rss_by_group():
                "claude" if "claude" in cmd.split(" ")[0] else None)
         if key:
             g[key] += rss
+            if ticks is not None:
+                try:
+                    st = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+                    ticks[pid] = (key, int(st[11]) + int(st[12]))  # utime + stime
+                except (OSError, IndexError, ValueError):
+                    pass
     return {k: round(v / 1024, 1) for k, v in g.items()}
 
 
@@ -78,16 +103,27 @@ def main():
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     base = os.path.join(a.out, f"measure-{a.label}-{stamp}")
     cols = ["time", "mem_available_mib", "swap_used_mib", "rss_wazuh_mib", "rss_hnsoc_web_mib", "rss_hnsoc_ingest_mib",
-            "rss_claude_mib", "load1", "disk_free_gib", "events_db_mib", "events_total", "eps", "ingest_delay_p95_ms", "oom_kills"]
+            "rss_claude_mib", "load1", "disk_free_gib", "events_db_mib", "events_total", "eps", "ingest_delay_p95_ms", "oom_kills",
+            "cpu_pct", "cpu_wazuh_pct", "cpu_hnsoc_web_pct", "cpu_hnsoc_ingest_pct"]
     rows, oom0, last_total, last_t = [], oom_kills(), None, None
+    last_cpu, last_ticks = None, None
     end = time.monotonic() + a.seconds
     with open(base + ".csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
         while True:
-            m, g = meminfo(), rss_by_group()
+            ticks = {}
+            m, g = meminfo(), rss_by_group(ticks)
             total, p95, _n = db_stats(cfg["events_db"])
             t = time.monotonic()
+            cpu = cpu_times()
+            if last_cpu:  # 첫 표본은 비교할 앞 표본이 없어 비운다
+                pc = cpu_pcts(last_ticks, ticks, t - last_t)
+                cpus = [round((cpu[0] - last_cpu[0]) / max(cpu[1] - last_cpu[1], 1) * 100, 1),
+                        pc["wazuh"], pc["hnsoc_web"], pc["hnsoc_ingest"]]
+            else:
+                cpus = [None] * 4
+            last_cpu, last_ticks = cpu, ticks
             eps = round((total - last_total) / (t - last_t), 1) if total is not None and last_total is not None else 0
             last_total, last_t = total, t
             st = os.statvfs(cfg["data_dir"])
@@ -95,7 +131,7 @@ def main():
             row = [datetime.now(timezone.utc).isoformat(timespec="seconds"), round(m["MemAvailable"] / 1024),
                    round((m["SwapTotal"] - m["SwapFree"]) / 1024), g["wazuh"], g["hnsoc_web"], g["hnsoc_ingest"], g["claude"],
                    os.getloadavg()[0], round(st.f_bavail * st.f_frsize / 2**30, 1), round(size / 2**20, 1), total, eps,
-                   p95, oom_kills() - oom0]
+                   p95, oom_kills() - oom0] + cpus
             w.writerow(row)
             f.flush()
             rows.append(dict(zip(cols, row)))
@@ -110,8 +146,11 @@ def main():
         "label": a.label, "seconds": a.seconds, "samples": len(rows), "started": rows[0]["time"], "ended": rows[-1]["time"],
         "mem_total_mib": round(meminfo()["MemTotal"] / 1024), "mem_available_min_mib": min(col("mem_available_mib")),
         "swap_used_max_mib": max(col("swap_used_mib")), "swap_used_start_mib": rows[0]["swap_used_mib"],
-        "rss_max_mib": {k: max(col(f"rss_{k}_mib")) for k in ("wazuh", "hnsoc_web", "hnsoc_ingest", "claude")},
-        "load1_max": max(col("load1")), "eps_avg": round(sum(col("eps")) / max(len(rows) - 1, 1), 1), "eps_max": max(col("eps")),
+        "rss_max_mib": {k: max(col(f"rss_{k}_mib")) for k in GROUPS},
+        "load1_max": max(col("load1")), "cpus": os.cpu_count(),
+        # cpu_pct는 전체 코어 대비(100 = 모든 코어가 바쁨), 군별 값은 코어 하나 대비(100 = 코어 하나)
+        "cpu_pct": {k: {"avg": round(sum(v) / len(v), 1), "p95": sorted(v)[int(len(v) * .95) - 1], "max": max(v)}
+                    for k, v in ((k or "all", col(f"cpu_{k}{'_' if k else ''}pct")) for k in ("", "wazuh", "hnsoc_web", "hnsoc_ingest")) if v}, "eps_avg": round(sum(col("eps")) / max(len(rows) - 1, 1), 1), "eps_max": max(col("eps")),
         "events_added": (rows[-1]["events_total"] or 0) - (rows[0]["events_total"] or 0),
         "ingest_delay_p95_ms_worst": delays[-1] if delays else None,
         "ingest_delay_p95_ms_median": delays[len(delays) // 2] if delays else None,

@@ -12,7 +12,8 @@ IP = "203.0.113.7"
 
 class StubWazuh:
     agents = [{"id": "000", "name": "soc", "status": "active", "ip": "127.0.0.1"},
-              {"id": "001", "name": "web-01", "status": "active", "ip": "192.168.111.161"}]
+              {"id": "001", "name": "web-01", "status": "active", "ip": "192.168.111.161"},
+              {"id": "002", "name": "win-01", "status": "active", "ip": "192.168.111.162", "os": {"platform": "windows"}}]
 
     def __init__(self, ev, observe=True):
         self.ev, self.observe, self.calls = ev, observe, []
@@ -22,13 +23,15 @@ class StubWazuh:
 
     def active_response(self, agent_id, command, arguments=None, alert=None):
         self.calls.append((agent_id, command, alert))
-        if self.observe:  # 에이전트의 active-responses.log가 경보로 돌아온 상황(적용 651, 만료 652)
-            for n, rule in enumerate(("651", "652")):
-                line = json.dumps({"timestamp": "2099-01-01T00:00:0%d.000+0000" % n, "id": f"ar.{rule}.{len(self.calls)}",
+        if self.observe:  # 에이전트의 active-responses.log가 경보로 돌아온 상황(적용 651, 만료 652, Windows netsh는 둘 다 657)
+            for n, (rule, cmd) in enumerate((("651", "add"), ("652", "delete"))):
+                rule = "657" if command.startswith("netsh") else rule
+                line = json.dumps({"timestamp": "2099-01-01T00:00:0%d.000+0000" % n, "id": f"ar.{rule}.{cmd}.{len(self.calls)}",
                                    "agent": {"id": agent_id, "name": "web-01"}, "rule": {"id": rule, "level": 3,
                                    "description": "Host Blocked/Unblocked by firewall-drop Active Response"},
-                                   "data": {"parameters": {"alert": {"data": {"srcip": alert["data"]["srcip"]}}}},
-                                   "full_log": f"active-response/bin/firewall-drop {alert['data']['srcip']}"})
+                                   "data": {"command": cmd, "parameters": {"alert": {"data": {"srcip": alert["data"]["srcip"]}}}},
+                                   "full_log": f"active-response/bin/firewall-drop {alert['data']['srcip']}"},
+                                  separators=(",", ":"))  # Wazuh의 JSON 출력처럼 공백 없이
                 self.ev.execute(INSERT_SQL, normalize(line, "alert", 1, n, db.now_ms()))
         return {"affected_items": [agent_id]}
 
@@ -138,8 +141,8 @@ def test_block_verification_needs_the_exact_ip(env):
     c, cfg, w, iid = env
     w.active_response("001", "firewall-drop180", alert={"data": {"srcip": "198.51.100.10"}})
     ctx = {"db": c}
-    hit = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.10"}, {"requested_at": 0}, "651")
-    miss = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.1"}, {"requested_at": 0}, "651")
+    hit = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.10"}, {"requested_at": 0}, "add")
+    miss = soar._ar_alert(ctx, {"agent_id": "001", "src_ip": "198.51.100.1"}, {"requested_at": 0}, "add")
     assert hit and miss is None
 
 
@@ -158,3 +161,13 @@ def test_malformed_playbook_file_does_not_break_the_list(env, tmp_path):
     assert pbs["pb-bad"]["_errors"]
     with pytest.raises(soar.ActionError):
         soar.request_run(c, cfg, "pb-bad", iid, {}, "analyst1")
+
+
+def test_windows_agent_uses_netsh_and_is_verified_by_rule_657(env):
+    c, cfg, w, iid = env
+    rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "002", "src_ip": IP}, "analyst1")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    soar.approve(c, rid, "admin", run_row(c, rid)["params_hash"], reason="lab")
+    soar.execute(c, cfg, rid, sleep=nosleep)
+    assert [call[1] for call in w.calls] == ["netsh180"]
+    assert run_row(c, rid)["status"] == "succeeded" and steps(c, rid)["await-unblock"] == "succeeded"
