@@ -5,6 +5,8 @@ set -euo pipefail
 APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
 UNITS="hnsoc-ingest hnsoc-web"
 need_root() { [ "$(id -u)" = 0 ] || { echo "root 권한이 필요합니다: sudo soc-ctl $*" >&2; exit 1; }; }
+# 백업 폴더는 서비스 계정이 쓸 수 있다. 그 안에서 root로 만들거나 지우면 심볼릭 링크·이름 조작에 끌려가므로 서비스 계정 권한으로 한다.
+as_hnsoc() { (cd / && sudo -u hnsoc "$@"); }   # cd /: 호출한 사람의 현재 폴더를 서비스 계정이 못 읽을 수 있다
 py() { sudo -u hnsoc env HNSOC_CONFIG=$ETC/soc.yaml "$APP/.venv/bin/python" "$@"; }
 
 case "${1:-}" in
@@ -21,7 +23,7 @@ case "${1:-}" in
     # SQLite 온라인 백업(서비스 중에도 일관). 설정·플레이북 포함, 비밀값(secrets.env)과 TLS 키는 포함하지 않는다.
     need_root "$@"
     out="$DATA/backups/hnsoc-backup-$(date +%Y%m%d-%H%M%S)${HNSOC_BACKUP_TAG:+-$HNSOC_BACKUP_TAG}"
-    install -d -o hnsoc -g hnsoc -m 0750 "$out"
+    as_hnsoc mkdir -m 0750 "$out"   # 이미 있으면(누가 먼저 만들어 뒀으면) 여기서 멈춘다
     py - "$DATA" "$out" "${2:-}" <<'PY'
 import sqlite3, sys
 data, out, with_events = sys.argv[1], sys.argv[2], sys.argv[3] == "--with-events"
@@ -33,9 +35,8 @@ for name in ["soc.db"] + (["events.db"] if with_events else []):
     dst.close(); src.close()
     print("backed up", name)
 PY
-    cp -p "$ETC/soc.yaml" "$out/"; cp -rp "$DATA/playbooks" "$out/" 2>/dev/null || true
-    tar -C "$(dirname "$out")" -czf "$out.tar.gz" "$(basename "$out")" && rm -rf "$out"
-    chown hnsoc:hnsoc "$out.tar.gz"; chmod 640 "$out.tar.gz"
+    as_hnsoc cp "$ETC/soc.yaml" "$out/"; as_hnsoc cp -r "$DATA/playbooks" "$out/" 2>/dev/null || true
+    as_hnsoc sh -c 'umask 027; tar -C "$1" -czf "$2.tar.gz" "$3" && rm -rf "$2"' sh "$(dirname "$out")" "$out" "$(basename "$out")"
     echo "$out.tar.gz"
     ;;
   restore)
@@ -64,7 +65,8 @@ PY
     # 배포 직전 백업은 이름에 -deploy를 붙이고 최근 N개만 남긴다(기본 5, HNSOC_DEPLOY_BACKUPS). 직접 만든 백업은 지우지 않는다.
     HNSOC_BACKUP_TAG=deploy "$0" backup >/dev/null
     keep="${HNSOC_DEPLOY_BACKUPS:-5}"; case "$keep" in ''|*[!0-9]*|0) keep=5;; esac
-    ls -1 "$DATA/backups"/hnsoc-backup-*-deploy.tar.gz 2>/dev/null | sort -r | tail -n +$((keep + 1)) | xargs -r rm -f --
+    as_hnsoc find "$DATA/backups" -maxdepth 1 -type f -regextype posix-extended -regex '.*/hnsoc-backup-[0-9]{8}-[0-9]{6}-deploy\.tar\.gz' -print0 \
+      | sort -zr | tail -z -n +$((keep + 1)) | as_hnsoc xargs -0 -r rm -f --
     bash "$src/scripts/install.sh" --no-start
     systemctl restart $UNITS; sleep 4; "$0" status
     ;;
