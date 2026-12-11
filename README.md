@@ -18,7 +18,9 @@
 실제 **Wazuh Manager 4.14.11**과 Linux 에이전트 1대로 핵심 흐름을 확인했습니다.
 
 - 확인한 것: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), 백업·복구·재설치.
-- 아직 확인하지 않은 것: AI 실분석(토큰 필요), 에이전트 중지 실험, Windows 수집(Scenario 03), 외부 센서 연동(Scenario 02).
+- 그 뒤 확인한 것: AI 실분석(구독 토큰), 에이전트 정지·복귀 시 화면 표시.
+- 아직 확인하지 않은 것: Windows 수집(Scenario 03), 외부 센서 연동(Scenario 02), 외부 제품 연동, 8시간 연속 실행.
+- 최종 보고서: [docs/FINAL_REPORT_STEP01.md](docs/FINAL_REPORT_STEP01.md)
 - 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로, 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
 
 ## 구성

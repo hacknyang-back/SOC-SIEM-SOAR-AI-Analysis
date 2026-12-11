@@ -10,7 +10,7 @@
 | D1 | Manager 단독 동작, 전용 RBAC 계정으로 API 사용 | VERIFIED | Indexer·Dashboard·Filebeat 미설치, 기본 비밀번호 거부, 조회/대응 계정 분리, API는 127.0.0.1. `evidence/M01` |
 | D2 | alerts/archives 반입, 경보·이벤트 구분 검색 | VERIFIED | 원본 줄 수 = DB 건수(회전·압축본 포함). `evidence/M02`, `scripts/verify_counts.py` |
 | D3 | `kill -9`·회전 뒤 유실 0·중복 0 | VERIFIED (한 가지 제외) | 부하 중 kill -9 두 번, 정지 중 자정 회전(gz) 복구. **반입기가 켜진 채 자정을 넘기는 경우는 Fixture 테스트만** |
-| D4 | 상태 화면이 실제와 일치(에이전트 중지 실험) | VERIFIED (복귀 확인 제외) | db2 에이전트 정지 → 자산 화면 disconnected, 대시보드 1/2, 데이터 소스 "수집 장애". 반입기 정지 → 엔진 상태 failed·머리글 down, 재시작 뒤 ok. `evidence/M04/D4-agent-stop.txt`. **에이전트를 다시 켠 뒤 active로 돌아오는 것은 아직 확인 전.** Manager 정지 실험은 안 함 |
+| D4 | 상태 화면이 실제와 일치(에이전트 중지 실험) | VERIFIED | db2 에이전트 정지 → 자산 화면 disconnected, 대시보드 1/2, 데이터 소스 "수집 장애". 반입기 정지 → 엔진 상태 failed·머리글 down, 재시작 뒤 ok. `evidence/M04/D4-agent-stop.txt`. 에이전트 재시작 뒤 Active·2/2·수집 이상 없음으로 복귀(12-11 14:09). Manager 정지 실험은 안 함 |
 | D5 | Scenario 01A, 01B | VERIFIED | `evidence/scenario01` (2.3절) |
 | D6 | AI 실제 분석 1건, 근거 ID 검증·마스킹, 미연결 표시 | VERIFIED (마스킹은 자동 테스트) | 서비스 계정(hnsoc)+구독 토큰으로 연결 테스트 3.2초, 사건 #3 실분석 12초(claude-sonnet-5-5, 증거 18건 전송, 근거 ID 11개 모두 보낸 범위 안, 타임라인에 '의견'으로 기록, 사건 상태·대응 변화 없음). 미연결 표시도 실서버에서 확인. `evidence/M06/D6-ai-analysis.txt`. 이 사건의 로그에는 가릴 비밀값이 없어(마스킹 0건) **실분석에서 마스킹이 걸리는 것은 보지 못했다** |
 | D7 | 역할 기반 권한이 서버에서 동작 | VERIFIED | 실서버에 viewer·analyst 계정으로 요청: 금지 동작 403, 거부 감사 기록. `evidence/M07/D7-rbac-live.txt` |
@@ -18,7 +18,7 @@
 | D9 | 10만 건 검색 벤치 | 통과 (합성 데이터) | 4절. 실데이터 47만 건에서의 화면 응답은 2.4절 |
 | D10 | install.sh / soc-ctl로 설치·시작·중지·상태·백업·복구 | VERIFIED | `evidence/M09`. 재설치는 코드·가상환경 삭제 뒤 수행(새 VM·스냅샷 복원은 아님) |
 | D11 | 다른 VM·제품 무변경, SSH 유지 | 확인 | db2에는 사용자가 에이전트를 직접 설치. 01B에서 db2에 차단 규칙이 180초 들어갔다 자동 해제됨(관리 주소 경로는 유지 확인). ufw 미변경 |
-| D12 | 문서 | 작성됨 | 최종 보고서(`docs/FINAL_REPORT_STEP01.md`)는 아직 없다 |
+| D12 | 문서 | 작성됨 | 최종 보고서 `docs/FINAL_REPORT_STEP01.md` |
 | D13 | 외부 제품 없이 핵심 동작, 등록 경로 명시 | VERIFIED(독립 동작) / NOT TESTED(외부 등록) | Connector 0개로 위 전부 수행. 외부 제품 등록은 대상 미제공 |
 
 ## 2. 실제 엔진 시험 결과
@@ -196,7 +196,7 @@ RSS는 프로세스별 합이라 공유 페이지가 겹쳐 실제보다 크게 
 
 | 시험 | 필요한 것 |
 |---|---|
-| D4의 복귀(에이전트 재시작 → active), Manager 정지 시 표시 | db2에서 `sudo systemctl start wazuh-agent` |
+| Manager 정지 시 화면 표시 | 에이전트 재연결에 영향을 주므로 일정 협의 |
 | AI: 비밀값이 든 로그의 실분석(마스킹 확인), AI Monitoring 자동 예약, S4에 AI 부하 포함 | 시간 |
 | 반입기가 켜진 채 자정 회전 | 하룻밤 켜 둔 뒤 `sudo python3 scripts/verify_counts.py` |
 | Scenario 02 (외부 센서) | Suricata·Aegis 등 센서 |

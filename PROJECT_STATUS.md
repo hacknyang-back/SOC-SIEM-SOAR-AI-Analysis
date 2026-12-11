@@ -3,7 +3,7 @@
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
 ## 현재 위치 (2026-12-11 오전 갱신)
-- **12-11 14:12 갱신: D4 복귀 확인 끝(db-02 Active, 개요 2/2·수집 이상 없음, `evidence/M04`). Wazuh API 계정 hnsoc-ro·hnsoc-ar 비밀번호 교체 끝(새 값 로그인 성공, 옛 값 거부, 콘솔 연결 테스트 성공, `evidence/M01/05`). UI 전후 캡처는 `evidence/ui/before`(9)·`after`(20)에 커밋돼 있다. 남은 것: `docs/FINAL_REPORT_STEP01.md`(사용자가 12-11에 쓰라고 지시, 사용량 한도로 미작성) → 임시물 정리.**
+- **12-11 14:12 갱신: D4 복귀 확인 끝(db-02 Active, 개요 2/2·수집 이상 없음, `evidence/M04`). Wazuh API 계정 hnsoc-ro·hnsoc-ar 비밀번호 교체 끝(새 값 로그인 성공, 옛 값 거부, 콘솔 연결 테스트 성공, `evidence/M01/05`). UI 전후 캡처는 `evidence/ui/before`(9)·`after`(20)에 커밋돼 있다. `docs/FINAL_REPORT_STEP01.md` 작성 끝. 남은 것: 임시물 정리(사용자 지시 대기), 미검증 목록은 최종 보고서 9절.**
 - **주의: 12-11 14:10 비밀번호 교체 검증 스크립트의 버그로 AI 토큰 값이 작업 세션 출력에 한 번 찍혔다(저장소·커밋에는 없음, 증거 파일에서 삭제 확인). 사용자에게 토큰 재발급을 권고했다.** 14:08에 사용자가 secrets.env를 편집한 뒤 토큰 줄에 키 이름이 다시 없어 `CLAUDE_CODE_OAUTH_TOKEN=`을 붙였다.
 - **12-11 오후: D3 자정 회전, S2 지연 원인, db2(db-02, agent 001) 연결, Scenario 01B, 1시간 연속 측정(S2~S4), 성능 수정 2건과 재측정, D7 실요청 확인까지 끝. 남은 것: D4 에이전트 중지 실험(사용자가 db2에서 에이전트 정지), AI 실분석(토큰), 최종 보고서.**
 - **현재 마일스톤: M9(4 GiB 측정) 진행 중 중단.** M1·M2는 실증 끝, M4는 01A까지 실증, M9는 S1·S2·백업/복구·재설치까지.
@@ -75,4 +75,4 @@
 - `pkill -f soc.web`은 자기 셸까지 죽인다 → `pkill -f "python -m [s]oc\.w[e]b"`를 별도 호출로.
 - 화면 캡처: 스크래치패드의 playwright-core + chromium-headless-shell(`~/.cache/ms-playwright`). 제품 의존성 아님.
 - 커밋 메시지 끝: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
-- 자동 테스트: `.venv/bin/python -m pytest tests -q` → 42건 통과(2026-12-11).
+- 자동 테스트: `.venv/bin/python -m pytest tests -q` → 47건 통과(2026-12-11).
