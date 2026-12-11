@@ -1,0 +1,597 @@
+[
+ {
+  "area": "사전 확인",
+  "button": "db-02 에이전트",
+  "expect": "agent 001 Active",
+  "ok": true,
+  "actual": "   ID: 001, Name: db-02, IP: any, Active"
+ },
+ {
+  "area": "사전 확인",
+  "button": "보조 주소",
+  "expect": "192.168.111.156 추가, db2:22 연결",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사전 확인",
+  "button": "관리 주소",
+  "expect": "192.168.111.155 → db2:22 연결",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "탐지",
+  "button": "db2 SSH 실패 8회",
+  "expect": "경보 5710·5712가 db-02에서 도착",
+  "ok": true,
+  "actual": "[{\"rule_id\":\"5710\",\"n\":7},{\"rule_id\":\"5712\",\"n\":1}]"
+ },
+ {
+  "area": "탐지",
+  "button": "상관분석",
+  "expect": "사건이 자동으로 만들어짐",
+  "ok": true,
+  "actual": "{\"id\":23,\"title\":\"반복 인증 실패 — 192.168.111.156\",\"status\":\"new\",\"severity\":\"high\",\"risk_score\":70}"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "활성화",
+  "expect": "DB 활성",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "시스템 설정",
+  "button": "활성화",
+  "expect": "감사 기록 user.disable",
+  "ok": true,
+  "actual": "user.disable"
+ },
+ {
+  "area": "시스템 설정",
+  "button": "저장(역할 analyst, 승인 권한 없음)",
+  "expect": "DB 역할 analyst·responder 0",
+  "ok": true,
+  "actual": "{\"r\":\"analyst\",\"p\":0}"
+ },
+ {
+  "area": "보안 개요",
+  "button": "지금 처리할 일 › 담당자 없는 사건",
+  "expect": "담당자 없는 사건 목록",
+  "ok": true,
+  "actual": "/incidents?status=open&assignee=none"
+ },
+ {
+  "area": "보안 개요",
+  "button": "지금 처리할 일 › 담당자 없는 사건",
+  "expect": "방금 생긴 사건이 목록에 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 문장 클릭",
+  "expect": "사건 상세(개요 탭)",
+  "ok": true,
+  "actual": "/incidents/23"
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 문장 클릭",
+  "expect": "제목이 사람 말 문장",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 문장 클릭",
+  "expect": "위험 점수 분해 카드",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 센터",
+  "button": "사건 문장 클릭",
+  "expect": "권장 대응 목록",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "담당자 지정(나)",
+  "expect": "DB 담당자",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "담당자 지정(나)",
+  "expect": "감사 기록",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 조사 중",
+  "expect": "DB 상태",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 행 클릭",
+  "expect": "db-02의 실제 로그",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 행 클릭",
+  "expect": "해시 일치",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "요청 안내",
+  "ok": true,
+  "actual": "AI 분석을 요청했습니다. 끝나면 이 화면에 결과가 나타납니다."
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "감사 기록 ai.request",
+  "ok": true,
+  "actual": "ai.request"
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "분석 완료",
+  "ok": true,
+  "actual": "done  13483ms"
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "보낸 증거 범위 밖 인용 없음",
+  "ok": true,
+  "actual": "[]"
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "화면에 결과와 근거 버튼",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "이 사건 AI 분석 요청",
+  "expect": "\"의견\"으로 표시되고 사건 상태는 그대로",
+  "ok": true,
+  "actual": "investigating"
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "근거 번호 클릭",
+  "expect": "그 증거가 서랍에 열림",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "평가 기록(채택)",
+  "expect": "DB 평가",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "평가 기록(채택)",
+  "expect": "감사 기록 ai.evaluate",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·AI",
+  "button": "평가 기록(채택)",
+  "expect": "화면에 평가 표시",
+  "ok": true,
+  "actual": "평가를 기록했습니다"
+ },
+ {
+  "area": "사건 상세",
+  "button": "권장 플레이북 준비",
+  "expect": "대응 탭, 대상이 채워짐",
+  "ok": true,
+  "actual": "{\"pb\":\"pb-block-ip\",\"agent\":\"001\",\"ip\":\"192.168.111.156\",\"has000\":false}"
+ },
+ {
+  "area": "사건 상세",
+  "button": "권장 플레이북 준비",
+  "expect": "Manager(000)는 선택 목록에 없음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(차단, db-02)",
+  "expect": "승인 대기",
+  "ok": true,
+  "actual": "waiting_approval"
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(차단, db-02)",
+  "expect": "분석가 화면에는 승인 버튼이 없고 안내가 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(차단, db-02)",
+  "expect": "승인 전에는 차단되지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·대응",
+  "button": "플레이북 실행 요청(차단, db-02)",
+  "expect": "감사 기록 soar.request",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 직접 요청(권한 없는 분석가)",
+  "expect": "403",
+  "ok": true,
+  "actual": "403"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 직접 요청(권한 없는 분석가)",
+  "expect": "감사 기록 denied",
+  "ok": true,
+  "actual": "denied"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인 직접 요청(권한 없는 분석가)",
+  "expect": "여전히 승인 대기",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "보안 개요",
+  "button": "지금 처리할 일 › 승인을 기다리는 대응",
+  "expect": "승인 대기 목록에 이 실행",
+  "ok": true,
+  "actual": "/runs?status=waiting_approval"
+ },
+ {
+  "area": "대응 실행 목록",
+  "button": "실행 번호 클릭",
+  "expect": "승인 요청 내용(대상·영향·되돌리기)",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "확인 창이 뜸",
+  "ok": true,
+  "actual": "이 대응을 승인하고 실행할까요?"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "승인자 기록(요청자와 다름)",
+  "ok": true,
+  "actual": "{\"status\":\"verifying\",\"approved_by\":\"soc-verify\"}"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "실제 차단: 192.168.111.156 → db2:22 연결 안 됨",
+  "ok": true,
+  "actual": "승인 뒤 6초"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "관리 주소 192.168.111.155 → db2:22 는 계속 연결됨",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "사건 상태 차단됨(contained)",
+  "ok": true,
+  "actual": "contained"
+ },
+ {
+  "area": "대응 실행",
+  "button": "승인",
+  "expect": "감사 기록 soar.approve",
+  "ok": true,
+  "actual": "soar.approve"
+ },
+ {
+  "area": "대응 실행",
+  "button": "(자동 해제 대기 중 화면)",
+  "expect": "실행 중 안내와 단계 상태",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "(자동 해제 대기 중 화면)",
+  "expect": "새로 고치지 않아도 상태가 갱신됨",
+  "ok": true,
+  "actual": "화면이 스스로 갱신되지 않음"
+ },
+ {
+  "area": "대응 실행",
+  "button": "자동 해제",
+  "expect": "플레이북이 해제까지 확인하고 성공으로 끝남",
+  "ok": true,
+  "actual": "succeeded "
+ },
+ {
+  "area": "대응 실행",
+  "button": "자동 해제",
+  "expect": "192.168.111.156 → db2:22 다시 연결됨",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "대응 실행",
+  "button": "단계 이력",
+  "expect": "모든 단계 성공",
+  "ok": true,
+  "actual": "[{\"step_id\":\"enrich\",\"status\":\"succeeded\"},{\"step_id\":\"approval\",\"status\":\"succeeded\"},{\"step_id\":\"block\",\"status\":\"succeeded\"},{\"step_id\":\"contained\",\"status\":\"succeeded\"},{\"step_id\":\"await-unblock\",\"status\":\"succeeded\""
+ },
+ {
+  "area": "대응 실행",
+  "button": "독립 관측",
+  "expect": "db-02가 보낸 차단(651)·해제(652) 경보",
+  "ok": true,
+  "actual": "[{\"rule_id\":\"651\",\"n\":1},{\"rule_id\":\"652\",\"n\":1}]"
+ },
+ {
+  "area": "대응 실행",
+  "button": "실행 화면",
+  "expect": "검증 결과·승인자·종료 시각 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 센터(묶음)",
+  "button": "억제…(db-02 로그인 실패)",
+  "expect": "규칙 5710·자산 001이 채워짐",
+  "ok": true,
+  "actual": "/suppressions?rule_id=5710&agent_id=001"
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "억제 규칙 만들기(분석가)",
+  "expect": "DB 생성(승인 전)",
+  "ok": true,
+  "actual": "{\"id\":2,\"ap\":null}"
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "억제 규칙 만들기(분석가)",
+  "expect": "\"승인 후 적용\" 안내",
+  "ok": true,
+  "actual": "억제 규칙을 만들었습니다 — 승인 권한자의 승인 후 적용됩니다"
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "억제 규칙 만들기(분석가)",
+  "expect": "감사 기록 suppression.create",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "승인(분석가가 직접 요청)",
+  "expect": "403",
+  "ok": true,
+  "actual": "403"
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "승인(분석가가 직접 요청)",
+  "expect": "DB 승인 전 그대로",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "승인",
+  "expect": "DB 승인자",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "승인",
+  "expect": "감사 기록 suppression.approve",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "승인",
+  "expect": "화면에 적용 중 표시",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "실제 효과",
+  "expect": "새 5710 경보가 도착했고 모두 억제로 표시됨",
+  "ok": true,
+  "actual": "도착 7, 억제 7"
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "실제 효과",
+  "expect": "적중 횟수 증가",
+  "ok": true,
+  "actual": "7"
+ },
+ {
+  "area": "경보 센터",
+  "button": "억제됨 탭",
+  "expect": "억제된 경보가 그 탭에 보임",
+  "ok": true,
+  "actual": "14"
+ },
+ {
+  "area": "경보 센터",
+  "button": "신규 탭",
+  "expect": "억제된 5710은 신규 목록에 없음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "중지",
+  "expect": "DB 중지",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "경보 튜닝·억제",
+  "button": "중지",
+  "expect": "감사 기록 suppression.disable",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(정탐, 사유)",
+  "expect": "DB 종료·분류",
+  "ok": true,
+  "actual": "{\"status\":\"closed\",\"classification\":\"true_positive\",\"closed_at\":1796974693286}"
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(정탐, 사유)",
+  "expect": "감사 기록 incident.status",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "상태 변경 → 종료(정탐, 사유)",
+  "expect": "화면에 종료·사유",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200 text/html; charset=utf-8"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "대응 실행·승인자·AI 분석·종료 사유가 들어 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "HTML 엔티티가 글자로 새지 않음",
+  "ok": true,
+  "actual": "-response/bin/firewall-drop: {&#34;version&#34;:1,&#34;"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 html",
+  "expect": "감사 기록 report.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "HTTP 200",
+  "ok": true,
+  "actual": "200 text/markdown; charset=utf-8"
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "대응 실행·승인자·AI 분석·종료 사유가 들어 있음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "HTML 엔티티가 글자로 새지 않음",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세",
+  "button": "사건 보고서 md",
+  "expect": "감사 기록 report.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 원본 내보내기 (JSON)",
+  "expect": "HTTP 200, 증거 수 일치",
+  "ok": true,
+  "actual": "200"
+ },
+ {
+  "area": "사건 상세·증거",
+  "button": "증거 원본 내보내기 (JSON)",
+  "expect": "감사 기록 evidence.export",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "감사 로그",
+  "button": "화면",
+  "expect": "이번 흐름의 기록(요청·승인·억제·종료)이 화면에 보임",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "정리",
+  "button": "사건 수",
+  "expect": "억제 중 새 사건이 생기지 않음",
+  "ok": true,
+  "actual": "23 → 23"
+ },
+ {
+  "area": "정리",
+  "button": "분석가 계정",
+  "expect": "s2-check 비활성화",
+  "ok": true,
+  "actual": ""
+ },
+ {
+  "area": "정리",
+  "button": "보조 주소",
+  "expect": "192.168.111.156 제거",
+  "ok": true,
+  "actual": "2: ens32 inet 192.168.111.155/24 brd 192.168.111.255 scope global noprefixroute ens32\\ valid_lft forever preferred_lft f"
+ }
+]

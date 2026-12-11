@@ -47,6 +47,11 @@ function inspect(lang) {
     if (!vis(e)) continue; const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 2 && getComputedStyle(e.parentElement).overflowX === 'visible') { out.issues.push('가로로 잘림: ' + e.tagName + '.' + e.className + ' right=' + Math.round(r.right)); break; }
   }
+  // 표가 들어 있는 칸보다 넓어 오른쪽이 잘리는 경우(화면 폭 안이라 위 검사에 안 걸린다)
+  for (const t of main.querySelectorAll('table')) {
+    if (!vis(t)) continue; const p = t.parentElement, o = getComputedStyle(p).overflowX;
+    if (o !== 'auto' && o !== 'scroll' && t.getBoundingClientRect().width > p.clientWidth + 2) { out.issues.push('표가 칸보다 넓음: table.' + t.className + ' ' + Math.round(t.getBoundingClientRect().width) + ' > ' + p.clientWidth); break; }
+  }
   // 이름 없는 입력·버튼(접근성), 깨진 이미지
   // pattern 속성은 브라우저가 v 플래그로 해석한다. 틀리면 검증이 조용히 꺼진다
   for (const i of document.querySelectorAll('input[pattern]')) { try { new RegExp(i.pattern, 'v'); } catch (e) { out.issues.push('잘못된 pattern 속성: ' + (i.name || '') + ' ' + i.pattern); } }

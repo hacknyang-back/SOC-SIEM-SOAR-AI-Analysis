@@ -15,7 +15,7 @@
 
 ## 현재 상태 (2026-12-11)
 
-실제 **Wazuh Manager 4.14.11**과 Linux 노드 2대(Manager 자신 + 에이전트 1대)로 핵심 흐름을 확인했습니다. STEP 01의 결과는 [최종 보고서](docs/FINAL_REPORT_STEP01.md)에 있습니다.
+실제 **Wazuh Manager 4.14.11**과 Linux 노드 2대(Manager 자신 + 에이전트 1대)로 핵심 흐름을 확인했습니다. STEP 01의 결과는 [최종 보고서](docs/FINAL_REPORT_STEP01.md)에, 화면 전수·버튼 동작 점검과 db2 실동작 결과(STEP 02)는 [STEP 02 보고](docs/STEP02_REPORT.md)에 있습니다.
 
 - **확인한 것**: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 에이전트·반입기 정지와 복귀가 화면에 그대로 나타남, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), AI 실분석(근거 ID 검증), 역할 권한, 백업·복구·재설치.
 - **4 GiB에서의 범위**: 65분 연속 측정에서 가용 메모리 최저 1.8 GiB, OOM 0. 300 EPS까지 유실 0, 500 EPS에서 0.49% 유실. 먼저 닿는 한계는 메모리가 아니라 CPU(2 vCPU)와 Wazuh 수집 큐입니다.

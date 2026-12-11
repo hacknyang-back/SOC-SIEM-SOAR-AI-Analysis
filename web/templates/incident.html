@@ -9,7 +9,7 @@
 <div class="row"><a class="btn" href="/incidents/{{ inc.id }}?tab=evidence">{{ _('원본 로그 보기') }}</a><a class="btn" href="/incidents/{{ inc.id }}/report.html">{{ _('사건 보고서') }}</a>{% set first_pb = steps|selectattr('playbook')|first %}{% if first_pb and inc.status != 'closed' and can('respond') %}<a class="btn primary" href="{{ first_pb.playbook.href }}">{{ _('권장 플레이북 준비') }}</a>{% endif %}</div></div>
 <div class="cols2">
 <div>
-{% if inc.status == 'closed' %}<p class="flash">{{ _('종료') }}: <b>{{ inc.classification }}</b> — <span data-raw>{{ inc.close_reason }}</span> ({{ inc.closed_at|ts }})</p>{% endif %}
+{% if inc.status == 'closed' %}<p class="flash">{{ _('종료됨') }}: <b>{{ inc.classification }}</b> — <span data-raw>{{ inc.close_reason }}</span> ({{ inc.closed_at|ts }})</p>{% endif %}
 <nav class="tabs">{% for k, t in [('overview', _('개요')), ('timeline', _('타임라인')), ('evidence', _('증거·IOC') ~ ' (' ~ ev|length ~ ')'), ('ai', _('AI 분석')), ('response', _('대응'))] %}<a href="/incidents/{{ inc.id }}?tab={{ k }}" {{ 'aria-current=page' if tab == k }}>{{ t }}</a>{% endfor %}</nav>
 
 {% if tab == 'overview' %}
@@ -79,8 +79,8 @@
 <input name="src_ip" list="ips" value="{{ pre.get('src_ip', '') }}" placeholder="{{ _('차단할 출발지 IP') }}" size="16"><datalist id="ips">{% for t, v, n in ents if t == 'ip' %}<option value="{{ v }}">{% endfor %}</datalist>
 <button class="primary">{{ _('플레이북 실행 요청') }}</button></form>
 <p class="hint">{{ _('Manager 자신(agent 000)과 보호 목록의 주소는 서버에서 차단됩니다. 차단은 대상 에이전트의 호스트 방화벽에 적용되며 timeout 뒤 자동 해제됩니다.') }}</p>{% endif %}
-{% if runs %}<table class="grid"><thead><tr><th>#</th><th>{{ _('플레이북') }}</th><th>{{ _('대상') }}</th><th>{{ _('상태') }}</th><th>{{ _('요청') }}</th><th>{{ _('승인') }}</th><th>{{ _('시작') }}</th><th>{{ _('종료') }}</th></tr></thead>
-{% for r in runs %}<tr><td class="num"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td><a href="/runs/{{ r.id }}">{{ r.playbook }}</a></td><td><code>{{ r.target if r.target != '{}' else '-' }}</code></td><td>{{ m.label(r.status) }}</td><td>{{ r.requested_by }} <span class="hint">{{ r.actor_type }}</span></td><td>{{ r.approved_by or '-' }}</td><td class="num">{{ r.started|ts('%m-%d %H:%M:%S') }}</td><td class="num">{{ r.finished|ts('%m-%d %H:%M:%S') }}</td></tr>{% endfor %}</table>
+{% if runs %}<table class="grid"><thead><tr><th>#</th><th>{{ _('플레이북') }}</th><th>{{ _('대상') }}</th><th>{{ _('상태') }}</th><th>{{ _('요청 · 승인') }}</th><th>{{ _('시작 → 종료') }}</th></tr></thead>
+{% for r in runs %}<tr><td class="num"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td class="mono"><a class="nowrap" href="/runs/{{ r.id }}">{{ r.playbook }}</a></td><td class="mono">{{ r.target|target }}</td><td>{{ m.label(r.status) }}</td><td>{{ r.requested_by }} <span class="hint">{{ r.actor_type }}</span>{% if r.approved_by %}<span class="ident">{{ _('승인') }} {{ r.approved_by }}</span>{% endif %}</td><td class="num">{{ r.started|ts('%m-%d %H:%M:%S') }}<span class="ident">→ {{ r.finished|ts('%H:%M:%S') }}</span></td></tr>{% endfor %}</table>
 {% else %}<p class="hint">{{ _('이 사건의 대응 실행 이력이 없습니다.') }}</p>{% endif %}
 {% endif %}
 </div>

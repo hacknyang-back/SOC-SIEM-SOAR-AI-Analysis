@@ -183,7 +183,7 @@ templates.env.globals.update(qs=qs, ranges=list(store.RANGES))
 
 # 상태·심각도 값의 화면 이름. 저장·필터·CSS 클래스는 원래 값을 그대로 쓴다.
 NAMES = {"critical": "치명", "high": "높음", "medium": "중간", "low": "낮음", "new": "신규", "ack": "확인", "investigating": "조사 중",
-         "contained": "차단됨", "closed": "종료", "false_positive": "오탐", "waiting_approval": "승인 대기", "running": "실행 중",
+         "contained": "차단됨", "closed": "종료됨", "false_positive": "오탐", "waiting_approval": "승인 대기", "running": "실행 중",
          "verifying": "검증 중", "succeeded": "성공", "failed": "실패", "interrupted": "중단됨", "cancelled": "취소", "skipped": "건너뜀",
          "rolled_back": "되돌림", "active": "연결됨", "disconnected": "끊김", "never_connected": "연결 이력 없음", "pending": "대기",
          "ok": "정상", "down": "중지"}
@@ -201,7 +201,16 @@ def _isay(jctx, inc):
     return jctx["_"](humanize.incident_say(inc))
 
 
-templates.env.filters.update(say=_say, isay=_isay)
+def _target(v):
+    """대응 대상(JSON 문자열이나 dict)을 'agent_id=001 · src_ip=…'로 보여 준다. 형식이 다르면 저장된 그대로."""
+    try:
+        d = json.loads(v) if isinstance(v, str) else v
+        return " · ".join(f"{k}={x}" for k, x in d.items()) or "-"
+    except (ValueError, AttributeError, TypeError):
+        return v or "-"
+
+
+templates.env.filters.update(say=_say, isay=_isay, target=_target)
 
 
 def topbar_health(c):

@@ -16,7 +16,7 @@
 | Wazuh API 보안(비밀번호 변경·RBAC 계정·127.0.0.1·인증서 고정) | P0 | VERIFIED | 기본 비밀번호 거부, 조회 계정은 대응 불가, 대응 계정의 Manager(000) 요청 거부. `evidence/M01/07` |
 | 반입기: alerts/archives tail, 체크포인트, 재시작 복구 | P0 | VERIFIED | 원본 줄 수=DB 건수, 부하 중 kill -9 두 번 유실 0·중복 0, 정지 중 자정 회전(gz) 복구. `evidence/M02`. 켜진 채 자정을 넘기는 경우는 자동 테스트만 |
 | 저장: SQLite events.db / soc.db 분리, FTS5 | P0 | VERIFIED | 실데이터로 동작. 한계 수치는 합성 벤치 `evidence/M08/bench-*.json` |
-| 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함) |
+| 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함). 화면에서 저장·숫자 아닌 값 거부는 STEP 02 화면 점검(`evidence/step02/after`). 실제 삭제가 도는 것은 실서버에서 보지 않음 |
 | 설치 스크립트·systemd 유닛·soc-ctl | P0 | VERIFIED | install.sh 설치·재설치(설정·데이터 보존), soc-ctl start/stop/status/update. `evidence/M01/05,08`, `evidence/M09/03`. VM 스냅샷 기준의 완전 초기 설치는 아님 |
 | 백업·복구 | P0 | VERIFIED | `soc-ctl backup --with-events` → 변경 → `restore` → 상태·건수 대조. `evidence/M09/02` |
 | 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | VERIFIED | 65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0. 500 EPS는 Wazuh 수집 단계에서 약 0.5% 유실. `docs/TEST_REPORT.md` 2.4절. 8시간·6 GiB 비교는 안 함 |
@@ -36,31 +36,31 @@
 | 로그 탐색(필터·FTS·집계·키셋 페이지·원본 JSON·경보/이벤트 구분) | P0 | VERIFIED | 실데이터 검색(API·화면), 경보/이벤트 구분. 100만 건 수치는 합성 벤치 |
 | 데이터 소스(자산×location 상태·유입량·조용함/수집 장애) | P0 | VERIFIED | 에이전트 정지 시 "수집 장애" 표시(D4) |
 | Syslog·JSON 로그 수집 경로(Wazuh 설정) | P0 | NOT TESTED | 안내서 `docs/DATA_SOURCES.md` |
-| 탐지 규칙 조회·탐지 이력 | P0 | IMPLEMENTED | 실데이터 화면(최근 탐지된 규칙). '사용자 규칙' 보기는 고친 뒤 화면 재확인 안 함 |
-| 규칙 로그 테스트(wazuh-logtest, API 경유) | P1 | PARTIAL | 조회 계정으로 API logtest 호출은 실증(규칙 5710 판정, `evidence/M01/07`). 화면에서는 미확인 |
+| 탐지 규칙 조회·탐지 이력 | P0 | VERIFIED | 실데이터 화면. 최근 탐지·전체·사용자 규칙 보기 모두 STEP 02 화면 점검(`evidence/step02/after`)에서 열림 |
+| 규칙 로그 테스트(wazuh-logtest, API 경유) | P1 | VERIFIED | 화면에서 실제 엔진으로 테스트 → 규칙 5710 판정 표시·감사 기록(STEP 02 화면 점검(`evidence/step02/after`)). API 호출 증거 `evidence/M01/07` |
 | 사용자 규칙(100000~120000) 배포 절차 | P1 | VERIFIED | 규칙 100100 배포 → 실제 로그로 발화(`evidence/M02/01`) |
 | 상관분석 4종(반복 인증 실패, 실패 뒤 성공, 고위험 단일, 한 자산 다중 신호) | P0 | PARTIAL | 반복 인증 실패는 실제 sshd 로그로 실증(01A·01B). 한 자산 다중 신호는 실데이터에서 SCA 오탐을 내어 수정(자동 테스트). 나머지 둘은 자동 테스트만 |
 | 위험 점수(구성 요소 5종 가점의 합: 룰 심각도·공격 단계·위협 정보·자산 중요도·취약점) | P1 | PARTIAL | 실데이터 화면(사건 #3: 57+10+0+0+0=67). 위협 정보·자산 중요도·취약점 가점이 붙는 경우는 자동 테스트뿐(실데이터에 워치리스트 항목·CVE 증거 없음) |
 | 사람 말 한 줄 문장(경보·사건 제목, 규칙 기반 틀, AI 없음) | P0 | PARTIAL | 실데이터에 나온 Linux 규칙 23종은 화면 확인. Windows 규칙 틀 4종은 ruleset의 ID만 확인(Windows VM 없음). 영어 화면에서는 원문 설명을 보여 줌 |
-| 사건 권장 대응(번호 목록 + 플레이북 연결) | P1 | IMPLEMENTED | 실데이터 화면: 단추 → 대응 탭에 플레이북·대상 채워짐. 그 경로로 실제 실행까지는 하지 않음 |
-| 위협 헌팅(저장된 검색, Pivot, 사건 승격) | P1 | IMPLEMENTED | 화면 확인 |
-| 경보 튜닝·억제(사유·승인자·만료, 억제된 경보 보존) | P0 | IMPLEMENTED | 화면 확인, 권한 테스트 |
+| 사건 권장 대응(번호 목록 + 플레이북 연결) | P1 | VERIFIED | 권장 플레이북 준비 → 대응 탭에 플레이북·대상 채워짐 → 요청 → 승인 → db-02 실제 차단·자동 해제까지 화면으로 실행(`evidence/step02/after/ops-run.txt`) |
+| 위협 헌팅(저장된 검색, Pivot, 사건 승격) | P1 | VERIFIED | 검색 저장·열기·삭제, Pivot, 사건 승격을 화면에서 실행하고 DB·감사 기록 확인(STEP 02 화면 점검(`evidence/step02/after`)) |
+| 경보 튜닝·억제(사유·승인자·만료, 억제된 경보 보존) | P0 | VERIFIED | 분석가가 만들면 승인 전에는 적용되지 않음 → 승인 → db-02의 새 5710 경보가 억제로 표시·적중 증가·신규 목록에서 빠짐 → 중지(`evidence/step02/after/ops-run.txt`). 권한 없는 승인 요청은 403 |
 | MITRE ATT&CK(관측된 매핑만) | P1 | IMPLEMENTED | 화면 확인 |
-| Sigma 규칙 변환 | P2 | PLANNED | 변환·검증하지 않았으므로 실행 가능하다고 표시하지 않음 |
+| Sigma 규칙 변환 | P2 | PLANNED | 메뉴에 "준비 중"으로 표시. 변환·검증하지 않았으므로 실행 가능하다고 표시하지 않음 |
 | 취약점 (CVE) 화면: 우리 경보에 나온 CVE와 영향 호스트 | P1 | VERIFIED | 실데이터: SCA 점검이 인용한 CVE 4건, 영향 호스트 2대. CVSS·KEV·EPSS는 피드 미연결이라 표시 안 함 |
 | 취약점 탐지(패키지 ↔ CVE 대조) | P2 | PLANNED | Indexer 필요(Extended Edition 범위) |
 
 ## 조사
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 경보 센터(상태·담당자·묶음·사건 연결, 원본은 "원본 로그 보기" 뒤) | P0 | IMPLEMENTED | 자동 테스트, 실데이터 화면 확인 |
+| 경보 센터(상태·담당자·묶음·사건 연결, 원본은 "원본 로그 보기" 뒤) | P0 | VERIFIED | 확인·내가 담당·종료·오탐·사건 연결, 상세 서랍, 마스킹 없이 보기(감사 기록)를 화면에서 실행(STEP 02 화면 점검(`evidence/step02/after`)). 자동 테스트 |
 | 사건 센터(생성·분류·담당·메모·종료 사유·재개) | P0 | VERIFIED | 01A: 담당 지정·조사 중·의견·IOC·분류 없는 종료 거부·종료. `evidence/scenario01` |
 | 타임라인(관측 사실 vs 분석 의견) | P0 | VERIFIED | 01A·01B 보고서와 DB 기록 |
-| 증거 스냅샷·SHA-256·내보내기 | P0 | IMPLEMENTED | 실사건에 증거 저장됨. 해시 검증·내보내기는 자동 테스트와 개발 화면만 |
-| IOC | P1 | IMPLEMENTED | 화면 확인 |
+| 증거 스냅샷·SHA-256·내보내기 | P0 | VERIFIED | 실사건 증거의 해시 일치 표시, JSON 내보내기 건수 일치·감사 기록(STEP 02 화면 점검(`evidence/step02/after`)) |
+| IOC | P1 | VERIFIED | 추가 → DB·감사 기록·화면 표시(STEP 02 화면 점검(`evidence/step02/after`)) |
 | 엔터티 관계(동시 발생 ≠ 인과) | P1 | IMPLEMENTED | 화면 확인 |
-| 워치리스트(오프라인 CSV 가져오기, 위험 점수 반영) | P1 | IMPLEMENTED | 화면 확인 |
-| 외부 위협 인텔리전스 피드 자동 연동 | P2 | PLANNED | |
+| 워치리스트(오프라인 CSV 가져오기, 위험 점수 반영) | P1 | IMPLEMENTED | 추가·CSV 가져오기·삭제는 STEP 02 화면 점검(`evidence/step02/after`). 위험 점수에 가점이 붙는 경우는 자동 테스트만 |
+| 외부 위협 인텔리전스 피드 자동 연동 | P2 | PLANNED | 메뉴에 "준비 중"으로 표시. |
 | 사건 보고서(HTML·Markdown, 마스킹) | P0 | VERIFIED | 실사건 보고서 `evidence/scenario01/01A-incident-1-report.*`. Markdown의 따옴표가 HTML 엔티티로 나오던 표시 문제는 STEP 02에서 수정(화면 점검 `scripts/capture/actions.js`가 실제 보고서로 확인) |
 
 ## AI 분석
@@ -72,18 +72,18 @@
 | Provider: OpenAI 호환(외부 Ollama 등) | P2 | NOT TESTED | 허용 호스트 목록 필요 |
 | 사건 분석(마스킹 → 신뢰할 수 없는 데이터 블록 → 구조화 응답 → 근거 ID 검증) | P0 | VERIFIED | 사건 #3 실분석: 구조화 응답, 근거 ID 전부 범위 안, 타임라인·감사 기록. 마스킹이 실제로 걸리는 경우와 범위 밖 근거 ID 거부는 자동 테스트만 |
 | AI Monitoring(조건부 자동 분석 예약, 대응 없음) | P1 | IMPLEMENTED | |
-| 분석 평가(채택·수정·거부, 사람 vs AI) | P1 | IMPLEMENTED | 화면 확인 |
+| 분석 평가(채택·수정·거부, 사람 vs AI) | P1 | VERIFIED | 실제 AI 분석 결과에 채택 평가를 기록, DB·감사 기록 확인(`evidence/step02/after/ops-run.txt`) |
 
 ## 대응 (SOAR)
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 플레이북 정의(YAML)·검증·흐름 시각화 | P0 | IMPLEMENTED | 자동 테스트, 개발 화면 |
-| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | PARTIAL | 실행·승인 대기·단계 이력(01B), 취소(D7 확인 중 실행 #29)는 실증. 재시작 시 interrupted는 자동 테스트만 |
+| 플레이북 정의(YAML)·검증·흐름 시각화 | P0 | VERIFIED | 화면에서 검증 후 저장, 형식 오류·기본 제공 id 거부(STEP 02 화면 점검(`evidence/step02/after`)). 자동 테스트 |
+| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | PARTIAL | 실행·승인 대기·단계 이력·승인 거부·중지는 화면에서 실증(STEP 02 화면 점검(`evidence/step02/after`), 01B). 재시작 시 interrupted는 자동 테스트만 |
 | 승인(responder 권한, 내용 해시 일치) | P0 | VERIFIED | 01B: 승인 전 미실행, 틀린 해시 거부(400), 맞는 해시로 승인 뒤 실행. 권한 없는 사용자 거부는 자동 테스트 |
 | 보호 대상(Manager 000·관리 경로) 서버 측 차단 | P0 | VERIFIED | 01B: 관리 주소·agent 000 요청 거부와 감사 기록. Wazuh RBAC에서도 000 거부 |
 | Wazuh Active Response 차단·자동 해제·독립 검증(규칙 651/652) | P0 | VERIFIED | 01B: db-02에서 실제 차단(연결 실패 확인)·관리 경로 유지·176초 뒤 자동 해제. `evidence/scenario01/01B-run.txt` |
-| 드래그 편집기 | P1 | PLANNED | YAML 편집 + 검증 저장으로 대체 |
-| 외부 Connector 등록·연결 테스트(SSRF 허용 목록) | P0 | IMPLEMENTED | 연결 대상 없음 |
+| 드래그 편집기 | P1 | PLANNED | 메뉴에 "준비 중"으로 표시. YAML 편집 + 검증 저장으로 대체 |
+| 외부 Connector 등록·연결 테스트(SSRF 허용 목록) | P0 | IMPLEMENTED | 등록·허용 목록 밖 주소 거부·연결 테스트·삭제는 STEP 02 화면 점검(`evidence/step02/after`). 실제 연결 대상 없음 |
 | FAC Aegis 연동(수집·정책 대응) | P1 | NOT CONNECTED | 연결 정보 미제공. 실제 API 검증 전에는 대응을 켜지 않음 |
 
 ## 학습·시스템
@@ -97,5 +97,8 @@
 | 실습 랩 Scenario 01B | P0 | VERIFIED | `evidence/scenario01/01B-run.txt`. 화면의 진행 체크 대신 같은 HTTP 요청으로 수행 |
 | 실습 랩 Scenario 02 | P1 | NOT CONNECTED | 외부 센서(Suricata·Aegis) 미제공 |
 | 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | NOT TESTED | Windows VM 미제공. 설치 스크립트만 준비 |
-| 한국어/영어 전환 | P1 | IMPLEMENTED | 화면 문자열 약 850개 영어 사전(자동 테스트로 누락 검사). 서버 알림 문구 일부는 한국어 |
-| 라이트/다크 테마, 디자인 토큰(CSS 변수) | P1 | IMPLEMENTED | 실데이터 화면 14종 라이트 + 4종 다크 캡처, 가로 넘침 0·콘솔 오류 0. 38개 화면 전수 재캡처는 안 함 |
+| 한국어/영어 전환 | P1 | VERIFIED | 영어 사전 약 1,120개(값이 들어가는 생성 문장은 `{}` 틀). 41개 화면 × 8 프로파일 점검에서 미번역 0(STEP 02 화면 점검(`evidence/step02/after`)). 사람·AI가 남긴 기록은 번역하지 않음 |
+| 라이트/다크 테마, 디자인 토큰(CSS 변수) | P1 | VERIFIED | 41개 화면 × (1366·1920 × 라이트·다크 × 한국어·영어) 점검: 가로 넘침 0·콘솔 오류 0(STEP 02 화면 점검(`evidence/step02/after`)) |
+| 키보드 단축키(`/` `j` `k` `Enter` `x` `f` `[` `]` `g`+글자 `?`), 표 정렬·"이 표에서 찾기" | P1 | VERIFIED | STEP 02에서 추가. 행 이동·열기·선택·탭·화면 이동·정렬 방향·찾기 건수를 실제 키 입력으로 확인(STEP 02 화면 점검(`evidence/step02/after/ui-results.tsv`)) |
+| 진행 중 화면 자동 갱신(대응 실행 3초, 승인 대기 5초, AI 분석 3초) | P1 | VERIFIED | STEP 02에서 추가. 실제 차단의 자동 해제 뒤 새로 고침 없이 "성공"으로 바뀜(`evidence/step02/after/ops-run.txt`) |
+| 메뉴의 상태 표시(화면이 없는 기능 "준비 중", 연결되지 않은 연동 "미연결") | P1 | VERIFIED | STEP 02에서 추가. Sigma 변환·위협 인텔 피드·드래그 편집기는 링크 없이 보이고 죽은 링크 0(STEP 02 화면 점검(`evidence/step02/after/ui-results.tsv`), 화면 전수 점검) |

@@ -1,0 +1,632 @@
+{
+ "forms": {
+  "GET /explorer": {
+   "pages": [
+    "/",
+    "/live",
+    "/agents",
+    "/metrics",
+    "/health",
+    "/explorer",
+    "/explorer",
+    "/sources",
+    "/rules",
+    "/correlation",
+    "/hunting",
+    "/suppressions",
+    "/mitre",
+    "/alerts",
+    "/incidents",
+    "/cve",
+    "/entities",
+    "/watchlist",
+    "/ai",
+    "/ai/provider",
+    "/ai/evaluation",
+    "/playbooks",
+    "/runs",
+    "/integrations",
+    "/learn",
+    "/lab",
+    "/reports",
+    "/trust",
+    "/settings",
+    "/audit",
+    "/account/password",
+    "/alerts",
+    "/alerts",
+    "/explorer",
+    "/explorer",
+    "/incidents",
+    "/agents/{id}",
+    "/runs/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}"
+   ],
+   "fields": [
+    "q"
+   ],
+   "buttons": [],
+   "confirm": ""
+  },
+  "POST /prefs": {
+   "pages": [
+    "/",
+    "/live",
+    "/agents",
+    "/metrics",
+    "/health",
+    "/explorer",
+    "/sources",
+    "/rules",
+    "/correlation",
+    "/hunting",
+    "/suppressions",
+    "/mitre",
+    "/alerts",
+    "/incidents",
+    "/cve",
+    "/entities",
+    "/watchlist",
+    "/ai",
+    "/ai/provider",
+    "/ai/evaluation",
+    "/playbooks",
+    "/runs",
+    "/integrations",
+    "/learn",
+    "/lab",
+    "/reports",
+    "/trust",
+    "/settings",
+    "/audit",
+    "/account/password",
+    "/alerts",
+    "/alerts",
+    "/explorer",
+    "/incidents",
+    "/agents/{id}",
+    "/runs/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}"
+   ],
+   "fields": [
+    "lang",
+    "theme"
+   ],
+   "buttons": [
+    "EN[lang=en]",
+    "다크[theme=dark]"
+   ],
+   "confirm": ""
+  },
+  "POST /logout": {
+   "pages": [
+    "/",
+    "/live",
+    "/agents",
+    "/metrics",
+    "/health",
+    "/explorer",
+    "/sources",
+    "/rules",
+    "/correlation",
+    "/hunting",
+    "/suppressions",
+    "/mitre",
+    "/alerts",
+    "/incidents",
+    "/cve",
+    "/entities",
+    "/watchlist",
+    "/ai",
+    "/ai/provider",
+    "/ai/evaluation",
+    "/playbooks",
+    "/runs",
+    "/integrations",
+    "/learn",
+    "/lab",
+    "/reports",
+    "/trust",
+    "/settings",
+    "/audit",
+    "/account/password",
+    "/alerts",
+    "/alerts",
+    "/explorer",
+    "/incidents",
+    "/agents/{id}",
+    "/runs/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}"
+   ],
+   "fields": [],
+   "buttons": [
+    "로그아웃"
+   ],
+   "confirm": ""
+  },
+  "GET /live": {
+   "pages": [
+    "/live"
+   ],
+   "fields": [
+    "q",
+    "kind",
+    "agent",
+    "level",
+    "test"
+   ],
+   "buttons": [
+    "일시정지"
+   ],
+   "confirm": ""
+  },
+  "GET /metrics": {
+   "pages": [
+    "/metrics"
+   ],
+   "fields": [
+    "days"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "POST /hunting/save": {
+   "pages": [
+    "/explorer",
+    "/explorer"
+   ],
+   "fields": [
+    "range=24h",
+    "name"
+   ],
+   "buttons": [
+    "이 검색 저장"
+   ],
+   "confirm": ""
+  },
+  "POST /explorer/promote": {
+   "pages": [
+    "/explorer",
+    "/explorer"
+   ],
+   "fields": [
+    "incident_id",
+    "title",
+    "uid"
+   ],
+   "buttons": [
+    "사건의 증거로 승격"
+   ],
+   "confirm": ""
+  },
+  "GET /rules": {
+   "pages": [
+    "/rules"
+   ],
+   "fields": [
+    "view=all",
+    "search"
+   ],
+   "buttons": [
+    "검색"
+   ],
+   "confirm": ""
+  },
+  "POST /suppressions": {
+   "pages": [
+    "/suppressions"
+   ],
+   "fields": [
+    "name",
+    "rule_id",
+    "agent_id",
+    "src_ip",
+    "user",
+    "reason",
+    "days"
+   ],
+   "buttons": [
+    "억제 규칙 만들기"
+   ],
+   "confirm": ""
+  },
+  "GET /mitre": {
+   "pages": [
+    "/mitre"
+   ],
+   "fields": [
+    "days"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "GET /alerts": {
+   "pages": [
+    "/alerts",
+    "/alerts",
+    "/alerts"
+   ],
+   "fields": [
+    "status",
+    "range",
+    "level",
+    "agent",
+    "rule",
+    "ip",
+    "view"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "POST /alerts/bulk": {
+   "pages": [
+    "/alerts",
+    "/alerts",
+    "/alerts"
+   ],
+   "fields": [
+    "range=24h",
+    "status=open",
+    "op",
+    "incident_id",
+    "title",
+    "group"
+   ],
+   "buttons": [
+    "확인[op=ack]",
+    "종료[op=closed]",
+    "오탐[op=false_positive]",
+    "내가 담당[op=assign]",
+    "사건에 연결[op=incident]"
+   ],
+   "confirm": ""
+  },
+  "GET /incidents": {
+   "pages": [
+    "/incidents",
+    "/incidents"
+   ],
+   "fields": [
+    "status=open",
+    "q",
+    "severity",
+    "test"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "POST /incidents": {
+   "pages": [
+    "/incidents",
+    "/incidents"
+   ],
+   "fields": [
+    "title",
+    "is_test"
+   ],
+   "buttons": [
+    "사건 만들기"
+   ],
+   "confirm": ""
+  },
+  "GET /cve": {
+   "pages": [
+    "/cve"
+   ],
+   "fields": [
+    "range"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "POST /watchlist": {
+   "pages": [
+    "/watchlist",
+    "/watchlist"
+   ],
+   "fields": [
+    "type",
+    "value",
+    "label",
+    "weight"
+   ],
+   "buttons": [
+    "추가"
+   ],
+   "confirm": ""
+  },
+  "POST /ai/provider": {
+   "pages": [
+    "/ai/provider"
+   ],
+   "fields": [
+    "provider",
+    "model",
+    "base_url",
+    "timeout_seconds",
+    "max_events",
+    "monitoring",
+    "monitoring_min_level"
+   ],
+   "buttons": [
+    "AI 설정 저장"
+   ],
+   "confirm": ""
+  },
+  "POST /ai/provider/test": {
+   "pages": [
+    "/ai/provider"
+   ],
+   "fields": [],
+   "buttons": [
+    "연결 테스트 (실제 요청 1회)"
+   ],
+   "confirm": ""
+  },
+  "POST /playbooks/save": {
+   "pages": [
+    "/playbooks"
+   ],
+   "fields": [
+    "source"
+   ],
+   "buttons": [
+    "검증 후 사용자 플레이북으로 저장"
+   ],
+   "confirm": ""
+  },
+  "POST /integrations/wazuh-test": {
+   "pages": [
+    "/integrations"
+   ],
+   "fields": [],
+   "buttons": [
+    "대응 계정 연결 테스트 (대응을 실행하지 않음)"
+   ],
+   "confirm": ""
+  },
+  "POST /integrations/connectors": {
+   "pages": [
+    "/integrations"
+   ],
+   "fields": [
+    "name",
+    "type",
+    "base_url",
+    "collect"
+   ],
+   "buttons": [
+    "Connector 등록"
+   ],
+   "confirm": ""
+  },
+  "POST /lab/progress": {
+   "pages": [
+    "/lab"
+   ],
+   "fields": [
+    "step"
+   ],
+   "buttons": [
+    "진행 상태 저장"
+   ],
+   "confirm": ""
+  },
+  "POST /settings/users": {
+   "pages": [
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings",
+    "/settings"
+   ],
+   "fields": [
+    "id=1",
+    "role",
+    "responder",
+    "op"
+   ],
+   "buttons": [
+    "저장[op=update]"
+   ],
+   "confirm": ""
+  },
+  "POST /settings/retention": {
+   "pages": [
+    "/settings"
+   ],
+   "fields": [
+    "event_days",
+    "alert_days"
+   ],
+   "buttons": [
+    "보존 정책 저장"
+   ],
+   "confirm": ""
+  },
+  "POST /settings/backup": {
+   "pages": [
+    "/settings"
+   ],
+   "fields": [
+    "events"
+   ],
+   "buttons": [
+    "지금 백업"
+   ],
+   "confirm": ""
+  },
+  "GET /audit": {
+   "pages": [
+    "/audit"
+   ],
+   "fields": [
+    "actor",
+    "actor_type",
+    "action"
+   ],
+   "buttons": [
+    "적용"
+   ],
+   "confirm": ""
+  },
+  "POST /account/password": {
+   "pages": [
+    "/account/password"
+   ],
+   "fields": [
+    "current",
+    "new",
+    "again"
+   ],
+   "buttons": [
+    "비밀번호 변경"
+   ],
+   "confirm": ""
+  },
+  "POST /incidents/{id}/analyze": {
+   "pages": [
+    "/incidents/{id}",
+    "/incidents/{id}"
+   ],
+   "fields": [],
+   "buttons": [
+    "이 사건 AI 분석 요청"
+   ],
+   "confirm": ""
+  },
+  "POST /incidents/{id}/update": {
+   "pages": [
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}",
+    "/incidents/{id}"
+   ],
+   "fields": [
+    "op=assign",
+    "assignee"
+   ],
+   "buttons": [
+    "담당자 지정"
+   ],
+   "confirm": ""
+  },
+  "POST /runs": {
+   "pages": [
+    "/incidents/{id}"
+   ],
+   "fields": [
+    "incident_id=25",
+    "playbook",
+    "agent_id",
+    "src_ip"
+   ],
+   "buttons": [
+    "플레이북 실행 요청"
+   ],
+   "confirm": ""
+  }
+ },
+ "buttons": {
+  "/live": {
+   "uid": 59,
+   "evidence": 0,
+   "buttons": []
+  },
+  "/explorer": {
+   "uid": 100,
+   "evidence": 0,
+   "buttons": []
+  },
+  "/alerts": {
+   "uid": 100,
+   "evidence": 0,
+   "buttons": []
+  },
+  "/incidents/{id}": {
+   "uid": 0,
+   "evidence": 51,
+   "buttons": []
+  }
+ },
+ "pages": [
+  "/",
+  "/live",
+  "/agents",
+  "/metrics",
+  "/health",
+  "/explorer",
+  "/sources",
+  "/rules",
+  "/correlation",
+  "/hunting",
+  "/suppressions",
+  "/mitre",
+  "/alerts",
+  "/incidents",
+  "/cve",
+  "/entities",
+  "/watchlist",
+  "/ai",
+  "/ai/provider",
+  "/ai/evaluation",
+  "/playbooks",
+  "/runs",
+  "/integrations",
+  "/learn",
+  "/lab",
+  "/reports",
+  "/trust",
+  "/settings",
+  "/audit",
+  "/account/password",
+  "/alerts?status=all&range=7d",
+  "/alerts?status=all&range=7d&view=list",
+  "/explorer?q=sshd&range=7d",
+  "/incidents?status=all&test=1",
+  "/agents/000",
+  "/runs/54",
+  "/incidents/25?tab=overview",
+  "/incidents/25?tab=timeline",
+  "/incidents/25?tab=evidence",
+  "/incidents/25?tab=ai",
+  "/incidents/25?tab=response"
+ ],
+ "links": 601
+}

@@ -127,7 +127,8 @@ module.exports = async h => {
     console.log(`  차단 확인 ${hms()} — 자동 해제(180초) 대기`);
     await go(s, `/runs/${rid}`);
     await press(s, '대응 실행', '(자동 해제 대기 중 화면)', async () => { s.txt0 = await s.page.locator('main').innerText(); }, async () => [['실행 중 안내와 단계 상태', /실행 중|검증|running|verifying/.test(s.txt0), ''],
-      ['새로 고치지 않아도 상태가 갱신됨', !!(await until(async () => /성공|succeeded/.test(await s.page.locator('main ol.flow li').last().innerText().catch(() => '')), 240)), '화면이 스스로 갱신되지 않음']]);
+      await (async () => { const ok = !!(await until(async () => /성공|succeeded/.test(await s.page.locator('main ol.flow li').last().innerText().catch(() => '')), 240));
+        return ['새로 고치지 않아도 상태가 갱신됨', ok, ok ? '' : '화면이 스스로 갱신되지 않음']; })()]);
     const fin = await until(() => { const r = one('SELECT status, error FROM playbook_runs WHERE id=?', rid); return ['succeeded', 'failed', 'cancelled'].includes(r.status) ? r : null; }, 120);
     const steps = db('soc', 'SELECT step_id, status FROM run_steps WHERE run_id=? ORDER BY idx', rid);
     note('대응 실행', '자동 해제', '플레이북이 해제까지 확인하고 성공으로 끝남', fin && fin.status === 'succeeded', fin ? `${fin.status} ${fin.error || ''}` : '끝나지 않음');
@@ -173,7 +174,7 @@ module.exports = async h => {
     });
     for (const [fmt, type] of [['html', 'text/html'], ['md', 'text/']]) await press(a, '사건 상세', `사건 보고서 ${fmt}`, async () => (a.rep = await a.page.evaluate(u => fetch(u).then(async r => ({ st: r.status, ct: r.headers.get('content-type'), body: await r.text() })), `/incidents/${iid}/report.${fmt}`)).st, x => [
       ['HTTP 200', a.rep.st === 200 && (a.rep.ct || '').includes(type), `${a.rep.st} ${a.rep.ct}`], ['대응 실행·승인자·AI 분석·종료 사유가 들어 있음', a.rep.body.includes('pb-block-ip') && a.rep.body.includes('soc-verify') && /AI/.test(a.rep.body) && a.rep.body.includes('자동 해제 확인'), ''],
-      ['HTML 엔티티가 글자로 새지 않음', fmt === 'html' || !/&#39;|&#34;|&quot;/.test(a.rep.body), (a.rep.body.match(/.{0,30}&(#39|#34|quot);.{0,20}/) || [''])[0]], ['감사 기록 report.export', x.has('report.export'), '']]);
+      ['HTML 엔티티가 글자로 새지 않음', fmt === 'html' || !/&#39;|&#34;|&quot;/.test(a.rep.body), fmt === 'html' ? '' : (a.rep.body.match(/.{0,30}&(#39|#34|quot);.{0,20}/) || [''])[0]], ['감사 기록 report.export', x.has('report.export'), '']]);
     await press(a, '사건 상세·증거', '증거 원본 내보내기 (JSON)', async () => (a.rep = await a.page.evaluate(u => fetch(u).then(async r => ({ st: r.status, body: await r.text() })), `/incidents/${iid}/evidence.json`)).st, x => [
       ['HTTP 200, 증거 수 일치', a.rep.st === 200 && (a.rep.body.match(/"event_uid"/g) || []).length === one('SELECT count(*) n FROM evidence WHERE incident_id=?', iid).n, a.rep.st], ['감사 기록 evidence.export', x.has('evidence.export'), '']]);
     await go(s, '/audit?range=1h');
