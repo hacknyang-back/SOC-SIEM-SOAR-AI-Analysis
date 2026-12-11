@@ -13,11 +13,13 @@
 | **AI Analysis** | 사건 증거를 마스킹해 보내고, 근거 증거 ID가 달린 구조화 분석을 받아 서버가 검증. AI는 아무것도 실행하지 못함 |
 | **통합 오케스트레이션** | 경보 → 사건 → 증거 → 대응 → 보고서를 한 화면 흐름으로, 선택 Connector 계약 |
 
-## 현재 상태 (2026-12-10)
+## 현재 상태 (2026-12-11)
 
-**개발 중입니다. 아직 실제 Wazuh Manager와 연동해 검증하지 않았습니다.**
-애플리케이션 코드, 38개 화면, 자동 테스트 22건, 설치 스크립트가 준비되어 있고, Wazuh 설치(M1)부터의 실연동 검증이 남았습니다.
-기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로 적습니다. 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md).
+실제 **Wazuh Manager 4.14.11**과 Linux 에이전트 1대로 핵심 흐름을 확인했습니다.
+
+- 확인한 것: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), 백업·복구·재설치.
+- 아직 확인하지 않은 것: AI 실분석(토큰 필요), 에이전트 중지 실험, Windows 수집(Scenario 03), 외부 센서 연동(Scenario 02).
+- 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로, 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
 
 ## 구성
 
@@ -36,7 +38,7 @@ Wazuh Agent ─1514/tcp─▶ Wazuh Manager ──▶ alerts.json / archives.jso
 
 ## 설치 (Ubuntu 22.04, RAM 4 GiB 이상 권장)
 
-> 아래 절차의 스크립트는 작성되어 있지만 아직 실제 실행으로 검증하지 않았습니다(`NOT TESTED`).
+> 아래 절차는 Ubuntu 22.04.5에서 실제로 실행해 확인했습니다(`evidence/M01`). 완전히 새 VM에서의 설치는 확인하지 않았습니다.
 
 ```bash
 # 1) Wazuh Manager 4.14.x (공식 저장소, Manager만)
@@ -58,7 +60,7 @@ sudo bash scripts/verify_install.sh
 sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변경
 ```
 
-에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Windows는 `install-windows-agent.ps1`, 미검증).
+에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Linux는 Ubuntu 22.04에서 확인, Windows용 `install-windows-agent.ps1`은 미검증).
 
 ## 운영
 
@@ -67,6 +69,7 @@ sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변
 | `soc-ctl status` | 서비스·포트·메모리·디스크 |
 | `soc-ctl backup [--with-events]` / `soc-ctl restore <파일>` | SQLite 온라인 백업과 복구(복구 전 상태는 보관) |
 | `scripts/verify_slice.sh` | 실제 로그 한 줄이 이벤트·경보로 들어오는지 확인 |
+| `sudo python3 scripts/verify_counts.py` | Wazuh가 쓴 줄 수(회전·압축본 포함)와 DB 건수 대조 |
 | `scripts/loadgen.py --eps 50 --seconds 900 --verify` | 실제 수집 경로로 부하를 흘리고 유실·중복 확인 |
 | `scripts/measure --label S1 --seconds 900` | RAM·swap·프로세스 RSS·반입 지연·OOM 측정(CSV+요약) |
 | `scripts/bench.py --events 100000` | 저장·검색 한계 벤치(별도 DB, 합성 데이터) |
