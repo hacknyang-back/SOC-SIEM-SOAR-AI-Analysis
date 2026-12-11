@@ -56,6 +56,8 @@
 
 ## 부록 A. winuser 관리자 PowerShell
 
+> **블록 ①은 아직 붙여 넣지 않는다.** 커밋 뒤 보안 점검이 지적한 두 가지(비밀번호 파일 권한, MSI 내려받기 위치)를 고친 뒤 다시 만든다. `PROJECT_STATUS.md` 참고.
+
 블록 ① (설치·등록. 등록 비밀번호는 SOC VM에서 `sudo less /var/ossec/etc/authd.pass`):
 
 ```powershell
