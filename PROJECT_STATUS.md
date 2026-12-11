@@ -51,10 +51,13 @@
 5. (완료 12-11) D6, UI 개선 5항목("로그를 사람 말로 번역한다": 한 줄 문장, 위험 점수 구성, 권장 대응, 지금 처리할 일·수집 이상, CVE 화면, 디자인 토큰. `docs/UI_BEFORE_AFTER.md`). **최종 보고서는 사용자가 아직 쓰지 말라고 했다 — 지시를 기다린다.**
 6. `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`) → `soc-verify` 계정 삭제 → 임시물 정리.
 
-## 정리해야 할 임시물
-- 검증 전용 콘솔 계정 `soc-verify`(admin+responder, 비밀번호 `/etc/hacknyang-soc/verify-account.pass` root 전용) — **최종 보고 전에 삭제**. 초기 관리자 `admin`의 비밀번호는 `/var/lib/hacknyang-soc/initial-admin-password`(미사용, 첫 로그인 때 변경).
-- `/etc/sudoers.d/90-hnsoc-dev`, `/usr/local/bin/claude`(300 MiB 복사본), `/var/lib/hacknyang-soc/backups/`의 시험 백업·`pre-restore-*`.
-- 사건 #2(한 자산의 다중 신호, SCA 경보로 생긴 것)는 열린 채로 있다. 사건 #1은 test로 종료.
+## 정리해야 할 임시물 (12-11 사용자 결정 반영)
+- **정리 끝(12-11)**: 시험 백업(최신 1개 `hnsoc-backup-20261211-131016.tar.gz`만 남김), 스크래치패드(캡처 도구 `pw/`와 `web.py`만 남김), 사건 #2(오탐으로 종료).
+- **다음 STEP 캡처에 쓰려고 남김(사용자 결정)**: 콘솔 계정 `soc-verify`(admin+responder, 비밀번호 `/etc/hacknyang-soc/verify-account.pass` root 전용), `~/.cache/ms-playwright`(헤드리스 Chromium). 다음 STEP이 끝나면 계정 비활성화 + 비밀번호 파일 삭제.
+- **사용자가 마지막에 직접 지움**: `/etc/sudoers.d/90-hnsoc-dev`.
+- 그대로 두는 것: `/usr/local/bin/claude`(서비스 계정의 AI 분석용 CLI 복사본, 지우면 AI 분석이 멈춘다), `/var/lib/hacknyang-soc/initial-admin-password`(`admin`으로 처음 로그인해 비밀번호를 바꾼 뒤 삭제), 비활성 계정 `d7-viewer`·`d7-analyst`(삭제 기능 없음).
+- 스크래치패드는 재부팅·정리 때 사라질 수 있다. 캡처 도구가 없으면 `npm i playwright-core`와 `shot_real.js`를 다시 만들어야 한다.
+- 사건 #3은 contained 상태로 남아 있다(01B 증거). 사건 #1은 test로 종료.
 - 코드를 고치면 `sudo soc-ctl update $PWD`로 배포한다(백업 → 코드 복사 → 재시작).
 
 ## 마일스톤

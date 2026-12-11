@@ -209,8 +209,8 @@ SOC Nexus는 Connector 0개로 이 보고서의 모든 시험을 수행했다. �
 | 항목 | 상태 | 조치 |
 |---|---|---|
 | **AI 토큰 노출** | 12-11 14:10, 비밀번호 교체 검증 스크립트의 버그로 `secrets.env`의 토큰 값이 개발 세션 출력에 한 번 찍혔다. 저장소·Git 이력·증거 파일에는 없다(검색으로 확인). 그 값은 개발 세션의 로컬 대화 기록에 남아 있다. **14:4x에 사용자가 새 토큰으로 교체**했고, 옛 토큰 줄을 지운 뒤 AI 연결 테스트가 통과했다(14:46, 3.3초) | 옛 토큰이 발급처에서 폐기됐는지는 이 VM에서 확인할 수 없다. 폐기하지 않았다면 폐기할 것 |
-| 임시 sudo 권한 | `/etc/sudoers.d/90-hnsoc-dev`(NOPASSWD 전체)가 남아 있다 | 개발이 끝나면 `sudo rm /etc/sudoers.d/90-hnsoc-dev` |
-| 검증 전용 콘솔 계정 | `soc-verify`(admin+responder)가 살아 있다. 비밀번호는 root 전용 파일 | 추가 검증이 끝나면 비활성화하고 `/etc/hacknyang-soc/verify-account.pass` 삭제 |
+| 임시 sudo 권한 | `/etc/sudoers.d/90-hnsoc-dev`(NOPASSWD 전체)가 남아 있다. 사용자가 마지막에 직접 지우기로 했다 | `sudo rm /etc/sudoers.d/90-hnsoc-dev` |
+| 검증 전용 콘솔 계정 | `soc-verify`(admin+responder)가 살아 있다. 비밀번호는 root 전용 파일. **다음 STEP의 화면 캡처에 쓰려고 사용자 결정으로 남겼다**(12-11) | 다음 STEP이 끝나면 비활성화하고 `/etc/hacknyang-soc/verify-account.pass` 삭제 |
 | 초기 관리자 비밀번호 | `admin`의 초기 비밀번호가 `/var/lib/hacknyang-soc/initial-admin-password`에 그대로다(로그인한 적 없음) | 처음 로그인해 변경 |
 | Wazuh 관리자 계정 | `wazuh` 비밀번호는 설치 때 무작위로 바꾼 값(root 전용 파일). 이번 교체 대상은 아니었다 | 필요하면 교체 |
 | TLS | 콘솔·Wazuh API 모두 자체 서명. API는 공개키 고정으로 검증 | 실습망 밖에서 쓰려면 정식 인증서 |
@@ -237,8 +237,13 @@ SOC Nexus는 Connector 0개로 이 보고서의 모든 시험을 수행했다. �
 - Markdown 사건 보고서에 따옴표가 `&#39;`로 나온다.
 - 권장 대응·수집 이상 문장은 영어 화면에서도 한국어다.
 - 콘솔 계정 삭제 기능이 없다(비활성화만). 시험 계정 `d7-viewer`·`d7-analyst`가 비활성 상태로 남아 있다.
-- 사건 #2(SCA 경보로 생긴 다중 신호)가 열린 채 있다. 그 뒤 SCA는 다중 신호에서 제외했다.
+- 사건 #2(SCA 경보로 생긴 다중 신호)는 12-11에 오탐으로 종료했다. SCA는 다중 신호에서 제외돼 있다.
 - `/usr/local/bin/claude`는 서비스 계정이 쓰도록 복사한 CLI(약 300 MiB)다. CLI를 갱신하면 다시 복사해야 한다.
+
+### 정리한 임시물 (12-11, 사용자 확인 뒤)
+
+- 시험 백업 12개와 `pre-restore-20261210-173130`을 지우고 최신 1개(`hnsoc-backup-20261211-131016.tar.gz`)만 남겼다.
+- 개발 세션의 임시 폴더(Wazuh 패키지를 풀어 둔 것 1.3 GiB, 검증 스크립트)를 지웠다. 화면 캡처 도구와 헤드리스 Chromium 캐시(`~/.cache/ms-playwright`, 287 MiB)는 다음 STEP에 쓰려고 남겼다.
 
 ### 환경 제약
 
