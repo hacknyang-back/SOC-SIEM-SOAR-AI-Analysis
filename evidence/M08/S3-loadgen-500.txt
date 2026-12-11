@@ -1,0 +1,3 @@
+run=994b775e83 eps=500.0 seconds=300 total=150000
+sent=150000 elapsed=300.2s
+{'run': '994b775e83', 'sent': 150000, 'ingested_distinct': 149441, 'lost': 559, 'duplicates': 0, 'ingest_delay_p50_ms': 15438, 'ingest_delay_p95_ms': 36445, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 오차가 있다.'}

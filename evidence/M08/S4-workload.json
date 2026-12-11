@@ -1,0 +1,163 @@
+{
+ "seconds": 900,
+ "cycles": 5,
+ "http_errors": 0,
+ "latency_ms": {
+  "api_search": {
+   "n": 339,
+   "p50": 162.6,
+   "p95": 302.0,
+   "max": 3459.8
+  },
+  "explorer_page": {
+   "n": 339,
+   "p50": 1636.0,
+   "p95": 2340.6,
+   "max": 4095.0
+  },
+  "dashboard": {
+   "n": 34,
+   "p50": 1877.4,
+   "p95": 2711.4,
+   "max": 3163.4
+  }
+ },
+ "log": [
+  {
+   "t": 1796956263,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-1-6256",
+   "incident": 6,
+   "detect_s": 5.1
+  },
+  {
+   "t": 1796956263,
+   "do": "playbook",
+   "incident": 6,
+   "http": 303,
+   "to": "/runs/10?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796956263,
+   "do": "ai-analyze",
+   "incident": 6,
+   "http": 400,
+   "note": "400 · HackNyang SOC Nexus 본문으로 건너뛰기 HackNyang SOC Nexus Manager 반입 AI 미연결 EN 다크 soc-verify admin+responder 로그아웃 관제 보안 대시보드 실시간 이벤트 자산·에이전트 SOC 지표 엔진 상태 탐지·검색 로그"
+  },
+  {
+   "t": 1796956437,
+   "do": "close",
+   "incident": 6,
+   "http": 303
+  },
+  {
+   "t": 1796956444,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-2-6437",
+   "incident": 7,
+   "detect_s": 5.1
+  },
+  {
+   "t": 1796956444,
+   "do": "playbook",
+   "incident": 7,
+   "http": 303,
+   "to": "/runs/12?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796956444,
+   "do": "ai-analyze",
+   "incident": 7,
+   "http": 400,
+   "note": "400 · HackNyang SOC Nexus 본문으로 건너뛰기 HackNyang SOC Nexus Manager 반입 AI 미연결 EN 다크 soc-verify admin+responder 로그아웃 관제 보안 대시보드 실시간 이벤트 자산·에이전트 SOC 지표 엔진 상태 탐지·검색 로그"
+  },
+  {
+   "t": 1796956619,
+   "do": "close",
+   "incident": 7,
+   "http": 303
+  },
+  {
+   "t": 1796956626,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-3-6619",
+   "incident": 8,
+   "detect_s": 4.2
+  },
+  {
+   "t": 1796956626,
+   "do": "playbook",
+   "incident": 8,
+   "http": 303,
+   "to": "/runs/14?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796956626,
+   "do": "ai-analyze",
+   "incident": 8,
+   "http": 400,
+   "note": "400 · HackNyang SOC Nexus 본문으로 건너뛰기 HackNyang SOC Nexus Manager 반입 AI 미연결 EN 다크 soc-verify admin+responder 로그아웃 관제 보안 대시보드 실시간 이벤트 자산·에이전트 SOC 지표 엔진 상태 탐지·검색 로그"
+  },
+  {
+   "t": 1796956799,
+   "do": "close",
+   "incident": 8,
+   "http": 303
+  },
+  {
+   "t": 1796956804,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-4-6798",
+   "incident": 9,
+   "detect_s": 3.1
+  },
+  {
+   "t": 1796956804,
+   "do": "playbook",
+   "incident": 9,
+   "http": 303,
+   "to": "/runs/16?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796956804,
+   "do": "ai-analyze",
+   "incident": 9,
+   "http": 400,
+   "note": "400 · HackNyang SOC Nexus 본문으로 건너뛰기 HackNyang SOC Nexus Manager 반입 AI 미연결 EN 다크 soc-verify admin+responder 로그아웃 관제 보안 대시보드 실시간 이벤트 자산·에이전트 SOC 지표 엔진 상태 탐지·검색 로그"
+  },
+  {
+   "t": 1796956977,
+   "do": "close",
+   "incident": 9,
+   "http": 303
+  },
+  {
+   "t": 1796956984,
+   "do": "ssh-failures",
+   "user": "hnsoc-s4-5-6977",
+   "incident": 10,
+   "detect_s": 5.2
+  },
+  {
+   "t": 1796956984,
+   "do": "playbook",
+   "incident": 10,
+   "http": 303,
+   "to": "/runs/18?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4"
+  },
+  {
+   "t": 1796956984,
+   "do": "ai-analyze",
+   "incident": 10,
+   "http": 400,
+   "note": "400 · HackNyang SOC Nexus 본문으로 건너뛰기 HackNyang SOC Nexus Manager 반입 AI 미연결 EN 다크 soc-verify admin+responder 로그아웃 관제 보안 대시보드 실시간 이벤트 자산·에이전트 SOC 지표 엔진 상태 탐지·검색 로그"
+  },
+  {
+   "t": 1796957158,
+   "do": "close",
+   "incident": 10,
+   "http": 303
+  }
+ ],
+ "note": "지연은 TLS 포함 HTTP 왕복. explorer_page는 목록·히스토그램·상위 값까지 한 화면 전체."
+}

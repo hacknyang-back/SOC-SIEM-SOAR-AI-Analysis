@@ -1,0 +1,29 @@
+{
+ "label": "S3",
+ "seconds": 1000,
+ "samples": 161,
+ "started": "2026-12-11T02:12:58+00:00",
+ "ended": "2026-12-11T02:29:41+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1834,
+ "swap_used_max_mib": 984,
+ "swap_used_start_mib": 925,
+ "rss_max_mib": {
+  "wazuh": 710.1,
+  "hnsoc_web": 83.8,
+  "hnsoc_ingest": 61.3,
+  "claude": 239.8
+ },
+ "load1_max": 6.744140625,
+ "eps_avg": 193.0,
+ "eps_max": 787.0,
+ "events_added": 224509,
+ "ingest_delay_p95_ms_worst": 39001,
+ "ingest_delay_p95_ms_median": 985,
+ "oom_kills": 0,
+ "criteria": {
+  "mem_available_min>=300MiB": true,
+  "oom_kills==0": true,
+  "ingest_delay_p95<=10s": false
+ }
+}

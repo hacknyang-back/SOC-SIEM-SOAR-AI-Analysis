@@ -1,0 +1,29 @@
+{
+ "label": "C1H",
+ "seconds": 3900,
+ "samples": 638,
+ "started": "2026-12-11T01:57:53+00:00",
+ "ended": "2026-12-11T03:02:57+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1804,
+ "swap_used_max_mib": 1000,
+ "swap_used_start_mib": 918,
+ "rss_max_mib": {
+  "wazuh": 723.2,
+  "hnsoc_web": 107.7,
+  "hnsoc_ingest": 61.3,
+  "claude": 371.8
+ },
+ "load1_max": 6.744140625,
+ "eps_avg": 48.3,
+ "eps_max": 649.0,
+ "events_added": 225249,
+ "ingest_delay_p95_ms_worst": 39001,
+ "ingest_delay_p95_ms_median": 1004,
+ "oom_kills": 0,
+ "criteria": {
+  "mem_available_min>=300MiB": true,
+  "oom_kills==0": true,
+  "ingest_delay_p95<=10s": false
+ }
+}

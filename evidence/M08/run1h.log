@@ -5,3 +5,20 @@
 17:48:24 S3 부하 1000s
 17:48:24 S3 loadgen 50 EPS 300s
 17:49 사용자 요청으로 중단: S3(50 EPS 진행 중)·C1H 미완료. S2만 완료.
+=== 2026-12-11T10:57:52+09:00 1시간 측정 재실행 (노드 2대: 000, 001 db-02) ===
+10:57:52 start: C1H 3900s
+10:57:52 S2 자연 로그 900s
+11:12:57 S3 부하 1000s
+11:12:57 S3 loadgen 50 EPS 300s
+11:18:15 S3 50 EPS exit 0 : {'run': '8e554ebd41', 'sent': 15000, 'ingested_distinct': 15000, 'lost': 0, 'duplicates': 0, 'ingest_delay_p50_ms': 547, 'ingest_delay_p95_ms': 987, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 오차�
+11:18:15 S3 loadgen 200 EPS 300s
+11:23:35 S3 200 EPS exit 0 : {'run': '1f61492ee9', 'sent': 60000, 'ingested_distinct': 60000, 'lost': 0, 'duplicates': 0, 'ingest_delay_p50_ms': 510, 'ingest_delay_p95_ms': 928, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 오차�
+11:23:35 S3 loadgen 500 EPS 300s
+11:29:56 S3 500 EPS exit 2 : {'run': '994b775e83', 'sent': 150000, 'ingested_distinct': 149441, 'lost': 559, 'duplicates': 0, 'ingest_delay_p50_ms': 15438, 'ingest_delay_p95_ms': 36445, 'note': '지연 = SOC 반입 시각 - Manager 기록 시각(ms). ts는 초 단위일 수 있어 ±1초 
+11:30:56 S4 분석·대응 900s
+{"cycles": 5, "http_errors": 0, "latency_ms": {"api_search": {"n": 339, "p50": 162.6, "p95": 302.0, "max": 3459.8}, "explorer_page": {"n": 339, "p50": 1636.0, "p95": 2340.6, "max": 4095.0}, "dashboard": {"n": 34, "p50": 1877.4, "p95": 2711.4, "max": 3163.4}}}
+11:45:57 S4 끝. C1H가 끝날 때까지 자연 로그
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json: 226146줄
+archives: 원본 233534줄, DB event 233534건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 115884750 inode 2148488 → 일치
+RESULT PASS
+12:03:03 done
