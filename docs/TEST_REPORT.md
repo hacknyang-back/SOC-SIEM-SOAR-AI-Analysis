@@ -10,7 +10,7 @@
 | D1 | Manager 단독 동작, 전용 RBAC 계정으로 API 사용 | VERIFIED | Indexer·Dashboard·Filebeat 미설치, 기본 비밀번호 거부, 조회/대응 계정 분리, API는 127.0.0.1. `evidence/M01` |
 | D2 | alerts/archives 반입, 경보·이벤트 구분 검색 | VERIFIED | 원본 줄 수 = DB 건수(회전·압축본 포함). `evidence/M02`, `scripts/verify_counts.py` |
 | D3 | `kill -9`·회전 뒤 유실 0·중복 0 | VERIFIED (한 가지 제외) | 부하 중 kill -9 두 번, 정지 중 자정 회전(gz) 복구. **반입기가 켜진 채 자정을 넘기는 경우는 Fixture 테스트만** |
-| D4 | 상태 화면이 실제와 일치(에이전트 중지 실험) | NOT TESTED | 에이전트 2대 active 표시는 확인. 중지 → disconnected 실험은 db2에서 에이전트를 멈춰야 해서 미수행 |
+| D4 | 상태 화면이 실제와 일치(에이전트 중지 실험) | VERIFIED (복귀 확인 제외) | db2 에이전트 정지 → 자산 화면 disconnected, 대시보드 1/2, 데이터 소스 "수집 장애". 반입기 정지 → 엔진 상태 failed·머리글 down, 재시작 뒤 ok. `evidence/M04/D4-agent-stop.txt`. **에이전트를 다시 켠 뒤 active로 돌아오는 것은 아직 확인 전.** Manager 정지 실험은 안 함 |
 | D5 | Scenario 01A, 01B | VERIFIED | `evidence/scenario01` (2.3절) |
 | D6 | AI 실제 분석 1건, 근거 ID 검증·마스킹, 미연결 표시 | PARTIAL | 미연결 표시는 실서버에서 확인(분석 요청 → "AI Provider가 연결되지 않았습니다"). **실분석은 토큰 미제공으로 미수행.** 마스킹·근거 검증은 자동 테스트 |
 | D7 | 역할 기반 권한이 서버에서 동작 | VERIFIED | 실서버에 viewer·analyst 계정으로 요청: 금지 동작 403, 거부 감사 기록. `evidence/M07/D7-rbac-live.txt` |
@@ -189,7 +189,7 @@ RSS는 프로세스별 합이라 공유 페이지가 겹쳐 실제보다 크게 
 
 | 시험 | 필요한 것 |
 |---|---|
-| D4 에이전트 중지 → disconnected 표시 | db2에서 `sudo systemctl stop wazuh-agent`(판정까지 기본 10분) |
+| D4의 복귀(에이전트 재시작 → active), Manager 정지 시 표시 | db2에서 `sudo systemctl start wazuh-agent` |
 | D6 AI 실분석 | `claude setup-token` 토큰을 `/etc/hacknyang-soc/secrets.env`에 |
 | 반입기가 켜진 채 자정 회전 | 하룻밤 켜 둔 뒤 `sudo python3 scripts/verify_counts.py` |
 | Scenario 02 (외부 센서) | Suricata·Aegis 등 센서 |

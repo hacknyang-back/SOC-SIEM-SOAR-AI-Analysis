@@ -25,16 +25,16 @@
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
 | 보안 대시보드(KPI → drill-down) | P0 | VERIFIED | 실데이터 화면, 47만 건에서 p95 0.94초(S4B) |
-| 자산·에이전트(연결 상태, 마지막 수집, 인벤토리·FIM·SCA) | P0 | PARTIAL | 실데이터 화면(agent 000, 001 active 표시). 에이전트 중지 → disconnected 실험(D4)은 미수행 |
+| 자산·에이전트(연결 상태, 마지막 수집, 인벤토리·FIM·SCA) | P0 | VERIFIED | 에이전트 정지 → disconnected 표시(D4, `evidence/M04`). 재시작 뒤 active 복귀는 확인 전 |
 | 실시간 이벤트(주기 조회·필터·일시정지·지연 표시) | P1 | IMPLEMENTED | 화면 확인 |
 | SOC 지표(MTTD·MTTA·MTTR, 분석가별) | P1 | IMPLEMENTED | 실서버에서 화면 응답(200)만 확인. 수치 검산은 안 함 |
-| 엔진 상태(데몬, 반입 지연·오류, RAM/swap/디스크, Indexer 의존 기능 구분) | P0 | IMPLEMENTED | 실데이터 화면(데몬 목록·반입기 상태가 실제와 일치함을 눈으로 확인). 장애 주입 실험은 안 함 |
+| 엔진 상태(데몬, 반입 지연·오류, RAM/swap/디스크, Indexer 의존 기능 구분) | P0 | PARTIAL | 반입기 정지 → failed·down 표시, 재시작 뒤 ok(D4). Manager 정지 실험은 안 함 |
 
 ## 탐지·검색
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
 | 로그 탐색(필터·FTS·집계·키셋 페이지·원본 JSON·경보/이벤트 구분) | P0 | VERIFIED | 실데이터 검색(API·화면), 경보/이벤트 구분. 100만 건 수치는 합성 벤치 |
-| 데이터 소스(자산×location 상태·유입량·조용함/수집 장애) | P0 | IMPLEMENTED | 실데이터 화면 |
+| 데이터 소스(자산×location 상태·유입량·조용함/수집 장애) | P0 | VERIFIED | 에이전트 정지 시 "수집 장애" 표시(D4) |
 | Syslog·JSON 로그 수집 경로(Wazuh 설정) | P0 | NOT TESTED | 안내서 `docs/DATA_SOURCES.md` |
 | 탐지 규칙 조회·탐지 이력 | P0 | IMPLEMENTED | 실데이터 화면(최근 탐지된 규칙). '사용자 규칙' 보기는 고친 뒤 화면 재확인 안 함 |
 | 규칙 로그 테스트(wazuh-logtest, API 경유) | P1 | PARTIAL | 조회 계정으로 API logtest 호출은 실증(규칙 5710 판정, `evidence/M01/07`). 화면에서는 미확인 |

@@ -1,0 +1,21 @@
+# D4 — 에이전트 중지 실험 (db-02, agent 001)
+사용자가 db2에서 wazuh-agent를 정지함. Manager 기록: 12:43:51 마지막 keepalive, 12:43:58 규칙 506 'Wazuh agent stopped.'
+## Manager(agent_control) 12:44:39
+   ID: 000, Name: dev-linux-01 (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: db-02, IP: any, Disconnected
+## 정지 상태의 SOC 화면 2026-12-11 12:44:40
+  자산·에이전트 화면의 db-02 행: ['0.1 active Ubuntu 22.04.5 LTS Wazuh v4.14.11 - 13초 전 로그 001 db-02 192.168.111.30 disconnected Ubuntu 22.04.5 LTS Wazuh v4.14.11 2026-12-11 12:43:51 43']
+  대시보드 '연결된 에이전트': ['시간) 0 고위험 경보 level ≥ 12 3506 수집 이벤트 (24시간) 0 승인 대기 대응 1 / 2 연결된 에이전트 1.4 s 반입 지연 p95 (15분)']
+  데이터 소스 화면의 db-02: ['eck rootcheck 6 0 0 2시간 전 wazuh-monitord ossec 4 0 2 19시간 전 db-02 001 disconnected 수집 장애 sca sca 628 0 208 1시간 전 syscoll']
+  실습 랩 전제 조건(별도 에이전트): ['할 수 있음 준비됨 hnsoc-ingest가 alerts.json·archives.json을 반입 중 없음 별도 에이전트 없음 — agent 000(Manager 로컬 로그)으로 01A만 가능 준비됨 대응 전용 Wa']
+## 반입기 중지 실험 12:45:07
+  [동작 중] 엔진 상태 화면: 반입기 (hnsoc-ingest) 파일 상태 EPS 미처리 누적 오류 마지막 반입 alerts.json alert ok 0 0.0 B 1186 0 2026-12-11 12:44:55 archives.json event ok 2.0 0.0 B 473474 0 2026-12-11 12:45:07 DB 레코드: 경보 1186, 이벤트 473474 (합산하지 않음) 저장소 크기 events.db 611.2 MiB e
+  [동작 중] 머리글 '반입' 표시: class="dot ok" title="hnsoc-ingest">반입<
+  hnsoc-ingest 정지 12:45:10 → 40초 대기
+inactive
+  [정지 40초 뒤] 엔진 상태 화면: 반입기 (hnsoc-ingest) 파일 상태 EPS 미처리 누적 오류 마지막 반입 alerts.json alert failed 0 0.0 B 1188 0 2026-12-11 12:45:09 archives.json event failed 0 0.0 B 473480 0 2026-12-11 12:45:09 DB 레코드: 경보 1188, 이벤트 473480 (합산하지 않음) 저장소 크기 events.db 611.2
+  [정지 40초 뒤] 머리글 '반입' 표시: class="dot down" title="hnsoc-ingest">반입<
+  hnsoc-ingest 시작 12:45:59
+  [다시 시작 뒤] 엔진 상태 화면: 반입기 (hnsoc-ingest) 파일 상태 EPS 미처리 누적 오류 마지막 반입 alerts.json alert ok 0 0.0 B 1200 0 2026-12-11 12:45:53 archives.json event ok 0 0.0 B 473503 0 2026-12-11 12:45:53 DB 레코드: 경보 1200, 이벤트 473503 (합산하지 않음) 저장소 크기 events.db 611.2 MiB eve
+  [다시 시작 뒤] 머리글 '반입' 표시: class="dot ok" title="hnsoc-ingest">반입<
+RESULT PASS

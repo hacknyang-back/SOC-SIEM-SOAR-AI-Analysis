@@ -24,7 +24,7 @@
 
 ## 미검증·미완료 (완료라고 쓰지 않는다)
 - D3 자정 회전: **12-11 실증**(서비스가 12-10 17:52부터 멈춘 채 자정을 넘김 → 시작하자 gz가 된 어제 파일의 나머지와 오늘 파일을 반입, 원본=DB, 중복 0. `evidence/M02/04`). 반입기가 **켜진 채로** 자정을 넘기는 경우는 Fixture 테스트만 있다(오늘 밤 넘기면 내일 `verify_counts.py`로 확인).
-- **D4 에이전트 중지 실험**: 아직 안 했다. db2에서 사용자가 `sudo systemctl stop wazuh-agent`를 실행해야 한다(끊김 판정까지 기본 10분). **Scenario 02**(외부 센서)는 센서 미제공으로 미수행.
+- D4: **12-11 12:44 실증**(에이전트 정지 → disconnected·1/2·수집 장애, 반입기 정지 → failed/down → 재시작 ok. `evidence/M04`). **남은 것: db2 에이전트는 지금 정지 상태다 — 사용자가 `sudo systemctl start wazuh-agent` 한 뒤 active 복귀 확인.** Manager 정지 실험은 안 했다. **Scenario 02**(외부 센서)는 센서 미제공으로 미수행.
 - **D6 AI 실분석**: 토큰 미제공(`secrets.env`에 `CLAUDE_CODE_OAUTH_TOKEN` 없음). CLI는 `/usr/local/bin/claude`에 복사했고 `soc.yaml`의 `ai.cli_path`에 적어 두었다. hnsoc 계정으로는 `--version`만 확인.
 - D8: **12-11 실증**(65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0, 수정 뒤 화면 p95 1초 미만. `docs/TEST_REPORT.md` 2.4절). **하지 않은 것**: 8시간 연속, 6 GiB 비교(메모리가 병목이 아니어서), 300~500 EPS 사이 한계, 에이전트 쪽 부하, 수정 뒤 100만 건 벤치. S4의 AI 요청은 Provider 미연결로 전부 400이라 AI 부하는 걸리지 않았다.
 - S2의 반입 지연 15.7초: **원인 확인**(재설치 시험으로 반입기가 16초 꺼져 있던 사이의 로그를 따라잡은 첫 표본 하나, 제품 결함 아님. `evidence/M08/S2-delay-cause.txt`). 측정 스크립트가 반입기 시작 90초 뒤에 시작하도록 고쳤다. S2는 1시간 측정에서 다시 잰다.
@@ -44,7 +44,7 @@
 1. (완료) 자정 회전 뒤 원본 대조.
 2. `sudo /var/ossec/bin/agent_control -l` — db2가 붙었으면 D4(에이전트 중지 실험) → 01B.
 3. (완료 12-11) 1시간 측정과 재측정, README·TEST_REPORT·FEATURE_INVENTORY 갱신.
-4. D4: 사용자가 db2에서 `sudo systemctl stop wazuh-agent` → 10분 뒤 화면·API가 disconnected인지 확인 → `start`.
+4. D4 마무리: 사용자가 db2에서 `sudo systemctl start wazuh-agent` → `agent_control -l`과 자산 화면이 active인지 확인해 `evidence/M04/D4-agent-stop.txt`에 덧붙인다.
 5. AI 토큰이 들어오면 `sudo soc-ctl restart` → AI Provider 설정 → 사건 #3 분석 1건(D6).
 6. `docs/FINAL_REPORT_STEP01.md`(제목에 제품명과 `assets/SOC-Nexus.png`) → `soc-verify` 계정 삭제 → 임시물 정리.
 
