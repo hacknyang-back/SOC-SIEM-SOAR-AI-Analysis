@@ -21,7 +21,7 @@
 ## 사용자 확인 결과 (§0.3)
 - sudo: 임시 NOPASSWD (사용자가 터미널에서 직접 설정)
 - Linux 에이전트 노드: **있음** — 사용자가 `deploy/agents/install-linux-agent.sh`를 직접 실행
-- Windows VM: 나중에 제공 → Scenario 03은 가이드 준비 + `NOT TESTED (VM 미제공)`
+- Windows VM: 2026-12-14 제공(winuser, 에이전트 002) → Scenario 03 확인 끝(`docs/STEP03_REPORT.md`)
 - AI Provider: Claude CLI 구독 토큰(`claude setup-token`) → `secrets.env`에 사용자가 직접 저장
 
 ## 개발 RAM 주의

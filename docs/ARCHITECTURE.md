@@ -2,7 +2,7 @@
 
 저장소의 코드(`soc/`, `deploy/`, `scripts/`)를 읽고 정리한 구성요소와 데이터 흐름이다. 기준일 2026-12-10.
 
-상태: 이 문서의 동작은 코드와 자동 테스트(`tests/`) 기준으로 **IMPLEMENTED**다. Wazuh Manager 설치가 sudo 대기로 시작되지 않았으므로 전부 실제 Wazuh 연동 검증 전이고, **VERIFIED** 항목은 없다. 설치 스크립트·systemd 유닛·Wazuh 설정 스크립트는 작성만 했고 실행하지 않았다(**NOT TESTED**). 기능별 상태는 `docs/FEATURE_INVENTORY.md`가 기준이다.
+상태: 이 문서의 동작은 코드와 자동 테스트(`tests/`) 기준으로 **IMPLEMENTED**다. 2026-12-14 기준으로 실제 Wazuh Manager 4.14.11과 에이전트 2대(Linux, Windows)에서 설치 스크립트·systemd 유닛·Wazuh 설정 스크립트를 실행해 확인했다(새 VM 설치 포함). 기능별 상태는 `docs/FEATURE_INVENTORY.md`가 기준이다.
 
 ## 1. Lab Edition의 뜻
 
@@ -85,7 +85,7 @@ uvicorn 단일 워커(`workers=1`)로 뜬다. 요청 처리 스레드는 8개로
 
 ## 6. Wazuh Server API 사용
 
-`soc/wazuh.py`의 클라이언트 하나를 폴러, 화면, SOAR가 같이 쓴다. 상태: **IMPLEMENTED**, 실제 Wazuh 연동 검증 전. `deploy/wazuh/setup-api.sh`는 **NOT TESTED**.
+`soc/wazuh.py`의 클라이언트 하나를 폴러, 화면, SOAR가 같이 쓴다. 상태: **VERIFIED**(실제 Manager에서 계정 분리·RBAC·기본 비밀번호 거부 확인, `evidence/M01`).
 
 - 주소는 `wazuh.api_url`(기본 `https://127.0.0.1:55000`). `setup-api.sh`가 API를 `127.0.0.1`에만 바인딩한다.
 - 인증서는 고정한다. `wazuh.api_cert`(기본 `/etc/hacknyang-soc/wazuh-api.crt`)를 유일한 신뢰 앵커로 쓰고 호스트 이름 검사는 끈다. 파일이 없으면 연결하지 않는다. 검증을 끄는 경로는 없다.
@@ -116,7 +116,7 @@ uvicorn 단일 워커(`workers=1`)로 뜬다. 요청 처리 스레드는 8개로
 
 ## 8. 프로세스·권한 경계
 
-상태: `scripts/install.sh`와 유닛 파일 기준이며 **NOT TESTED**.
+상태: **VERIFIED**(설치·재설치·새 VM 설치, `evidence/M01`·`M09`·`step03/fresh-install`).
 
 - 서비스 계정 `hnsoc`: 시스템 계정, 셸 `/usr/sbin/nologin`. `wazuh` 그룹에 넣지 않는다.
 - Wazuh 로그는 ACL로 읽기만 허용한다. `/var/ossec`, `/var/ossec/logs`에 `u:hnsoc:x`, `logs/alerts`·`logs/archives`에 `u:hnsoc:rX`(재귀)와 default ACL(회전으로 새로 생기는 파일용)을 건다.
@@ -161,6 +161,8 @@ Wazuh 유닛에는 자원 제한을 걸지 않는다. 웹 콘솔은 `web.host:we
 
 ## 10. 아직 확인하지 못한 것
 
-- 실제 `alerts.json`·`archives.json` 형식과 회전 동작, API RBAC 정책 문법, Active Response 명령 이름(`firewall-drop180`), 규칙 651·652 관측 경로: 실제 Wazuh 연동 검증 전.
-- ACL이 회전 뒤에도 유지되는지, 유닛의 메모리 상한이 적절한지: **NOT TESTED**.
-- 4 GiB 자원 측정: **BLOCKED**(Wazuh 설치 후).
+처음 이 절에 있던 항목(실제 로그 형식과 회전, API RBAC, Active Response와 규칙 651·652 관측, 4 GiB 자원 측정)은 STEP 01에서 실제 Wazuh로 확인했다(`docs/FINAL_REPORT_STEP01.md`). 지금 남은 것:
+
+- 실제 외부 센서(Suricata·방화벽 장비)의 로그, 외부 제품 Connector, Anthropic API·OpenAI 호환 Provider: 대상이 없어 확인하지 못했다.
+- 8시간 연속 실행, 7일 보존 기한이 지난 실제 로그의 삭제, 재부팅 뒤 복원, 3노드 부하 한계.
+- 기능별 상태는 `docs/FEATURE_INVENTORY.md`, 보안 검사의 미확인 8건은 `docs/STEP05_REPORT.md` 4절.

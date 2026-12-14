@@ -1,0 +1,75 @@
+HackNyang SOC Nexus
+Product design by HackNyang.
+
+SOC Nexus 자체의 라이선스는 아직 정하지 않았습니다(LICENSE 파일 없음).
+이 파일은 SOC Nexus가 쓰거나 언급하는 서드파티 구성 요소와 상표를 알립니다.
+
+
+1. 함께 설치되지만 이 저장소에 들어 있지 않은 것
+-------------------------------------------------
+
+Wazuh (Manager, Agent) — GNU General Public License v2
+  https://github.com/wazuh/wazuh  ·  Copyright (C) Wazuh, Inc.
+  이 저장소는 Wazuh의 소스나 바이너리를 포함하지 않고 재배포하지 않습니다.
+  설치 절차(README, deploy/agents/)가 Wazuh 공식 저장소(packages.wazuh.com)에서
+  내려받아 설치합니다. SOC Nexus는 Wazuh가 쓴 로그 파일(alerts.json,
+  archives.json)과 Wazuh Server API를 통해서만 Wazuh와 통신하는 별도 프로그램입니다.
+  저장소에 든 Wazuh 유래 내용은 다음뿐입니다.
+    - evidence/M01/02-ossec.conf.default : 설치 직후의 Wazuh 기본 설정 파일 사본(증거)
+    - 증거·화면에 나오는 Wazuh 규칙 번호와 규칙 설명 문장
+  deploy/wazuh/hacknyang_rules.xml 은 Wazuh 규칙 문법으로 직접 쓴 사용자 규칙입니다.
+
+Sysmon (선택) — Microsoft Sysinternals Software License Terms
+  설치하지 않는 것이 기본입니다. 측정 스크립트가 Microsoft 사이트에서 내려받으며
+  이 저장소에 포함하지 않습니다.
+
+
+2. 실행 시 쓰는 Python 패키지 (requirements.txt, pip로 설치)
+-------------------------------------------------------------
+
+  FastAPI            MIT
+  Starlette          BSD-3-Clause
+  Uvicorn            BSD-3-Clause
+  Jinja2             BSD-3-Clause
+  python-multipart   Apache-2.0
+  argon2-cffi        MIT
+  HTTPX              BSD-3-Clause
+  PyYAML             MIT
+  Pydantic           MIT
+  anthropic (SDK)    MIT
+
+  이 패키지들은 저장소에 포함하지 않으며 각자의 라이선스를 따릅니다.
+  SQLite(퍼블릭 도메인)는 Python 표준 라이브러리로 씁니다.
+
+
+3. 검증 도구 (제품 의존성 아님)
+-------------------------------
+
+  playwright-core    Apache-2.0   화면 캡처·점검(scripts/capture/)
+  pytest             MIT          자동 테스트
+  pip-audit          Apache-2.0   의존성 점검
+  bandit             Apache-2.0   소스 점검
+  gitleaks           MIT          비밀값 점검
+
+
+4. 글꼴과 그림
+--------------
+
+  웹 콘솔은 글꼴 파일을 포함하지 않고 시스템 글꼴을 씁니다.
+  마스코트와 브랜드 그림(assets/, web/static/brand/)은 HackNyang의 것입니다.
+
+
+5. 상표
+-------
+
+  Wazuh는 Wazuh, Inc.의 상표입니다.
+  Microsoft, Windows, Sysmon은 Microsoft Corporation의 상표입니다.
+  Ubuntu는 Canonical Ltd.의 상표입니다.
+  Claude와 Anthropic은 Anthropic, PBC의 상표입니다.
+  MITRE ATT&CK과 ATT&CK은 The MITRE Corporation의 등록 상표입니다.
+  Suricata는 Open Information Security Foundation의 상표입니다.
+  VMware는 Broadcom Inc.의 상표입니다.
+  그 밖에 이 저장소에 나온 제품 이름은 각 소유자의 상표입니다.
+
+  SOC Nexus는 위 회사·단체와 제휴, 후원, 인증 관계가 없습니다.
+  화면의 MITRE ATT&CK 기법 번호와 이름은 Wazuh 경보에 붙어 온 값을 그대로 보여 줍니다.

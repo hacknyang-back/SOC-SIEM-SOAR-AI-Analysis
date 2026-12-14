@@ -9,17 +9,26 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 |---|---|---|
 | 01 | Core Product Development | 완료 |
 | 02 | Development Environment | 부분 완료 — "STEP 02" 이름으로 한 일은 화면 동작 검증. 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차)는 06 전에 필요한 것만 |
-| 03 | Enterprise UI/UX Redesign | **12-14 적용: 로그인 재설계, 화면 감사, 재설계 B(브랜드 통일), 개요 화면 재배치 — 사용자 확인 대기** — "STEP 03" 이름으로 한 일은 수집 확장·새 설치·3노드 측정(완료). 05 다음에 진행, 재설계 뒤 화면 회귀 207건 재실행 |
+| 03 | Enterprise UI/UX Redesign | 완료 (12-14: 로그인 재설계, 화면 감사, 재설계 B, 개요 화면 재배치. 커밋 `56a9fb1`) |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
 | 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8. 결함 7건 수정) |
 | 06 | Stable Baseline Release (v1.0.0) | 예정 — 설치본, SHA-256 무결성, 업그레이드·롤백, GitHub Release, 기준 태그 |
-| 07 | GitHub 공개 & README | 예정 |
+| 07 | GitHub 공개 & README | 완료 (12-14, 06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | 예정 — 04의 "대상 없음" 항목 해소 |
 | 09 | Detection Engineering | 예정 — PLANNED 4개, 위험 점수 실증, Linux 에이전트 설치 스크립트의 비밀번호 인자, 방화벽 꺼진 Windows의 차단 오판 |
 | 10 | AI Agent Boarding (+10-A AI 보안 회귀) | 예정 — 실제 Anthropic·OpenAI 호환 Provider |
 | 11 | Soak & Scale | 예정 — 8시간 연속 실행, 7일 보존 실삭제, 노드 5~10대 |
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
+
+## STEP 07 — GitHub 공개 & README (2026-12-14, 사용자 지시로 06보다 먼저)
+
+- **공개**: `origin` = https://github.com/hacknyang-back/SOC-SIEM-SOAR-AI-Analysis (public). push 전에 gitleaks로 전체 이력을 검사한다(`.gitleaksignore`에 오탐 2건).
+- **README**: FAC Aegis·LAC 형식으로 다시 씀 — 마스코트 헤더와 배지, 무엇이 다른가, 주요 기능 표, 화면 갤러리 10장, 아키텍처(mermaid), 검증 기록 표, Security & Trust, 개발 여정, STEP 01~13 진행도, 빠른 시작, 라이선스·고지. `NOTICE` 추가(Wazuh GPLv2, 서드파티, 상표).
+- **갤러리**: `scripts/capture/gallery.js`가 실제 콘솔을 찍되 화면 글자의 실습망 주소·호스트 이름·계정을 문서용 값으로 바꾼다(RFC 5737 주소, `soc-01`·`lab-01`·`lab-02`, `student`). 찍은 뒤 원래 값이 남으면 실패한다. 결과는 `docs/screenshots/readme/`.
+- **오래된 문구 수정**: 자산·에이전트 화면의 Windows 카드(`NOT TESTED · Windows VM 미제공`, 없는 `-Password` 인자), 실습 랩 Scenario 03 라벨, `docs/ARCHITECTURE.md`의 "실제 Wazuh 연동 검증 전" 문장들, `docs/ENVIRONMENT.md`의 Windows VM 줄, `docs/ROADMAP.md` 상태 열.
+- **evidence 공개 점검**(텍스트 125개 파일 자동 검색, 그림 239장 중 설정 화면 표본 확인): 비밀번호·토큰·개인키·세션 쿠키·비밀번호 해시·공인 IP·이메일 0건. 교체한 옛 검증 계정 비밀번호도 git 이력 889개 blob에 없다. 들어 있는 것: 사설 주소 192.168.111.0/24(7개), 호스트 이름(`dev-linux-01`·`db-02`·`db-03`·`DESKTOP-EV2DGOM`), OS 계정 이름 `guru`와 `/home/guru`(8개 파일), VMware NIC MAC 1개(UFW 차단 로그 줄), 시험 계정으로 만든 로그 발췌.
+- **사용자가 정할 것**: SOC 자체 라이선스(지금 LICENSE 없음), 위 식별 값을 그대로 둘지(지우려면 이력 재작성이 필요), 쓰지 않게 된 `assets/SOC-Nexus.png`(1.5 MB) 처리.
 
 ## 지시서 STEP 03 — Enterprise UI/UX Redesign (2026-12-14 시작, **진행 중**)
 로드맵 범위: SOC 사용성·디자인 집중 개선, 화면 감사(경로 × 한/영 × Light/Dark × 화면 폭), 재설계 뒤 화면 회귀 207건 재실행. 이름이 같은 아래의 "STEP 03 — 수집 범위 확장"과는 다른 단계다.

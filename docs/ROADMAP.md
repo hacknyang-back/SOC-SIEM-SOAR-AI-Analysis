@@ -7,18 +7,18 @@ SOC는 다른 HackNyang 제품의 로그와 경보를 모으는 허브입니다.
 STEP	단계	상태
 01	Core Product Development	✅ 완료
 02	Development Environment	⚠️ 부분 완료 (실제로는 화면 동작 검증을 수행. 도구 정리는 06 전에 보완)
-03	Enterprise UI/UX Redesign	❌ 미수행 (실제로는 Windows·Syslog 수집 확장, 새 설치 검증, 3노드 측정을 수행) → 05 다음에 진행
-04	Deep Functional Audit & Remediation	✅ 완료 (기능 55/66 VERIFIED, 결함 4건 수정, 커밋 ef5092f)
-05	Security Assurance & Trust Center	⏭ 다음
+03	Enterprise UI/UX Redesign	✅ 완료 (2026-12-14: 로그인 재설계, 화면 감사, 브랜드 통일, 개요 화면 재배치, 커밋 56a9fb1. STEP 03 이름으로 먼저 한 수집 확장도 완료)
+04	Deep Functional Audit & Remediation	✅ 완료 (기능 56/67 VERIFIED, 결함 4건 수정, 커밋 ef5092f)
+05	Security Assurance & Trust Center	✅ 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8, 커밋 9c2b2dc·d963c40)
 06	Stable Baseline Release (v1.0.0)	예정
-07	GitHub 공개 & README 꾸미기	예정
+07	GitHub 공개 & README 꾸미기	✅ 완료 (2026-12-14, 06보다 먼저 수행)
 08	HackNyang 제품군 연동	예정
 09	Detection Engineering	예정
 10	AI Agent Boarding (+10-A AI 보안 회귀)	예정
 11	Soak & Scale (운영 내구성)	예정
 12	Red Team / Blue Team 통합 실증	예정
 13	Final Security & Regression → AI-Integrated Release (v2.0)	예정
-진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13
+진행 순서: 05 → 03(UI/UX) → 07(먼저 수행) → 02 보완 → 06 → 08 → 09 → 10 → 11 → 12 → 13 (상태 갱신 2026-12-14)
 
 STEP별 범위
 01 · Core Product Development ✅
@@ -27,14 +27,14 @@ Wazuh Manager 탐지 엔진, SQLite + FTS5 저장·검색, 한 줄 문장 해석
 02 · Development Environment ⚠️
 수행한 것: 기존 기능이 화면에서 실제로 동작하는지 검증, 화면 원칙(키보드, 1366×768, 자동 갱신)
 보완할 것: 개발·검증 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차) — 06 전에 필요한 것만
-03 · Enterprise UI/UX Redesign ❌ → 05 다음
+03 · Enterprise UI/UX Redesign ✅
 SOC 사용성·디자인 집중 개선, 화면 감사(경로 × 한/영 × Light/Dark × 화면 폭)
 재설계 뒤 화면 회귀 207건 재실행
 참고: STEP 03 이름으로 수행한 수집 확장 작업(Windows 에이전트, Syslog·JSON, 새 설치, 3노드 측정)은 완료
 04 · Deep Functional Audit & Remediation ✅
 66행 중 55행 VERIFIED, 결함 4건 수정, 실검증 57건 + 화면 회귀 207건 + 자동 테스트 55건 통과
 남은 11행: 외부 Connector, FAC Aegis 연동, AI Provider(Anthropic·OpenAI 호환), Scenario 02 실제 센서 / 한 줄 문장·위험 점수 일부 / PLANNED 4개
-05 · Security Assurance & Trust Center ⏭
+05 · Security Assurance & Trust Center ✅
 공통 검사: 경로 약 70개 역할별 호출, 세션·CSRF·로그인 제한·헤더·입력 검증·SSRF·비밀값·의존성 (FAC처럼 SAST/SCA/비밀/DAST/악성코드/네트워크/행위/무결성/입력/접근 10개 분야)
 SOC 특화: 승인·요청 분리, 마스킹·원본 열람 감사, AI 프롬프트 인젝션이 대응을 일으키지 못하는지, SOAR 보호 대상·승인 뒤 파라미터 고정
 Trust Center: 기존 /trust 화면에 결과·증거 추가
@@ -42,7 +42,7 @@ Trust Center: 기존 /trust 화면에 결과·증거 추가
 06 · Stable Baseline Release (v1.0.0)
 설치본, SHA-256 무결성, 업그레이드·롤백, README, GitHub Release, AI 연동 이전으로 돌아올 수 있는 기준 태그.
 
-07 · GitHub 공개 & README 꾸미기
+07 · GitHub 공개 & README 꾸미기 ✅
 FAC·LAC 형식: 공식 마스코트·브랜드, 화면 갤러리(실제 화면), 무엇이 다른가, 아키텍처, 검증 기록, Security & Trust, 개발 여정, 로드맵, 빠른 시작, NOTICE(Wazuh GPLv2 등 서드파티 라이선스, 상표 고지).
 
 08 · HackNyang 제품군 연동
