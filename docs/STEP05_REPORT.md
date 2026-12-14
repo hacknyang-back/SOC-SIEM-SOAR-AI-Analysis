@@ -95,7 +95,7 @@
 
 ## 6. 설치본과 이 VM에서 바뀐 것
 
-- 콘솔을 6번 배포했다(매번 서비스 2개 재시작, 배포 전 백업은 최근 5개만 남음). Manager는 재시작하지 않았다.
+- 콘솔을 7번 배포했다(매번 서비스 2개 재시작, 배포 전 백업은 최근 5개만 남음). Manager는 재시작하지 않았다.
 - systemd 유닛 2개에 격리 지시어가 들어갔다. soc.db에 트리거 3개가 생겼다.
 - 검증 계정(soc-verify)의 비밀번호를 교체했다(`/etc/hacknyang-soc/verify-account.pass`, root만 읽음).
 - `/var/lib/hacknyang-soc/initial-admin-password`가 지워졌다(값은 이미 무효였다).

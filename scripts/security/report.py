@@ -45,7 +45,8 @@ def rows():
         if group == "정리" or item.startswith("기록:") or item.startswith("정리:"):
             continue
         item = re.sub(r"\(작업 폴더, HEAD [0-9a-f]+\)", "(작업 폴더)", item).replace("|", "/")
-        item = re.sub(r"증거 스냅샷 \d+건", "증거 스냅샷 전체", item)  # 사건이 생길 때마다 느는 수
+        for pat, word in ((r"증거 스냅샷 \d+건", "증거 스냅샷 전체"), (r"커밋 \d+개", "모든 커밋"), (r"저장소 \d+개 파일", "저장소의 모든 파일")):
+            item = re.sub(pat, word, item)  # 사건·커밋이 생길 때마다 느는 수는 문서에 넣지 않는다
         fixed = next((why for key, why in FIXED.items() if key in item), None)
         out[group].append((item, "FAIL" if res == "FAIL" else f"수정함 — {fixed}" if fixed else "PASS"))
     audit = json.load(open(os.path.join(EV, "pip-audit.json"), encoding="utf-8"))

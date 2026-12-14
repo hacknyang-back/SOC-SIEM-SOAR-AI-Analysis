@@ -126,7 +126,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 비밀값 6종이 나오지 않음: events.db(+WAL), 오늘의 alerts.json·archives.json | 수정함 — F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효) | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 관리자 화면 13개의 응답에 비밀값이 없음(설정·AI·연동·상태·감사) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 초기 관리자 비밀번호 파일이 남아 있지 않음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
-| git 이력 전체(커밋 62개의 추가 줄)에 키·토큰 모양의 값이 없음(시험용 가짜 값 제외) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
+| git 이력 전체(모든 커밋의 추가 줄)에 키·토큰 모양의 값이 없음(시험용 가짜 값 제외) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 저장소에 비밀값 파일(.env·키·.pass)이 올라가 있지 않음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값을 sudo --preserve-env로 넘기는 스크립트가 없음(sudo 로그에 값이 남는다) | 수정함 — F1 실행기 수정 | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | .gitignore가 비밀값·가상환경·작업 폴더를 막음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
@@ -162,7 +162,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 
 | 항목 | 결과 | 확인한 날 | 근거 |
 |---|---|---|---|
-| 저장소 477개 파일에 실행 파일·압축 묶음이 없음 | PASS | 2026-12-14 | `static_checks.py` |
+| 저장소의 모든 파일에 실행 파일·압축 묶음이 없음 | PASS | 2026-12-14 | `static_checks.py` |
 | 그림 말고는 바이너리 파일이 없음 | PASS | 2026-12-14 | `static_checks.py` |
 | 실행 권한이 있는 파일은 모두 #!로 시작하는 스크립트 | PASS | 2026-12-14 | `static_checks.py` |
 | 읽을 수 없게 압축·난독화된 스크립트가 없음(2000자 넘는 줄) | PASS | 2026-12-14 | `static_checks.py` |
