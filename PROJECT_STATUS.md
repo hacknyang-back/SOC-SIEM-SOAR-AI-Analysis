@@ -11,7 +11,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 02 | Development Environment | 부분 완료 — "STEP 02" 이름으로 한 일은 화면 동작 검증. 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차)는 06 전에 필요한 것만 |
 | 03 | Enterprise UI/UX Redesign | 미수행 — "STEP 03" 이름으로 한 일은 수집 확장·새 설치·3노드 측정(완료). 05 다음에 진행, 재설계 뒤 화면 회귀 207건 재실행 |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
-| 05 | Security Assurance & Trust Center | **진행 중** |
+| 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 14, FAIL 1, 미확인 8. 결함 7건 수정) |
 | 06 | Stable Baseline Release (v1.0.0) | 예정 — 설치본, SHA-256 무결성, 업그레이드·롤백, GitHub Release, 기준 태그 |
 | 07 | GitHub 공개 & README | 예정 |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | 예정 — 04의 "대상 없음" 항목 해소 |
@@ -21,10 +21,16 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
 
-## STEP 05 — Security Assurance & Trust Center (2026-12-14 시작, **진행 중**)
-범위는 로드맵의 STEP 05: 공통 검사 10개 분야(SAST·SCA·비밀·DAST·악성코드·네트워크·행위·무결성·입력·접근) + SOC 특화(승인·요청 분리, 마스킹·원본 열람 감사, AI 프롬프트 인젝션, SOAR 보호 대상·승인 뒤 파라미터 고정) + `/trust` 화면에 결과·증거 + `docs/STEP05_REPORT.md`. 설계: `docs/superpowers/specs/2026-12-14-step05-security-assurance-design.md`, 계획: `docs/superpowers/plans/2026-12-14-step05-security-assurance.md`. 제약은 STEP 03과 같다(8시간 실행 안 함, push 안 함, 비밀값 출력 금지, 서브에이전트는 꼭 필요할 때만).
+## STEP 05 — Security Assurance & Trust Center (2026-12-14, **끝. 다음은 지시서 STEP 03 UI/UX 재설계**)
+범위는 로드맵의 STEP 05. 상세는 `docs/STEP05_REPORT.md`, 항목별 결과는 `docs/SECURITY_CHECKS.md`(콘솔의 검증 상태 화면이 그대로 표시), 증거는 `evidence/step05/`.
 
-- Task 1 끝(커밋 7e99d7e): 경로 71개 × 역할 실호출 17건 통과, 경로 권한 누락 방지 테스트.
+- **결과**: 176항목 중 PASS 153, 수정함 14, FAIL 1(호스트 방화벽 ufw 꺼짐 — VM 설정이라 바꾸지 않음), 미확인 8. 자동 테스트 78건, 화면 동작 회귀 207건 통과.
+- **고친 결함 7건**: F1 검증 계정 비밀번호가 sudo 로그로 유출(run.sh 수정, 비밀번호 교체, 마스킹 이름 추가) · F2 차단 대상 검사 우회(`0`·`all`·`::ffff:…`) · F3 요청 본문 크기 제한 없음 · F4 저장 뒤 바깥 주소로 이동 · F5 숫자 자리의 잘못된 값에 500 · F6 systemd 격리(7.1/6.6 → 1.4/1.1) · F7 감사 기록 변경 금지 트리거.
+- **남은 것**: 옛 검증 계정 비밀번호의 사본이 로그·이벤트 DB·백업에 남아 있다(값은 무효, 화면에서는 가려짐). 미확인 8건은 보고서 4절. 결정은 `docs/DECISIONS.md` 26번.
+- **이 VM에 남긴 것**: 비활성 시험 계정 `s5-viewer`·`s5-analyst`·`s5-responder`, systemd 유닛의 격리 지시어, soc.db의 감사 트리거 3개. 검증 계정 비밀번호가 바뀌었다(`/etc/hacknyang-soc/verify-account.pass`).
+- **점검 다시 돌리기**: 보고서 7절. `scripts/capture/run.sh`는 더 이상 sudo의 환경으로 비밀번호를 넘기지 않는다(넘기면 로그에 남는다).
+- **다음 첫 작업**: 지시서 STEP 03(Enterprise UI/UX Redesign). 끝나면 화면 회귀 207건과 `step05.js xss,trust`를 다시 돌린다. 그다음 STEP 02 보완(06 전에 필요한 것만: 의존성 버전 고정 포함) → STEP 06.
+- 사용자 결정이 필요한 것: 이 VM의 ufw를 켤지(켜면 22, 8443, 1514, 1515, 514를 열어야 함), 그리고 STEP 03에서 넘어온 것(winuser 정리 블록, db-03과 SSH 키, 열린 시험 사건 #26~#29, Syslog 514 유지 여부).
 
 ## STEP 04 — Deep Functional Audit & Remediation (2026-12-14, **끝. 다음 지시 대기**)
 지시서 16절의 단계표 기준(기능 인벤토리 기반 실검증·수정). 지시서에는 한 줄뿐이라 범위를 이렇게 잡았다: `docs/FEATURE_INVENTORY.md`에서 VERIFIED가 아닌 23행을 실제 엔진·실제 로그로 확인하고, 나온 결함을 고치고, 회귀를 본다. STEP 03의 제약(8시간 실행 안 함, push 안 함, 비밀값 출력 금지)은 그대로 지켰다. 상세: `docs/STEP04_REPORT.md`, 증거: `evidence/step04/`.
@@ -32,7 +38,6 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 - **결과**: VERIFIED가 아닌 기능 23행 → 11행(전체 66행 중 55행 VERIFIED). 실검증 57건 통과(`scripts/capture/step04.js`), 화면 동작 회귀 207건 통과(수정 전·후), 자동 테스트 55건.
 - **고친 결함 4건**: sudo 작업 폴더(`PWD=/…`) 과잉 마스킹, `su` 실패의 대상 계정 누락(상관분석에 안 묶임), 닫은 사건이 옛 경보로 곧바로 다시 열림, 엔터티 화면의 "인과 아님" 안내가 접힌 영역에만 있음. 앞의 둘은 커밋 뒤 보안 점검 지적(예외가 비밀값의 통로, su가 아닌 로그에도 적용)을 받아 한 번 더 좁혔다. 결정은 `docs/DECISIONS.md` 25번.
 - **남은 11행**(이유는 보고서 4절): Connector(대상 없음), 한 줄 문장(PARTIAL), 위험 점수(자산·취약점 가점), Scenario 02(실제 센서), Aegis, Anthropic API·OpenAI 호환 Provider, 드래그 편집기·Sigma·취약점 탐지·위협 인텔(PLANNED).
-- **지시서 순서로 다음은 STEP 05 Security Assurance & Trust Center**(공통 보안 검사, SOC 특화 권한·데이터·AI·SOAR 검사). 지시서에는 역시 한 줄뿐이다.
 - 사용자 결정이 필요한 것(STEP 03에서 넘어옴): winuser 정리 블록 실행 여부, db-03(지금 꺼져 있음)과 SSH 키 `~/.ssh/hnsoc_step03`, 열린 시험 사건 #26~#29, Manager의 Syslog 수신(514, db2 주소만).
 - 남긴 것: 보존 확인용 시험 행 2개(하루 안에 자동 삭제), `test`로 종료한 사건 #32~#42, AI 분석 기록 7건.
 

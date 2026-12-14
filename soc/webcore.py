@@ -81,7 +81,7 @@ class Ctx:
     def back(self, default="/"):
         """저장 뒤 돌아갈 주소: Referer가 이 콘솔의 화면일 때만 그 경로로, 아니면 default(바깥 주소로 보내지 않는다)."""
         u = urlsplit(self.request.headers.get("referer") or "")
-        if u.scheme != "https" or u.netloc != self.request.headers.get("host") or not u.path.startswith("/") or u.path.startswith("//"):
+        if u.scheme != "https" or u.netloc != self.request.headers.get("host") or not u.path.startswith("/") or u.path.startswith("//") or "\\" in u.path or "%5c" in u.path.lower():  # 브라우저는 \\를 /로 읽는다
             return default
         return u.path + ("?" + u.query if u.query else "")
 

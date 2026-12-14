@@ -20,7 +20,7 @@
 - **확인한 것**: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 에이전트·반입기 정지와 복귀가 화면에 그대로 나타남, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), AI 실분석(근거 ID 검증), 역할 권한, 백업·복구·재설치, Windows 보안 이벤트 수집과 Windows 방화벽 차단·자동 해제(Scenario 03), Syslog·JSON 파일 소스의 실제 수신·탐지·검색, 새 VM에서 README대로 한 초기 설치.
 - **4 GiB에서의 범위**: 65분 연속 측정에서 가용 메모리 최저 1.8 GiB, OOM 0. 300 EPS까지 유실 0, 500 EPS에서 0.49% 유실. 먼저 닿는 한계는 메모리가 아니라 CPU(2 vCPU)와 Wazuh 수집 큐입니다. 3노드(Linux 2 + Windows 1) 평상시 5분 측정에서도 가용 메모리 최저 1.8 GiB, OOM 0이었고 Windows 에이전트를 더해도 Manager 메모리는 늘지 않았습니다(부하 한계는 2노드 측정값).
 - **아직 확인하지 않은 것**: 실제 외부 센서(Suricata·방화벽 장비. Syslog·JSON은 `logger`와 샘플 줄로 확인), Sysmon 이벤트 수집(선택 사양, 설치 부담만 측정), 외부 제품 연동, 8시간 연속 실행, 실제 자정의 로그 회전, 최소 설치 이미지·오프라인 설치, 3노드 부하 한계.
-- 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로(66행 중 55행 VERIFIED, 나머지 11행의 이유는 STEP 04 보고 4절), 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
+- 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로(67행 중 56행 VERIFIED, 나머지 11행의 이유는 STEP 04 보고 4절), 보안 검사 176항목의 결과는 [docs/SECURITY_CHECKS.md](docs/SECURITY_CHECKS.md)에(콘솔의 **검증 상태** 화면이 두 문서를 그대로 보여 줌, 찾은 결함 7건과 수정은 [STEP 05 보고](docs/STEP05_REPORT.md)), 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
 
 ## 구성
 

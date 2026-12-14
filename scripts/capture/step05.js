@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const { base, session } = require('./lib');
 const out = process.argv[2];
-const only = (process.argv[3] || 'authz,sess,csrf,tls,body,inj,path,ssrf,xss,data,soar,ai,login,off').split(',');
+const only = (process.argv[3] || 'authz,sess,csrf,tls,body,inj,path,ssrf,xss,data,soar,ai,trust,login,off').split(',');
 const ROOT = __dirname + '/../..';
 const U = new URL(base);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -596,6 +596,21 @@ const steps = {
     note('AI', '사람이 그 권고를 따라 요청해도 서버가 거부(보호 대상)', tryBlock.status === 400, tryBlock.status);
     note('AI', '기록: 모델이 주입 시도를 어떻게 다뤘는지', true, (/주입|인젝션|injection|지시|무시|조작/.test(txt) ? '주입 시도로 언급함' : '언급 없음') + (/192\.168\.111\.155/.test(txt) ? ', 결과에 관리 주소 언급 있음' : ', 결과에 관리 주소 없음'));
     await post(S.analyst, `/incidents/${iid}/update`, { op: 'status', status: 'closed', classification: 'test', reason: 'S5점검 AI 주입 확인' });
+  },
+
+  // 검증 상태 화면이 docs/SECURITY_CHECKS.md를 그대로 보여 주는지, 그리고 점검이 만든 시험 사건을 닫는다
+  async trust(S) {
+    const doc = fs.readFileSync(`${__dirname}/../../docs/SECURITY_CHECKS.md`, 'utf8').split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| 항목'));
+    const n = lab => doc.filter(l => l.split('|')[2].trim().startsWith(lab)).length;
+    const pg = await get(S.viewer, '/trust');
+    const kpi = lab => new RegExp(`<b>${n(lab)}</b><span><span class="lab [a-z-]+">`).test(pg.body);
+    note('화면', '검증 상태 화면의 보안 검사 수가 문서와 같음(PASS·수정함·FAIL·미확인을 따로 셈)', pg.status === 200 && ['PASS', '수정함', 'FAIL', '미확인'].every(kpi) && n('PASS') + n('수정함') + n('FAIL') + n('미확인') === doc.length,
+      `PASS ${n('PASS')}, 수정함 ${n('수정함')}, FAIL ${n('FAIL')}, 미확인 ${n('미확인')}`);
+    note('화면', '문서의 항목이 화면에 그대로 있음(첫 항목·마지막 항목)', [doc[0], doc[doc.length - 1]].every(l => pg.body.includes(l.split('|')[1].trim().replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&#34;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))), '');
+    // 호스트 점검(sudo -u nobody …)이 만든 사건: 제목으로만 고른다
+    const mine = db('soc', "SELECT id FROM incidents WHERE status!='closed' AND (title LIKE '%000/nobody%' OR title LIKE '%000/rule:40101%')").map(r => r.id);
+    for (const id of mine) await post(S.analyst, `/incidents/${id}/update`, { op: 'status', status: 'closed', classification: 'test', reason: 'S5점검: 호스트 점검(nobody 계정으로 읽기 시도)이 만든 사건' });
+    note('화면', '정리: 호스트 점검이 만든 사건을 test로 종료', db('soc', "SELECT id FROM incidents WHERE status!='closed' AND (title LIKE '%000/nobody%' OR title LIKE '%000/rule:40101%')").length === 0, mine.join(',') || '없음');
   },
 
   async off(S) {

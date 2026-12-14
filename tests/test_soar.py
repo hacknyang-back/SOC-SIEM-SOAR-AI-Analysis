@@ -124,7 +124,7 @@ def test_protected_targets_and_duplicate_lock(env):
 @pytest.mark.parametrize("target", [
     {"agent_id": "0", "src_ip": IP}, {"agent_id": "00", "src_ip": IP}, {"agent_id": "0000", "src_ip": IP},   # Manager(000)의 다른 표기
     {"agent_id": "all", "src_ip": IP}, {"agent_id": "001,000", "src_ip": IP}, {"agent_id": " 001", "src_ip": IP},
-    {"agent_id": "999", "src_ip": IP},                 # 등록되지 않은 에이전트
+    {"agent_id": "999", "src_ip": IP}, {"agent_id": 1, "src_ip": IP},   # 등록되지 않은 에이전트, 글자가 아닌 값
     {"src_ip": IP}, {"agent_id": "001"},               # 대상 누락
     {"agent_id": "001", "src_ip": "::ffff:127.0.0.1"}, {"agent_id": "001", "src_ip": "::ffff:192.168.111.161"},  # 보호 주소의 IPv6 표기
     {"agent_id": "001", "src_ip": "::ffff:c0a8:6fa1"}, {"agent_id": "001", "src_ip": "203.0.113.0/24"},

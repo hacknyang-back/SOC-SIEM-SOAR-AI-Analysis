@@ -171,6 +171,8 @@ def forget_initial_admin(c):
             os.unlink(os.environ.get("HNSOC_INITIAL_ADMIN_FILE", os.path.join(cfg["data_dir"], "initial-admin-password")))
         except FileNotFoundError:
             pass
+        except OSError as e:  # 지우지 못해도 서비스는 뜬다(값은 이미 무효)
+            log.warning("initial admin password file not removed: %s", e)
 
 
 @app.on_event("startup")

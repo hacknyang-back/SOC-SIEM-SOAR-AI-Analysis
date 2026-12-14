@@ -14,7 +14,7 @@
  },
  "results": [
   {
-   "filename": "./scripts/bench.py",
+   "filename": "scripts/bench.py",
    "line_number": 35,
    "test_id": "B311",
    "test_name": "blacklist",
@@ -22,7 +22,7 @@
    "issue_confidence": "HIGH"
   },
   {
-   "filename": "./scripts/bench.py",
+   "filename": "scripts/bench.py",
    "line_number": 109,
    "test_id": "B311",
    "test_name": "blacklist",
@@ -30,34 +30,18 @@
    "issue_confidence": "HIGH"
   },
   {
-   "filename": "./scripts/workload.py",
-   "line_number": 12,
-   "test_id": "B404",
-   "test_name": "blacklist",
-   "issue_severity": "LOW",
-   "issue_confidence": "HIGH"
-  },
-  {
-   "filename": "./scripts/workload.py",
-   "line_number": 41,
+   "filename": "scripts/capture/dbq.py",
+   "line_number": 6,
    "test_id": "B101",
    "test_name": "assert_used",
    "issue_severity": "LOW",
    "issue_confidence": "HIGH"
   },
   {
-   "filename": "./scripts/workload.py",
-   "line_number": 57,
-   "test_id": "B607",
-   "test_name": "start_process_with_partial_path",
-   "issue_severity": "LOW",
-   "issue_confidence": "HIGH"
-  },
-  {
-   "filename": "./scripts/workload.py",
-   "line_number": 57,
-   "test_id": "B603",
-   "test_name": "subprocess_without_shell_equals_true",
+   "filename": "scripts/capture/web.py",
+   "line_number": 8,
+   "test_id": "B101",
+   "test_name": "assert_used",
    "issue_severity": "LOW",
    "issue_confidence": "HIGH"
   },
@@ -103,7 +87,7 @@
   },
   {
    "filename": "scripts/security/host_checks.py",
-   "line_number": 227,
+   "line_number": 228,
    "test_id": "B607",
    "test_name": "start_process_with_partial_path",
    "issue_severity": "LOW",
@@ -111,7 +95,7 @@
   },
   {
    "filename": "scripts/security/host_checks.py",
-   "line_number": 227,
+   "line_number": 228,
    "test_id": "B603",
    "test_name": "subprocess_without_shell_equals_true",
    "issue_severity": "LOW",
@@ -119,7 +103,7 @@
   },
   {
    "filename": "scripts/security/host_checks.py",
-   "line_number": 230,
+   "line_number": 231,
    "test_id": "B607",
    "test_name": "start_process_with_partial_path",
    "issue_severity": "LOW",
@@ -127,7 +111,7 @@
   },
   {
    "filename": "scripts/security/host_checks.py",
-   "line_number": 230,
+   "line_number": 231,
    "test_id": "B603",
    "test_name": "subprocess_without_shell_equals_true",
    "issue_severity": "LOW",
@@ -135,11 +119,99 @@
   },
   {
    "filename": "scripts/security/host_checks.py",
-   "line_number": 278,
+   "line_number": 279,
    "test_id": "B608",
    "test_name": "hardcoded_sql_expressions",
    "issue_severity": "MEDIUM",
    "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 5,
+   "test_id": "B404",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 18,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 18,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 86,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 86,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 137,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/static_checks.py",
+   "line_number": 137,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/workload.py",
+   "line_number": 12,
+   "test_id": "B404",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/workload.py",
+   "line_number": 41,
+   "test_id": "B101",
+   "test_name": "assert_used",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/workload.py",
+   "line_number": 57,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/workload.py",
+   "line_number": 57,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
   },
   {
    "filename": "soc/ai.py",
@@ -335,7 +407,7 @@
   },
   {
    "filename": "soc/webcore.py",
-   "line_number": 245,
+   "line_number": 259,
    "test_id": "B704",
    "test_name": "markupsafe_markup_xss",
    "issue_severity": "MEDIUM",

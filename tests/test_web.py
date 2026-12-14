@@ -341,6 +341,7 @@ def test_redirect_back_stays_inside_the_console(site):
     assert go(v, "/prefs", {"theme": "dark"}, "https://evil.example/x") == "/"
     assert go(v, "/prefs", {"theme": "dark"}, "//evil.example/x") == "/"
     assert go(v, "/prefs", {"theme": "dark"}, "https://testserver.evil.example/x") == "/"
+    assert go(v, "/prefs", {"theme": "dark"}, "https://testserver/\\evil.example/x") == "/"       # 브라우저는 \\를 /로 읽는다
     assert go(v, "/prefs", {"theme": "light"}, "https://testserver/incidents?status=new") == "/incidents?status=new"
     assert go(a, "/incidents/1/update", {"op": "rescore"}, "https://evil.example/x") == "/incidents/1"
     assert go(a, "/incidents/1/update", {"op": "rescore"}, "https://testserver/incidents/1?tab=timeline") == "/incidents/1?tab=timeline"

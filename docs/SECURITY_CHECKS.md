@@ -112,7 +112,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 다른 사용자(nobody)로는 비밀값·키·DB를 읽지 못함 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 수집 서비스(hnsoc-ingest)의 환경에는 비밀값이 없음(대응·AI 권한은 콘솔 서비스만) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값 6종이 나오지 않음: 모든 프로세스의 명령 인자 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
-| 비밀값 6종이 나오지 않음: 콘솔·수집 서비스가 아닌 프로세스의 환경 | FAIL | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
+| 비밀값 6종이 나오지 않음: 콘솔·수집 서비스가 아닌 프로세스의 환경 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값 6종이 나오지 않음: soc.db(+WAL): 감사 기록·설정·AI 분석 기록 | 수정함 — F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효) | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값 6종이 나오지 않음: Wazuh 로그(ossec.log, api.log) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값 6종이 나오지 않음: 설치 폴더(/opt/hacknyang-soc, .venv 제외) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
@@ -126,7 +126,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 비밀값 6종이 나오지 않음: events.db(+WAL), 오늘의 alerts.json·archives.json | 수정함 — F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효) | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 관리자 화면 13개의 응답에 비밀값이 없음(설정·AI·연동·상태·감사) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 초기 관리자 비밀번호 파일이 남아 있지 않음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
-| git 이력 전체(커밋 61개의 추가 줄)에 키·토큰 모양의 값이 없음(시험용 가짜 값 제외) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
+| git 이력 전체(커밋 62개의 추가 줄)에 키·토큰 모양의 값이 없음(시험용 가짜 값 제외) | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 저장소에 비밀값 파일(.env·키·.pass)이 올라가 있지 않음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | 비밀값을 sudo --preserve-env로 넘기는 스크립트가 없음(sudo 로그에 값이 남는다) | 수정함 — F1 실행기 수정 | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
 | .gitignore가 비밀값·가상환경·작업 폴더를 막음 | PASS | 2026-12-14 | `host_checks.py secrets · static_checks.py` |
@@ -162,7 +162,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 
 | 항목 | 결과 | 확인한 날 | 근거 |
 |---|---|---|---|
-| 저장소 473개 파일에 실행 파일·압축 묶음이 없음 | PASS | 2026-12-14 | `static_checks.py` |
+| 저장소 477개 파일에 실행 파일·압축 묶음이 없음 | PASS | 2026-12-14 | `static_checks.py` |
 | 그림 말고는 바이너리 파일이 없음 | PASS | 2026-12-14 | `static_checks.py` |
 | 실행 권한이 있는 파일은 모두 #!로 시작하는 스크립트 | PASS | 2026-12-14 | `static_checks.py` |
 | 읽을 수 없게 압축·난독화된 스크립트가 없음(2000자 넘는 줄) | PASS | 2026-12-14 | `static_checks.py` |
@@ -200,9 +200,9 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 
 | 항목 | 결과 | 확인한 날 | 근거 |
 |---|---|---|---|
-| 설치본의 코드·화면·플레이북이 저장소(작업 폴더)와 바이트 단위로 같고 남는 파일이 없음 | FAIL | 2026-12-14 | `host_checks.py integrity` |
+| 설치본의 코드·화면·플레이북이 저장소(작업 폴더)와 바이트 단위로 같고 남는 파일이 없음 | PASS | 2026-12-14 | `host_checks.py integrity` |
 | 가상환경 패키지 파일 3921개의 해시가 설치 기록(RECORD)과 같음 | PASS | 2026-12-14 | `host_checks.py integrity` |
-| 증거 스냅샷 1938건의 해시를 다시 계산하면 기록과 같음 | PASS | 2026-12-14 | `host_checks.py integrity` |
+| 증거 스냅샷 전체의 해시를 다시 계산하면 기록과 같음 | PASS | 2026-12-14 | `host_checks.py integrity` |
 | soc.db·events.db 무결성 검사(integrity_check) ok | PASS | 2026-12-14 | `host_checks.py integrity` |
 | 가장 최근 백업 묶음을 임시 폴더에 풀어 열 수 있고 내용이 온전함 | PASS | 2026-12-14 | `host_checks.py integrity` |
 | 감사 기록은 추가만 됨: DB가 고치기·지우기·덮어쓰기를 거부(한계: DB 파일을 직접 고쳐 트리거를 없애는 것은 감지하지 못함) | 수정함 — F7 변경 금지 트리거 | 2026-12-14 | `host_checks.py integrity` |
