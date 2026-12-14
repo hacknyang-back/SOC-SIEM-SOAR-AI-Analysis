@@ -1,0 +1,37 @@
+{
+ "posted": [
+  "/incidents",
+  "/incidents/{id}/update",
+  "/alerts/bulk",
+  "/explorer/promote",
+  "/hunting/save",
+  "/hunting/{id}/delete",
+  "/watchlist",
+  "/watchlist/{id}/delete",
+  "/rules/logtest",
+  "/playbooks/save",
+  "/runs",
+  "/runs/{id}/reject",
+  "/runs/{id}/cancel",
+  "/ai/provider/test",
+  "/ai/provider",
+  "/integrations/wazuh-test",
+  "/integrations/connectors",
+  "/integrations/connectors/{id}/test",
+  "/integrations/connectors/{id}/delete",
+  "/lab/progress",
+  "/settings/retention",
+  "/settings/backup",
+  "/settings/users",
+  "/account/password",
+  "/logout",
+  "/prefs"
+ ],
+ "uncovered": [
+  "/login",
+  "/incidents/{iid}/analyze",
+  "/ai/analyses/{aid}/evaluate",
+  "/suppressions",
+  "/suppressions/{sid}/{op}"
+ ]
+}

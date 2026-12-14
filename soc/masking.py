@@ -22,6 +22,18 @@ RULES = [
 ]
 
 
+def _work_dir(key, val):
+    """sudo 로그의 PWD=/작업 폴더(Wazuh 디코더의 data.pwd)는 비밀번호가 아니다. 실데이터의 모든 sudo 줄에서 경로가 가려졌다(STEP 04)."""
+    return key.lower() == "pwd" and isinstance(val, str) and val.startswith("/")
+
+
+def _kv(m, hits):
+    if _work_dir(m.group(1), m.group(3)):
+        return m.group(0)
+    hits.append(1)
+    return f"{m.group(1)}{m.group(2)}[MASKED:secret]"
+
+
 def mask(text):
     """반환: (마스킹된 문자열, 마스킹 건수)."""
     if not text:
@@ -29,7 +41,8 @@ def mask(text):
     n = 0
     for name, rx in RULES:
         if name == "kv_secret":
-            text, k = rx.subn(lambda m: f"{m.group(1)}{m.group(2)}[MASKED:secret]", text)
+            hits = []
+            text, k = rx.sub(lambda m: _kv(m, hits), text), len(hits)
         elif name == "url_cred":
             text, k = rx.subn(lambda m: f"{m.group(1)}:[MASKED:secret]@", text)
         else:
@@ -47,7 +60,7 @@ def mask_obj(o):
     if isinstance(o, dict):
         out = {}
         for k, v in o.items():
-            if _SECRET_KEY.search(str(k)) and v not in ("", None, [], {}):  # 목록·객체 값도 통째로 가린다
+            if _SECRET_KEY.search(str(k)) and v not in ("", None, [], {}) and not _work_dir(str(k), v):  # 목록·객체 값도 통째로 가린다
                 out[k], k_n = "[MASKED:secret]", 1
             else:
                 out[k], k_n = mask_obj(v)

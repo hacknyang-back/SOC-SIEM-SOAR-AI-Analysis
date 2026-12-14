@@ -224,3 +224,12 @@ def test_windows_evidence_yields_entities_from_the_shared_mapping(tmp_path):
     incidents.add_evidence(c, iid, ["a:1.2"], "tester", "user")
     ents = {(t, v) for t, v, _ in incidents.entities(c, iid)}
     assert {("ip", "192.168.111.156"), ("user", "nouser"), ("host", "PC1")} <= ents
+
+
+def test_failed_su_gets_its_target_account():
+    """실데이터: su 실패 줄은 Wazuh가 필드를 주지 않는다. 대상 계정을 본문에서 얻어야 '실패 뒤 성공'이 같은 계정으로 묶인다."""
+    from soc.normalize import fields
+    f = fields({"agent": {"id": "000", "name": "soc"}, "decoder": {"name": "su"},
+                "full_log": "Dec 14 02:06:48 dev-linux-01 su[152484]: FAILED SU (to root) guru on pts/2"})
+    assert f["user"] == "root"
+    assert fields({"full_log": "sshd[1]: Failed password for bob from 10.0.0.9"})["user"] is None

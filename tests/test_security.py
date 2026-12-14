@@ -26,6 +26,11 @@ def test_masking_prefixed_keys_and_quoted_values():
     for text in ["author=tolkien", "passenger=alice", "authenticationPackageName: NTLM",
                  "pam_unix(sshd:auth): authentication failure; logname= uid=0"]:
         assert masking.mask(text)[1] == 0, text
+    # sudo의 작업 폴더(실데이터): 경로는 그대로, 같은 이름이라도 경로가 아니면 가린다
+    line = "guru : PWD=/home/guru/soc ; USER=root ; COMMAND=/usr/bin/id"
+    assert masking.mask(line) == (line, 0)
+    assert masking.mask_obj({"pwd": "/home/guru/soc"}) == ({"pwd": "/home/guru/soc"}, 0)
+    assert "hunter2x" not in masking.mask("pwd=hunter2x")[0] and masking.mask_obj({"pwd": "hunter2x"})[1] == 1
 
 
 def test_loadtest_marker_in_log_is_not_trusted(tmp_path):

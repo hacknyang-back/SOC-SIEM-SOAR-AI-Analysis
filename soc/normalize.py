@@ -1,5 +1,6 @@
 """Wazuh JSON(alerts.json / archives.json) → events 테이블 컬럼. 원본은 덮어쓰지 않고 raw로 그대로 보존한다.
 매핑표는 docs/DATA_MODEL.md와 일치해야 한다."""
+import re
 import hashlib
 import ipaddress
 import json
@@ -49,6 +50,11 @@ def _syslog_device(j):
     return loc
 
 
+# Wazuh의 su 디코더는 Ubuntu 22.04의 "FAILED SU (to root) guru on pts/2"에서 필드를 내지 않는다(실데이터, STEP 04).
+# 대상 계정이 없으면 상관분석이 이 실패를 누구의 것으로도 묶지 못한다.
+_SU_FAIL = re.compile(r"FAILED SU \(to ([\w.-]{1,64})\) ")
+
+
 def fields(j):
     """Wazuh 이벤트(dict) → 출처별로 이름이 다른 값을 한 이름으로. 반입(normalize)과, 증거 스냅샷에서 값을 다시 뽑는
     화면·사건·AI 입력이 모두 이 매핑을 쓴다(Linux의 data.srcip, Windows의 data.win.eventdata.ipAddress, Suricata의 data.src_ip …)."""
@@ -59,7 +65,8 @@ def fields(j):
         "agent_id": _first(j, "agent.id"), "agent_name": dev or _first(j, "agent.name"), "agent_ip": dev or _first(j, "agent.ip"),
         "src_ip": _first(j, "data.srcip", "data.src_ip", "data.win.eventdata.ipAddress"),
         "dst_ip": _first(j, "data.dstip", "data.dest_ip", "data.win.eventdata.destinationIp"),
-        "user": _first(j, "data.dstuser", "data.srcuser", "data.win.eventdata.targetUserName", "data.user", "syscheck.uname_after"),
+        "user": _first(j, "data.dstuser", "data.srcuser", "data.win.eventdata.targetUserName", "data.user", "syscheck.uname_after")
+                or (m.group(1) if (m := _SU_FAIL.search(str(j.get("full_log") or ""))) else None),
         "decoder": _first(j, "decoder.name"), "program": _first(j, "predecoder.program_name"), "location": j.get("location"),
         "message": (j.get("full_log") or _get(j, "data.win.system.message")
                     or (f"{sysc.get('event', 'fim')} {sysc.get('path')}" if sysc.get("path") else None)),
