@@ -182,3 +182,24 @@ def test_measure_cpu_pcts():
     cur = {"1": ("wazuh", 100 + m.TICK), "2": ("hnsoc_web", 50 + m.TICK // 2), "3": ("wazuh", 5000)}
     out = m.cpu_pcts(prev, cur, 2.0)
     assert out["wazuh"] == 50.0 and out["hnsoc_web"] == 25.0 and out["hnsoc_ingest"] == 0.0
+
+
+def test_syslog_device_is_named_as_the_asset_and_windows_sentences():
+    """STEP 03 실데이터에서 가져온 모양: Manager가 Syslog로 받은 줄은 보낸 장비가 자산 이름이 되고 agent_id는 000 그대로다."""
+    from soc import humanize
+    from soc.normalize import INSERT_SQL, normalize
+    cols = INSERT_SQL.split("(", 1)[1].split(")", 1)[0].split(",")
+    base = {"timestamp": "2026-12-14T09:56:19.000+0900", "rule": {"id": "5710", "level": 5, "description": "sshd: x"},
+            "data": {"srcip": "203.0.113.77", "srcuser": "admin1"}, "predecoder": {"hostname": "db-02", "program_name": "sshd"}}
+    dev = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "000", "name": "dev-linux-01"}, "location": "192.168.111.30"}), "alert", 1, 0, 0)))
+    assert (dev["agent_id"], dev["agent_name"], dev["agent_ip"]) == ("000", "db-02", "192.168.111.30")
+    assert humanize.say(dev) == "203.0.113.77에서 db-02에 없는 계정(admin1)으로 SSH 로그인을 시도했습니다"
+    own = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "000", "name": "dev-linux-01"}, "location": "journald"}), "alert", 1, 1, 0)))
+    agent = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "001", "name": "web", "ip": "10.0.0.5"}, "location": "10.0.0.9"}), "alert", 1, 2, 0)))
+    assert own["agent_name"] == "dev-linux-01" and agent["agent_name"] == "web" and agent["agent_ip"] == "10.0.0.5"
+    grp = {"rule_id": "60154", "rule_desc": "Administrators Group Changed", "agent_name": "PC1"}
+    assert humanize.say({**grp, "message": "구성원을 보안된 로컬 그룹에 추가했습니다.\n\n주체:"}) == "PC1의 Administrators 그룹에 구성원이 추가됐습니다"
+    assert humanize.say({**grp, "message": "A member was removed from a security-enabled local group."}) == "PC1의 Administrators 그룹에서 구성원이 제거됐습니다"
+    assert humanize.say({**grp, "message": "Un membre..."}) == humanize.say({**grp, "message": "x 추가"}, group=True) == "PC1의 Administrators 그룹의 구성원이 바뀌었습니다"
+    ar = {"rule_id": "657", "rule_desc": "Active response: active-response/bin/netsh.exe - add", "agent_name": "PC1", "src_ip": "10.0.0.9"}
+    assert humanize.say(ar) == "PC1에서 출발지 10.0.0.9 차단이 적용됐습니다 (Active Response)"

@@ -43,8 +43,17 @@ RULES = {
     "60122": "{src}{host}에 {acct}으로 Windows 로그온하려다 실패했습니다",
     "60204": "{host}에서 Windows 로그온 실패가 반복됐습니다",
     "60109": "{host}에 Windows 사용자 {acct}이 만들어지거나 활성화됐습니다",
-    "60154": "{host}의 Administrators 그룹 구성원이 바뀌었습니다",
+    "60110": "{host}에서 Windows 사용자 {acct}의 정보가 변경됐습니다",
+    "60111": "{host}에서 Windows 사용자 {acct}이 비활성화되거나 삭제됐습니다",
+    "60154": "{host}의 Administrators 그룹{member}",
+    "60160": "{host}의 기본 사용자 그룹{member}",
+    "100200": "{src}{host}에 들어오려던 접속을 방화벽이 차단했습니다",
+    "100201": "{src}{host}에 들어오려던 접속이 방화벽에서 반복 차단됐습니다 (포트 스캔 의심)",
+    "86601": "{host}의 네트워크 센서(Suricata)가 {ip}통신에서 공격 징후를 탐지했습니다: {check}",
 }
+# Windows 그룹 변경 규칙(60154 등)은 추가(4732)·제거(4733)에 같은 번호를 쓴다. Windows가 적은 설명의 첫 줄로 구분한다.
+# shortcut: 한국어·영어 Windows의 문구만 안다(그 밖에는 "바뀌었습니다"), 다른 언어가 필요해지면 이벤트 ID를 컬럼으로 반입할 것.
+MEMBER = [(("추가", "added"), "에 구성원이 추가됐습니다"), (("제거", "removed"), "에서 구성원이 제거됐습니다")]
 # 틀이 없는 규칙은 rule.groups로 한 번 더 시도한다(앞에서부터)
 GROUPS = [
     ("authentication_failures", "{src}{host}에 로그인 실패가 반복됐습니다"),
@@ -64,16 +73,20 @@ def _g(r, k):
 
 def say(r, group=False):
     """경보 한 건(또는 규칙·자산 묶음)을 한 줄 문장으로. group이면 건마다 다른 값(출발지·계정)은 뺀다."""
-    desc, groups = _g(r, "rule_desc"), _g(r, "rule_groups")
-    tpl = RULES.get(str(_g(r, "rule_id"))) or next((t for g, t in GROUPS if f",{g}," in groups), None)
+    desc, groups, rid = _g(r, "rule_desc"), _g(r, "rule_groups"), str(_g(r, "rule_id"))
+    if rid == "657":  # 전용 규칙이 없는 Active Response(Windows netsh 등): 설명 끝의 add·delete로 적용·해제를 가른다
+        rid = {"add": "651", "delete": "652"}.get(desc.rsplit(" - ", 1)[-1], rid)
+    tpl = RULES.get(rid) or next((t for g, t in GROUPS if f",{g}," in groups), None)
     if not tpl:
         return desc
     src, user = ("", "") if group else (_g(r, "src_ip"), _g(r, "user"))
     path = re.match(r"File '([^']+)'", _g(r, "message"))
     score = re.search(r"Score less than (\d+)% \((\d+)\)", desc)
+    first = "" if group else _g(r, "message").split("\n", 1)[0].lower()
+    member = next((text for words, text in MEMBER if any(w in first for w in words)), "의 구성원이 바뀌었습니다")
     return tpl.format(host=_g(r, "agent_name") or "자산", src=f"{src}에서 " if src else "", ip=f"{src} " if src else "",
                       acct=f"계정({user})" if user else "계정", path=f": {path[1]}" if path and not group else "",
-                      check=desc.split(": ", 1)[-1], score=f" ({score[1]}% 미만, {score[2]}점)" if score else "")
+                      check=desc.split(": ", 1)[-1], member=member, score=f" ({score[1]}% 미만, {score[2]}점)" if score else "")
 
 
 def incident_say(inc, host=None):
@@ -132,7 +145,7 @@ def recommend(inc, host, agent_id, playbooks):
         if rule == "auth_fail_then_success":
             steps.append({"text": "로그인에 성공한 계정의 비밀번호를 바꾸고 열린 세션을 끊습니다.", "manual": True})
         if ip and agent_id == "000":
-            steps.append({"text": f"출발지 {ip}에서 오는 접속을 막습니다. 이 자산은 Manager 자신이라 차단 플레이북 대상에서 빠져 있으니 방화벽에서 직접 막습니다.", "manual": True})
+            steps.append({"text": f"출발지 {ip}에서 오는 접속을 막습니다. 이 로그는 Manager가 직접 받은 것(Manager 자신이거나 에이전트가 없는 Syslog 장비)이라 차단 플레이북 대상이 아닙니다. 그 장비의 방화벽에서 직접 막습니다.", "manual": True})
         elif ip:
             steps.append({"text": f"출발지 {ip}에서 오는 접속을 {where}에서 일정 시간 차단합니다. 승인이 필요하고 시간이 지나면 자동으로 풀립니다.",
                           "playbook": pb("pb-block-ip", agent_id=agent_id or "", src_ip=ip)})

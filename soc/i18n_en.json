@@ -1031,7 +1031,7 @@
 "출발지 IP": "Source IP",
 "출발지 IP 시간 제한 차단 (Wazuh Active Response)": "Time-limited source IP block (Wazuh Active Response)",
 "출발지 {}에서 오는 접속을 {}에서 일정 시간 차단합니다. 승인이 필요하고 시간이 지나면 자동으로 풀립니다.": "Block connections from source {0} on {1} for a limited time. Approval is required and the block lifts automatically when the time is up.",
-"출발지 {}에서 오는 접속을 막습니다. 이 자산은 Manager 자신이라 차단 플레이북 대상에서 빠져 있으니 방화벽에서 직접 막습니다.": "Block connections from source {0}. This asset is the Manager itself and is excluded from the block playbook, so block it directly on the firewall.",
+"출발지 {}에서 오는 접속을 막습니다. 이 로그는 Manager가 직접 받은 것(Manager 자신이거나 에이전트가 없는 Syslog 장비)이라 차단 플레이북 대상이 아닙니다. 그 장비의 방화벽에서 직접 막습니다.": "Block connections from source {0}. This log was received directly by the Manager (the Manager itself or a syslog device without an agent), so the block playbook does not apply. Block it on that device's firewall.",
 "출발지 → 목적지": "Source → destination",
 "출발지 수": "Source count",
 "출처": "Origin",
