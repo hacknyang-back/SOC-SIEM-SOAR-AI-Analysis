@@ -1,0 +1,38 @@
+[
+ {
+  "sev": "미번역",
+  "page": "/live",
+  "profile": "1366-light-en",
+  "what": "· Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1366-light-en",
+  "what": "Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru/s  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/live",
+  "profile": "1366-dark-en",
+  "what": "· Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1366-dark-en",
+  "what": "Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru/s  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1920-light-en",
+  "what": "Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru/s  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1920-dark-en",
+  "what": "Dec 14 06:10:59 dev-linux-01 sudo[210740]:     guru : PWD=/home/guru/s  <span.bit>"
+ }
+]

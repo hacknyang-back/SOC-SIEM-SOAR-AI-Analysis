@@ -204,5 +204,14 @@
     $('#live-form').addEventListener('change', () => { last = 0; tbody.replaceChildren(); });
     tick();
   }
+  // 메뉴 묶음: 여닫은 상태를 브라우저에 기억한다. 지금 화면이 든 묶음은 서버가 연 그대로 둔다.
+  document.querySelectorAll('.side details').forEach(d => {
+    const k = 'hnsoc-nav' + d.dataset.g;
+    try {
+      const v = localStorage.getItem(k);
+      if (v !== null && !d.querySelector('[aria-current]')) d.open = v === '1';
+      d.addEventListener('toggle', () => localStorage.setItem(k, d.open ? '1' : '0'));
+    } catch (e) { /* 저장소를 못 쓰는 브라우저: 서버가 정한 기본 상태로 동작 */ }
+  });
   window.hnsoc = { csrf };
 })();

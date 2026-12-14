@@ -68,3 +68,21 @@
 - `web/static/brand/banner.png`는 더 이상 화면에 쓰지 않는다(파일은 남겨 둠).
 - 확인: `node scripts/capture/login_check.js https://<콘솔>` — 1366·390·1920 폭에서 가로 넘침 0, 칸 밖으로 나간 요소 0, 마크 그림 표시, 아이디 칸에 초점.
 
+## 7. 콘솔 — 브랜드 통일(재설계 B)과 개요 화면 재배치 (2026-12-14)
+
+설계는 `docs/superpowers/specs/2026-12-14-ui-redesign-b-design.md`.
+
+| 전 | 후 |
+|---|---|
+| ![](../evidence/ui-redesign/console/before-dashboard.png) | ![](../evidence/ui-redesign/console/after-dashboard.png) |
+| ![](../evidence/ui-redesign/console/before-alerts.png) | ![](../evidence/ui-redesign/console/after-alerts.png) |
+| ![](../evidence/ui-redesign/console/before-incidents_3.png) | ![](../evidence/ui-redesign/console/after-incidents_3.png) |
+
+- **상단과 메뉴를 로그인과 같은 남색 면으로.** 토큰 `--night…`과 `--signal`을 더했고 라이트·다크에서 같은 값이다(`after-dashboard_dark.png`). 본문의 강조색과 위험도 색은 그대로다.
+- **메뉴 묶음 6개를 접는다.** 처음에는 관제·조사와 지금 화면이 든 묶음만 열려 있어 1366×768에서 스크롤 없이 다 보인다(전에는 32개 항목이 한 줄로 이어져 스크롤해야 했다). 여닫은 상태는 브라우저가 기억한다.
+- **한글은 단어 단위로 줄바꿈한다.** 전에는 "반복 시도했/습니다"처럼 단어 중간에서 끊겼다. 공백 없는 긴 값은 칸 안에서 끊어 표가 옆 칸을 덮지 않는다(SOC 지표 화면).
+- **1366 폭에서 표 칸 여백을 줄였다.** 영어 화면의 AI 분석 센터·사건 목록이 화면을 넘지 않는다.
+- **경보·로그 탐색 필터 칸**을 안내 글자(`level ≥`, `agent.id`, `rule.id`)가 다 보이는 폭으로 넓혔다.
+- **개요 화면은 분석가가 보는 순서로**: ① 지금 처리할 일(가로 세 칸, 할 일이 있는 칸만 강조) ② 열린 사건과 수집 이상 ③ 숫자 카드 ④ 추이와 심각도 분포 ⑤ 많이 발생한 규칙·자산. 전에는 숫자 카드가 맨 위였다. 데이터와 링크는 그대로다.
+- 화면 감사(41개 화면 × 8개 조합): 지적 30묶음 → 2. 남은 둘은 로그 원문에 든 한글을 '미번역'으로 센 것이라 화면 문제가 아니다(`evidence/ui-redesign/audit-after/`). 화면 동작 회귀 207건 통과.
+

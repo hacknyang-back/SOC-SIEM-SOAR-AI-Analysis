@@ -27,9 +27,9 @@
     <form method="post" action="/logout">{{ csrf_field }}<button>{{ _('로그아웃') }}</button></form></div>
 </header>
 <nav class="side" aria-label="{{ _('주 메뉴') }}">
-  {% for group, items in nav %}<h2>{{ _(group) }}</h2>
+  {% for group, items in nav %}<details data-g="{{ loop.index }}"{% if loop.first or group == '조사' or items|selectattr(0, 'equalto', active)|list %} open{% endif %}><summary>{{ _(group) }}</summary>
   <ul>{% for path, label, tag in items %}<li>{% if path in routes %}<a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ _(label) }}{% if tag %} <span class="lab not-connected">{{ _(tag) }}</span>{% endif %}</a>
-    {%- else %}<span class="soon" title="{{ _('아직 구현되지 않은 기능입니다. 검증 상태 화면에서 범위를 확인할 수 있습니다.') }}">{{ _(label) }} <span class="lab planned">{{ _(tag) }}</span></span>{% endif %}</li>{% endfor %}</ul>
+    {%- else %}<span class="soon" title="{{ _('아직 구현되지 않은 기능입니다. 검증 상태 화면에서 범위를 확인할 수 있습니다.') }}">{{ _(label) }} <span class="lab planned">{{ _(tag) }}</span></span>{% endif %}</li>{% endfor %}</ul></details>
   {% endfor %}
   <p class="ver">v{{ version }} Lab Edition<br>{{ tzname }}</p>
 </nav>

@@ -10,11 +10,11 @@
   {% if f.from or f.to %}<input type="hidden" name="from" value="{{ f.from }}"><input type="hidden" name="to" value="{{ f.to }}">
   <a class="chip" href="/explorer?{{ qs(f, **{'from': '', 'to': '', 'range': '24h'}) }}">{{ window[0]|ts('%m-%d %H:%M') }} ~ {{ window[1]|ts('%m-%d %H:%M') }} ×</a>
   {% else %}<select name="range" aria-label="{{ _('기간') }}">{% for r in ranges %}<option {{ 'selected' if f.range == r }}>{{ r }}</option>{% endfor %}</select>{% endif %}
-  <input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="6">
+  <input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="9">
   <input name="user" value="{{ f.user }}" placeholder="{{ _('사용자') }}" size="9">
   <input name="ip" value="{{ f.ip }}" placeholder="IP" size="13">
-  <input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="7">
-  <input name="level" value="{{ f.level }}" placeholder="level ≥" size="6" inputmode="numeric">
+  <input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="8">
+  <input name="level" value="{{ f.level }}" placeholder="level ≥" size="8" inputmode="numeric">
   <label class="chk"><input type="checkbox" name="test" value="1" {{ 'checked' if f.test }}> {{ _('부하·합성 포함') }}</label>
   <button class="primary">{{ _('검색') }}</button>
   <a href="/explorer">{{ _('초기화') }}</a>

@@ -1,4 +1,4 @@
-PASS	사건 센터	사건 만들기	사건 상세로 이동	/incidents/63
+PASS	사건 센터	사건 만들기	사건 상세로 이동	/incidents/66
 PASS	사건 센터	사건 만들기	DB에 사건(수동·테스트 표시)	{"source":"manual","test":1}
 PASS	사건 센터	사건 만들기	감사 기록 incident.create	incident.create
 PASS	사건 센터	사건 만들기	화면에 제목	
@@ -8,7 +8,7 @@ PASS	사건 상세	담당자 지정	화면 갱신(담당 표시)
 PASS	사건 상세·타임라인	메모 추가	DB 타임라인(note)	
 PASS	사건 상세·타임라인	메모 추가	감사 기록 incident.note	
 PASS	사건 상세·타임라인	메모 추가	화면에 메모	
-PASS	사건 상세·타임라인	메모 추가	타임라인 탭에 머무름	/incidents/63?tab=timeline
+PASS	사건 상세·타임라인	메모 추가	타임라인 탭에 머무름	/incidents/66?tab=timeline
 PASS	사건 상세·타임라인	메모 추가(분석 의견으로 기록)	DB 타임라인(analysis)	
 PASS	사건 상세·타임라인	메모 추가(분석 의견으로 기록)	화면에 "의견" 표시	
 PASS	사건 상세·증거	IOC 추가	DB IOC	
@@ -19,8 +19,8 @@ PASS	사건 상세	상태 변경 → 조사 중	감사 기록 incident.status
 PASS	사건 상세	상태 변경 → 종료(분류 없이)	거부(400)	400
 PASS	사건 상세	상태 변경 → 종료(분류 없이)	DB 상태 그대로	
 PASS	사건 상세	상태 변경 → 종료(분류 없이)	사유를 알려 줌	400 — 사건을 종료하려면 분류와 종료 사유가 필요합니다.
-PASS	사건 상세	상태 변경 → 종료(분류 없이)	이전 화면으로 돌아갈 길	/incidents/63/update
-PASS	사건 상세	상태 변경 → 종료(분류·사유)	DB 종료·분류·사유·시각	{"status":"closed","classification":"test","close_reason":"S2점검 종료 사유","closed_at":1797226028243}
+PASS	사건 상세	상태 변경 → 종료(분류 없이)	이전 화면으로 돌아갈 길	/incidents/66/update
+PASS	사건 상세	상태 변경 → 종료(분류·사유)	DB 종료·분류·사유·시각	{"status":"closed","classification":"test","close_reason":"S2점검 종료 사유","closed_at":1797228516054}
 PASS	사건 상세	상태 변경 → 종료(분류·사유)	감사 기록 incident.status	
 PASS	사건 상세	상태 변경 → 종료(분류·사유)	화면에 종료 표시	
 PASS	사건 상세	상태 변경 → 재개	DB 상태 new	
@@ -35,19 +35,19 @@ PASS	사건 상세	사건 보고서 md	형식	text/markdown; charset=utf-8
 PASS	사건 상세	사건 보고서 md	제목·메모가 들어 있음	
 PASS	사건 상세	사건 보고서 md	HTML 엔티티가 글자로 새지 않음	
 PASS	사건 상세	사건 보고서 md	감사 기록 report.export	
-PASS	경보 센터	확인	DB 경보 상태 status=ack	{"uid":"a:1797226007.6567640","status":"ack","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1797226032602}
+PASS	경보 센터	확인	DB 경보 상태 status=ack	{"uid":"a:1797228488.7258798","status":"ack","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1797228520371}
 PASS	경보 센터	확인	감사 기록 alert.*	alert.ack
 PASS	경보 센터	확인	경보 화면으로 복귀	/alerts?status=new&range=7d&view=list&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20ack
-PASS	경보 센터	내가 담당	DB 경보 상태 assignee=soc-verify	{"uid":"a:1797226007.6567640","status":"ack","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1797226034405}
+PASS	경보 센터	내가 담당	DB 경보 상태 assignee=soc-verify	{"uid":"a:1797228488.7258798","status":"ack","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1797228522665}
 PASS	경보 센터	내가 담당	감사 기록 alert.*	alert.assign
-PASS	경보 센터	내가 담당	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797226006098&to=1797226008098&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20assign
-PASS	경보 센터	종료	DB 경보 상태 status=closed	{"uid":"a:1797226007.6567640","status":"closed","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1797226036395}
+PASS	경보 센터	내가 담당	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797228487227&to=1797228489227&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20assign
+PASS	경보 센터	종료	DB 경보 상태 status=closed	{"uid":"a:1797228488.7258798","status":"closed","assignee":"soc-verify","incident_id":null,"suppressed_by":null,"updated":1797228524279}
 PASS	경보 센터	종료	감사 기록 alert.*	alert.closed
-PASS	경보 센터	종료	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797226006098&to=1797226008098&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20closed
-PASS	경보 센터	오탐	DB 경보 상태 status=false_positive	{"uid":"a:1797226007.6567209","status":"false_positive","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1797226038666}
+PASS	경보 센터	종료	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797228487227&to=1797228489227&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20closed
+PASS	경보 센터	오탐	DB 경보 상태 status=false_positive	{"uid":"a:1797228488.7258367","status":"false_positive","assignee":null,"incident_id":null,"suppressed_by":null,"updated":1797228525740}
 PASS	경보 센터	오탐	감사 기록 alert.*	alert.false_positive
-PASS	경보 센터	오탐	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797226006098&to=1797226008098&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20false_positive
-PASS	경보 센터	사건에 연결(기존 사건)	사건으로 이동	/incidents/63?m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%EC%9D%84%20%EC%82%AC%EA%B1%B4%EC%97%90%20%EC%97%B0%EA%B2%B0%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	경보 센터	오탐	경보 화면으로 복귀	/alerts?status=all&view=list&from=1797228487224&to=1797228489224&m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%20%EC%B2%98%EB%A6%AC%3A%20false_positive
+PASS	경보 센터	사건에 연결(기존 사건)	사건으로 이동	/incidents/66?m=%EA%B2%BD%EB%B3%B4%201%EA%B1%B4%EC%9D%84%20%EC%82%AC%EA%B1%B4%EC%97%90%20%EC%97%B0%EA%B2%B0%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
 PASS	경보 센터	사건에 연결(기존 사건)	DB 증거 연결	
 PASS	경보 센터	사건에 연결(기존 사건)	경보에 사건 번호	
 PASS	경보 센터	사건에 연결(기존 사건)	감사 기록 evidence.add	
@@ -69,9 +69,9 @@ PASS	경보 센터(묶음)	묶음 문장 클릭	그 규칙·자산의 목록 보
 PASS	로그 탐색	검색	결과 화면	/explorer?q=sshd&kind=&range=7d&agent=&user=&ip=&rule=&level=
 PASS	로그 탐색	검색	결과 행이 있음	
 PASS	로그 탐색	검색	검색어 유지	
-PASS	로그 탐색	히스토그램 막대	그 구간으로 좁혀짐(from·to)	/explorer?q=sshd&from=1797226056216&to=1797238656216
+PASS	로그 탐색	히스토그램 막대	그 구간으로 좁혀짐(from·to)	/explorer?q=sshd&from=1797228540076&to=1797241140076
 PASS	로그 탐색	상위 값 링크	조건이 추가됨	/explorer?q=sshd&range=7d&agent_name=dev-linux-01
-PASS	로그 탐색	사건의 증거로 승격	사건으로 이동	/incidents/63?m=%EC%A6%9D%EA%B1%B0%201%EA%B1%B4%20%EC%97%B0%EA%B2%B0
+PASS	로그 탐색	사건의 증거로 승격	사건으로 이동	/incidents/66?m=%EC%A6%9D%EA%B1%B0%201%EA%B1%B4%20%EC%97%B0%EA%B2%B0
 PASS	로그 탐색	사건의 증거로 승격	DB 증거 연결	
 PASS	로그 탐색	사건의 증거로 승격	감사 기록 evidence.add	
 PASS	사건 상세·증거	증거 행 클릭	해시 일치 표시	
@@ -108,7 +108,7 @@ PASS	플레이북	저장(형식 오류)	거부(400)와 이유	400 — YAML 오�
 PASS	플레이북	검증 후 사용자 플레이북으로 저장	저장되어 탭에 나타남	/playbooks?id=s2-check-pb&m=%ED%94%8C%EB%A0%88%EC%9D%B4%EB%B6%81%EC%9D%84%20%EC%A0%80%EC%9E%A5%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
 PASS	플레이북	검증 후 사용자 플레이북으로 저장	파일 생성	
 PASS	플레이북	검증 후 사용자 플레이북으로 저장	감사 기록 playbook.save	
-PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	실행 화면으로 이동	/runs/102?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
+PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	실행 화면으로 이동	/runs/106?m=%EC%8B%A4%ED%96%89%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4
 PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	실행 성공(succeeded)	succeeded
 PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	단계 이력	
 PASS	사건 상세·대응	플레이북 실행 요청(증거 보강)	감사 기록 soar.request	soar.request,soar.finish
@@ -132,7 +132,7 @@ PASS	대응 실행	플레이북 중지	실행되지 않고 끝남	{"status":"can
 PASS	대응 실행	플레이북 중지	감사 기록 soar.cancel	soar.finish,soar.cancel
 PASS	대응 실행	플레이북 중지	차단 단계가 실행되지 않음	
 PASS	대응 실행	플레이북 중지	화면에 상태·사유	
-PASS	AI Provider	연결 테스트 (실제 요청 1회)	연결 성공 안내	연결 성공: claude-sonnet-5-5 응답 2918 ms
+PASS	AI Provider	연결 테스트 (실제 요청 1회)	연결 성공 안내	연결 성공: claude-sonnet-5-5 응답 4820 ms
 PASS	AI Provider	연결 테스트 (실제 요청 1회)	감사 기록 ai.test	
 PASS	AI Provider	AI 설정 저장(값 그대로)	저장 안내	AI 설정을 저장했습니다
 PASS	AI Provider	AI 설정 저장(값 그대로)	감사 기록 settings.ai	
@@ -154,8 +154,8 @@ PASS	시스템 설정	보존 정책 저장(값 그대로)	저장 안내	보존 �
 PASS	시스템 설정	보존 정책 저장(값 그대로)	값 유지	
 PASS	시스템 설정	보존 정책 저장(값 그대로)	감사 기록 settings.retention	
 PASS	시스템 설정	보존 정책 저장(숫자 아님)	거부(400)와 안내	400 — 보존 기간은 숫자(일)여야 합니다
-PASS	시스템 설정	지금 백업	백업 완료 안내	백업 완료: soc-20261214-142850.db (ok)
-PASS	시스템 설정	지금 백업	파일이 만들어짐	soc-20261214-142850.db
+PASS	시스템 설정	지금 백업	백업 완료 안내	백업 완료: soc-20261214-151007.db (ok)
+PASS	시스템 설정	지금 백업	파일이 만들어짐	soc-20261214-151007.db
 PASS	시스템 설정	지금 백업	감사 기록 backup.create	
 PASS	시스템 설정	비밀번호 초기화	임시 비밀번호가 한 번 표시됨	(표시됨)
 PASS	시스템 설정	비밀번호 초기화	DB 변경 필요 표시	
@@ -187,10 +187,10 @@ PASS	머리글	상태 표시 Manager	/health 로 이동	/health
 PASS	머리글	상태 표시 AI	/ai/provider 로 이동	/ai/provider
 PASS	머리글	로고	/ 로 이동	/
 PASS	머리글	계정 이름	/account/password 로 이동	/account/password
-PASS	보안 개요	(숫자 대조) 연결된 에이전트	화면 값 = 따로 센 값	화면 3, 대조 3
-PASS	보안 개요	(숫자 대조) 경보 (24시간)	화면 값 = 따로 센 값	화면 9284, 대조 9292
+PASS	보안 개요	(숫자 대조) 연결된 에이전트	화면 값 = 따로 센 값	화면 2, 대조 2
+PASS	보안 개요	(숫자 대조) 경보 (24시간)	화면 값 = 따로 센 값	화면 10598, 대조 10606
 PASS	보안 개요	(숫자 대조) 열린 사건	화면 값 = 따로 센 값	화면 1, 대조 1
-PASS	보안 개요	(숫자 대조) 대응 실행 (7일)	화면 값 = 따로 센 값	화면 60, 대조 60
+PASS	보안 개요	(숫자 대조) 대응 실행 (7일)	화면 값 = 따로 센 값	화면 61, 대조 61
 PASS	키보드	j j k (행 이동)	첫 행이 현재 행으로 표시	
 PASS	키보드	Enter (현재 행 열기)	상세 서랍이 열림	
 PASS	키보드	j (서랍이 열린 채 다음 행)	서랍 내용이 다음 경보로 바뀜	

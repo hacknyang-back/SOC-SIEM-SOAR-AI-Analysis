@@ -6,7 +6,7 @@
 <form class="filters" method="get" action="/alerts">
   <select name="status" aria-label="{{ _('상태') }}">{% for k, t in [('open', _('미처리(신규+확인)')), ('new', _('신규')), ('ack', _('확인')), ('closed', _('종료')), ('false_positive', _('오탐')), ('suppressed', _('억제됨')), ('all', _('전체'))] %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ t }}</option>{% endfor %}</select>
   <select name="range" aria-label="{{ _('기간') }}">{% for r in ranges %}<option {{ 'selected' if f.range == r }}>{{ r }}</option>{% endfor %}</select>
-  <input name="level" value="{{ f.level }}" placeholder="level ≥" size="6"><input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="6"><input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="7"><input name="ip" value="{{ f.ip }}" placeholder="IP" size="13">
+  <input name="level" value="{{ f.level }}" placeholder="level ≥" size="8"><input name="agent" value="{{ f.agent }}" placeholder="agent.id" size="9"><input name="rule" value="{{ f.rule }}" placeholder="rule.id" size="8"><input name="ip" value="{{ f.ip }}" placeholder="IP" size="13">
   <select name="view" aria-label="{{ _('보기 방식') }}"><option value="group" {{ 'selected' if grouped }}>{{ _('묶음 보기') }}</option><option value="list" {{ 'selected' if not grouped }}>{{ _('목록 보기') }}</option></select>
   <button class="primary">{{ _('적용') }}</button><a href="/alerts">{{ _('초기화') }}</a>
 </form>

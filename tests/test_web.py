@@ -297,6 +297,9 @@ def test_overview_todo_counts_and_collection_anomalies(site):
     assert collection_anomalies(W, [], [], None, "down")[0][0] == "bad"
     page = site["admin"].get("/").text
     assert "지금 처리할 일" in page and "수집 이상" in page and "/incidents?status=open&assignee=none" in page
+    # 분석가가 보는 순서: 처리할 일 → 열린 사건 → 수집 이상 → 숫자 카드
+    order = [page.index(x) for x in ("지금 처리할 일", "<h2>열린 사건", "<h2>수집 이상", 'class="kpis"')]
+    assert order == sorted(order), order
     assert site["admin"].get("/incidents?status=open&assignee=none").status_code == 200
 
 
