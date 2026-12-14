@@ -72,9 +72,13 @@ def evaluate(c, a):
         if not key:
             continue
         lo = a["ts"] - r["window"] * 1000
+        # 같은 규칙·묶음의 사건을 사람이 닫았으면 그 시각까지의 경보는 이미 판단한 것이다. 창에 남은 옛 경보로 닫자마자
+        # 같은 사건이 다시 열리던 것(실데이터, STEP 04)을 막는다. 닫은 뒤의 경보는 기준을 처음부터 다시 채워야 한다.
+        closed = c.execute("SELECT max(closed_at) FROM incidents WHERE corr_rule=? AND corr_key=? AND status='closed'",
+                           (r["id"], key)).fetchone()[0]
         members = c.execute(
             f"SELECT uid, rule_id FROM ev.events WHERE kind='alert' AND test=0 AND ts BETWEEN ? AND ? AND {cond}"
-            f" AND {r['members']} ORDER BY ts DESC LIMIT 200", [lo, a["ts"]] + params).fetchall()
+            f" AND {r['members']} ORDER BY ts DESC LIMIT 200", [max(lo, (closed or 0) + 1), a["ts"]] + params).fetchall()
         # 억제된 경보는 근거에서 뺀다
         sup = {x["uid"] for x in c.execute(
             f"SELECT uid FROM alert_state WHERE suppressed_by IS NOT NULL AND uid IN ({','.join('?' * len(members))})",

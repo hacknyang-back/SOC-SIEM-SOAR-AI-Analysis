@@ -36,3 +36,22 @@ PASS	엔진 상태	엔진 상태 화면이 정지를 알림	의 데이터는 어
 PASS	엔진 상태	보안 개요의 수집 이상 목록과 상단 표시에도 나타남	수집 이상 조용히 끊긴 로그가 가장 위험합니다 Wazuh Manager API 응답 없음 에이전트 연결 상태를 확인할 수 없습니다. 소스별 상세 많이 발생한 규칙 5501
 PASS	엔진 상태	다시 켜면 정상으로 돌아옴	ok (정지 47초)
 PASS	엔진 상태	에이전트 2대가 다시 Active	
+PASS	MITRE	화면의 전술·기법 29쌍 = 경보 원문에서 따로 집계한 29쌍(관측된 것만)	
+PASS	MITRE	기법별 경보 수가 집계와 같음	예: Credential Access|T1021.004 138건
+PASS	학습 센터	/learn: 본문 링크 12개가 모두 열림	
+PASS	학습 센터	/lab: 본문 링크 5개가 모두 열림	
+PASS	학습 센터	실습 랩 전제 조건 "Windows 에이전트 연결됨…" 표시 = 실제 상태(있음)	준비됨 Windows 에이전트 연결됨
+PASS	학습 센터	실습 랩 전제 조건 "별도 에이전트 연결됨…" 표시 = 실제 상태(있음)	준비됨 별도 에이전트 연결됨 (2대 active)
+PASS	학습 센터	실습 랩 전제 조건 "Wazuh Manager 데몬…" 표시 = 실제 상태(있음)	준비됨 Wazuh Manager 데몬이 실행 중이고 SOC가 API로 조회할 수 있음
+PASS	학습 센터	실습 랩 전제 조건 "hnsoc-ingest가…" 표시 = 실제 상태(있음)	준비됨 hnsoc-ingest가 alerts.json·archives.json을 반입 중
+PASS	엔터티 관계	열린 사건 6건의 증거에서 따로 뽑은 엔터티 22개가 화면에 모두 있음	
+PASS	엔터티 관계	증거에 없는 엔터티는 그리지 않음	
+PASS	엔터티 관계	"동시 발생이지 인과가 아님" 안내	
+PASS	AI Monitoring	화면에서 켜기(기준 level 5) → 설정 저장	{"m":true,"l":5}
+PASS	AI Monitoring	실제 su 실패 4회 뒤 root 세션 → 새 사건	#42
+PASS	AI Monitoring	사람이 누르지 않아도 분석이 예약되고 끝남(mode=monitoring, 요청자 automation)	{"id":11,"mode":"monitoring","requested_by":"automation","status":"done","error":null,"invalid_refs":"[]"}
+PASS	AI Monitoring	감사 기록에 자동화의 요청으로 남음	{"actor_type":"automation","actor":"automation"}
+PASS	AI Monitoring	분석 결과로 차단 같은 대응이 실행되지 않음(사건 상태도 그대로)	[{"playbook":"pb-enrich-notify","requested_by":"automation"}]
+PASS	AI Monitoring	사건 화면에 자동 분석(monitoring · automation)과 근거 버튼이 보임	
+PASS	상관분석	사건을 닫은 직후의 성공 한 번으로 같은 사건이 다시 생기지 않음	[]
+PASS	AI Monitoring	정리: 설정을 원래대로	{"m":false,"l":10}

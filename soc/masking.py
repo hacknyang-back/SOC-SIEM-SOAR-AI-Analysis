@@ -22,9 +22,14 @@ RULES = [
 ]
 
 
+_PATH = re.compile(r"/[\w./+-]*")
+
+
 def _work_dir(key, val):
-    """sudo 로그의 PWD=/작업 폴더(Wazuh 디코더의 data.pwd)는 비밀번호가 아니다. 실데이터의 모든 sudo 줄에서 경로가 가려졌다(STEP 04)."""
-    return key.lower() == "pwd" and isinstance(val, str) and val.startswith("/")
+    """sudo 로그의 PWD=/작업 폴더(Wazuh 디코더의 data.pwd)는 비밀번호가 아니다. 실데이터의 모든 sudo 줄에서 경로가 가려졌다(STEP 04).
+    경로 글자만으로 된 값만 예외다: '=', ':', '?', '@'가 섞이면(/x?token=…) 뒤에 붙은 비밀값이 함께 빠져나가므로 가린다.
+    shortcut: 비밀번호가 /로 시작하고 경로 글자만이면 가려지지 않는다, 그런 사례가 나오면 sudo 줄(USER=…COMMAND=)에서만 예외로 좁힐 것."""
+    return key.lower() == "pwd" and isinstance(val, str) and bool(_PATH.fullmatch(val))
 
 
 def _kv(m, hits):

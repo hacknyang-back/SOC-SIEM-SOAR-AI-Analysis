@@ -56,6 +56,26 @@ def test_fail_then_success_and_high_severity(env):
     assert any("인증 실패 뒤 성공" in b and "기준 3" in b for b in tl)  # 어떤 기준이 충족됐는지 기록
 
 
+def test_closed_incident_is_not_reopened_by_alerts_already_judged(env):
+    """실데이터(STEP 04): 사건을 닫은 뒤에도 창에 남은 옛 실패 3건 때문에 다음 성공 한 번으로 같은 사건이 다시 생겼다."""
+    c, alert = env
+    for i in range(3):
+        alert(["authentication_failed"], sec=i)
+    alert(["authentication_success"], rule="5715", level=3, sec=10)
+    correlate.run_once(c)
+    at = c.execute("SELECT max(ts) FROM ev.events").fetchone()[0] + 5000        # 15초 시점에 닫음
+    c.execute("UPDATE incidents SET status='closed', closed_at=?", (at,))
+    alert(["authentication_success"], rule="5715", level=3, sec=20)             # 닫은 뒤의 성공 한 번: 옛 실패를 다시 세지 않는다
+    correlate.run_once(c)
+    assert incidents_of(c) == [("auth_fail_then_success", "ip:203.0.113.7")]
+    for i in range(3):
+        alert(["authentication_failed"], sec=30 + i)                            # 닫은 뒤 다시 기준을 채우면 새 사건
+    alert(["authentication_success"], rule="5715", level=3, sec=40)
+    correlate.run_once(c)
+    # 실패가 창 안에 6건이 됐으니 '반복 인증 실패'도 함께 생긴다(그 규칙의 사건은 닫은 적이 없다)
+    assert [r for r, _ in incidents_of(c)].count("auth_fail_then_success") == 2
+
+
 def test_multi_signal_ignores_configuration_checks(env):
     c, alert = env
     for i, rule in enumerate(("19007", "19004", "19008", "19009")):   # SCA만으로는 사건이 되지 않는다

@@ -1,6 +1,7 @@
 // STEP 04 실검증: 기능 목록에서 "자동 테스트만"이던 항목을 실제 엔진·실제 로그로 화면에서 확인한다.
 //   scripts/capture/run.sh step04.js <출력 폴더> [a,b,c…]     (기본은 전부. 결과: step04-results.tsv, 화면 PNG)
 //   wl 워치리스트 가점 / int 재시작 시 중단 표시(db-02에 실제 차단) / mask 마스킹 / met 지표 검산 / live 실시간 화면 / mgr Manager 정지
+//   mitre MITRE 집계 대조 / ent 엔터티 관계 대조 / mon AI Monitoring(실제 AI 요청, 끝나면 설정 복원) / learn 학습 센터·실습 랩
 // 바꾸는 것: 임시 보조 주소 192.168.111.156(끝에 제거), 워치리스트 한 건(끝에 삭제), 시험 사건(test로 종료), hnsoc-web 재시작 1회,
 //   wazuh-manager 정지·시작 1회. 관리 주소와 Manager(000)는 대응 대상이 아니다. 비밀번호·토큰 값은 찍지 않는다.
 const fs = require('fs');
@@ -9,7 +10,7 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const { session, base } = require('./lib');
 const out = process.argv[2];
-const only = (process.argv[3] || 'wl,int,mask,met,live,mgr').split(',');
+const only = (process.argv[3] || 'wl,int,mask,met,live,mgr,mitre,ent,mon,learn').split(',');
 const WIN = '192.168.111.130', SRC = '192.168.111.156', IFACE = 'ens32', TAG = 'S4점검';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sh = (cmd, args, soft) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { if (soft) return ''; throw e; } };
@@ -209,6 +210,112 @@ const steps = {
     note('엔진 상태', '다시 켜면 정상으로 돌아옴', !!back, `${back} (정지 ${Math.round((Date.now() - t0) / 1000)}초)`);
     const ag = await until(() => { const l = sh('sudo', ['-n', '/var/ossec/bin/agent_control', '-l'], true); return /ID: 001.*Active/.test(l) && /ID: 002.*Active/.test(l) ? l : null; }, 180);
     note('엔진 상태', '에이전트 2대가 다시 Active', !!ag, '');
+  },
+
+  // MITRE 화면의 전술·기법과 경보 수를 경보 원문에서 따로 집계해 맞춰 본다(관측된 것만 나오는가)
+  async mitre(s) {
+    const calc = () => {
+      const exp = {};
+      for (const r of db('events', "SELECT mitre, count(*) n FROM events WHERE kind='alert' AND test=0 AND mitre IS NOT NULL AND ts>=? GROUP BY mitre", Date.now() - 7 * 86400000)) {
+        const m = JSON.parse(r.mitre);
+        for (const id of m.id || []) for (const tac of (m.tactic && m.tactic.length ? m.tactic : ['(전술 미지정)'])) exp[`${tac}|${id}`] = (exp[`${tac}|${id}`] || 0) + r.n;
+      }
+      return exp;
+    };
+    const exp = calc();
+    await s.page.goto(base + '/mitre?days=7');
+    const shown = Object.fromEntries(await s.page.locator('.matrix section').evaluateAll(secs => secs.flatMap(sec => [...sec.querySelectorAll('.tech')].map(e =>
+      [`${sec.querySelector('h3').innerText.trim()}|${e.querySelector('b').innerText.trim()}`, Number((e.querySelector('.hint').innerText.match(/\d+/) || [0])[0])]))));
+    const ek = Object.keys(exp).sort(), sk = Object.keys(shown).sort();
+    note('MITRE', `화면의 전술·기법 ${sk.length}쌍 = 경보 원문에서 따로 집계한 ${ek.length}쌍(관측된 것만)`, sk.length > 0 && JSON.stringify(ek) === JSON.stringify(sk), ek.filter(k => !sk.includes(k)).concat(sk.filter(k => !ek.includes(k))).join(', '));
+    // 이 점검의 sudo 호출도 경보(T1548.003)를 만들기 때문에 화면을 연 뒤의 값까지를 허용 범위로 둔다
+    const after = calc(), off = sk.filter(k => shown[k] < exp[k] || shown[k] > (after[k] || 0));
+    note('MITRE', '기법별 경보 수가 집계와 같음', off.length === 0, off.map(k => `${k} 화면 ${shown[k]} 집계 ${exp[k]}~${after[k]}`).join(', ') || `예: ${sk[0]} ${shown[sk[0]]}건`);
+    await s.page.screenshot({ path: `${out}/mitre.png` });
+  },
+
+  // 엔터티 관계: 열린 사건의 증거 원문에서 따로 뽑은 호스트·IP·사용자가 화면에 다 있고, 없는 것은 그리지 않는가
+  async ent(s) {
+    const exp = new Set();
+    const incs = db('soc', "SELECT id FROM incidents WHERE status!='closed' AND is_test=0 ORDER BY risk_score DESC LIMIT 12").map(r => r.id);
+    for (const iid of incs) for (const e of db('soc', 'SELECT snapshot FROM evidence WHERE incident_id=?', iid)) {
+      const j = JSON.parse(e.snapshot), d = j.data || {}, w = (d.win || {}).eventdata || {}, ag = j.agent || {};
+      const dev = ag.id === '000' && /^\d+\.\d+\.\d+\.\d+$/.test(j.location || '') ? j.location : null;   // Syslog 장비는 보낸 주소가 자산
+      for (const [t, v] of [['host', dev || ag.name], ['ip', d.srcip || d.src_ip || w.ipAddress], ['ip', d.dstip || d.dest_ip], ['user', d.dstuser], ['user', d.srcuser], ['user', w.targetUserName]])
+        if (v && v !== '-') exp.add(`${t}:${v}`);
+    }
+    await s.page.goto(base + '/entities');
+    const shown = new Set(await s.page.locator('svg.graph a:not(.incident)').evaluateAll(a => a.map(x => x.getAttribute('class') + ':' + x.querySelector('title').textContent)));
+    const missing = [...exp].filter(k => !shown.has(k)), extra = [...shown].filter(k => !exp.has(k));
+    note('엔터티 관계', `열린 사건 ${incs.length}건의 증거에서 따로 뽑은 엔터티 ${exp.size}개가 화면에 모두 있음`, exp.size > 0 && missing.length === 0, missing.join(', '));
+    note('엔터티 관계', '증거에 없는 엔터티는 그리지 않음', extra.length === 0, extra.join(', '));
+    note('엔터티 관계', '"동시 발생이지 인과가 아님" 안내', /인과/.test(await text(s)));
+    await s.page.screenshot({ path: `${out}/entities.png`, fullPage: true });
+  },
+
+  // AI Monitoring: 켜 두면 조건에 맞는 새 사건을 스스로 분석하고(실제 AI 요청), 대응은 하지 않는가. 끝나면 설정을 원래대로
+  async mon(s) {
+    const before = JSON.parse(one("SELECT value v FROM settings WHERE key='ai'").v);
+    const setMon = async (on, lvl) => {
+      await s.page.goto(base + '/ai/provider');
+      const f = s.page.locator('form[action="/ai/provider"]');
+      await f.locator('[name=monitoring]').setChecked(!!on);
+      await f.locator('[name=monitoring_min_level]').fill(String(lvl));
+      await Promise.all([s.page.waitForNavigation(), f.locator('button').last().click()]);
+      return JSON.parse(one("SELECT value v FROM settings WHERE key='ai'").v);
+    };
+    const key = 'user:000/root';
+    for (const r of db('soc', "SELECT id FROM incidents WHERE corr_key=? AND status!='closed'", key)) await closeAsTest(s, r.id, '같은 계정의 새 사건을 만들기 위해 종료');
+    try {
+      const on = await setMon(true, 5);
+      note('AI Monitoring', '화면에서 켜기(기준 level 5) → 설정 저장', on.monitoring === true && on.monitoring_min_level === 5 && on.provider === before.provider, JSON.stringify({ m: on.monitoring, l: on.monitoring_min_level }));
+      const t0 = Date.now() - 3000, runs0 = one('SELECT count(*) n FROM playbook_runs').n;
+      sh('bash', ['-c', "for i in 1 2 3 4; do printf 'hnsoc-s4-wrong\\n' | script -qec 'su root -c true' /dev/null >/dev/null 2>&1; done; sudo -n true"], true);
+      const inc = await until(() => { const r = one('SELECT id, status FROM incidents WHERE corr_key=? AND created>=?', key, t0); return r.id ? r : null; }, 90);
+      if (!note('AI Monitoring', '실제 su 실패 4회 뒤 root 세션 → 새 사건', !!inc, inc ? '#' + inc.id : '90초 안에 없음')) return;
+      const an = await until(() => { const r = one("SELECT id, mode, requested_by, status, error, invalid_refs FROM ai_analyses WHERE incident_id=? ORDER BY id DESC LIMIT 1", inc.id); return r.id && !['queued', 'running', 'pending'].includes(r.status) ? r : null; }, 200);
+      note('AI Monitoring', '사람이 누르지 않아도 분석이 예약되고 끝남(mode=monitoring, 요청자 automation)', !!an && an.mode === 'monitoring' && an.requested_by === 'automation' && an.status === 'done' && !an.error, JSON.stringify(an));
+      const au = one("SELECT actor_type, actor FROM audit WHERE action='ai.request' AND ts>=? ORDER BY id DESC LIMIT 1", t0);
+      note('AI Monitoring', '감사 기록에 자동화의 요청으로 남음', au.actor_type === 'automation', JSON.stringify(au));
+      const ar = db('soc', "SELECT playbook, requested_by FROM playbook_runs WHERE incident_id=?", inc.id);
+      // 사건이 생기면 증거 보강 플레이북(pb-enrich-notify)은 원래 자동으로 돈다. 그것 말고 상태를 바꾸는 대응이 없어야 한다
+      const blocks = one("SELECT count(*) n FROM playbook_runs WHERE created>=? AND playbook NOT IN ('pb-enrich-notify')", t0).n;
+      note('AI Monitoring', '분석 결과로 차단 같은 대응이 실행되지 않음(사건 상태도 그대로)', blocks === 0 && !ar.some(r => /block/.test(r.playbook)) && one('SELECT status v FROM incidents WHERE id=?', inc.id).v === inc.status, JSON.stringify(ar));
+      await s.page.goto(`${base}/incidents/${inc.id}?tab=ai`);
+      const at = await text(s);
+      note('AI Monitoring', '사건 화면에 자동 분석(monitoring · automation)과 근거 버튼이 보임', /monitoring/.test(at) && /automation/.test(at) && await s.page.locator('main button.cite[data-evidence]').count() > 0, '');
+      await s.page.screenshot({ path: `${out}/ai-monitoring.png` });
+      await closeAsTest(s, inc.id, 'AI Monitoring 확인');
+      // 닫은 뒤의 root 세션 한 번이 창에 남은 옛 실패 때문에 같은 사건을 다시 열지 않는가(STEP 04에서 고친 것)
+      const tc = Date.now();
+      sh('sudo', ['-n', 'true']);
+      await sleep(25000);
+      const re = db('soc', 'SELECT id, corr_rule FROM incidents WHERE corr_key=? AND created>=?', key, tc);
+      note('상관분석', '사건을 닫은 직후의 성공 한 번으로 같은 사건이 다시 생기지 않음', re.length === 0, JSON.stringify(re));
+    } finally {
+      const back = await setMon(before.monitoring, before.monitoring_min_level || 10);
+      note('AI Monitoring', '정리: 설정을 원래대로', back.monitoring === !!before.monitoring && back.monitoring_min_level === (before.monitoring_min_level || 10) && back.provider === before.provider, JSON.stringify({ m: back.monitoring, l: back.monitoring_min_level }));
+    }
+  },
+
+  // 학습 센터·실습 랩: 본문이 가리키는 화면이 모두 열리고, 실습 전제 조건 표시가 실제 상태와 같은가
+  async learn(s) {
+    for (const p of ['/learn', '/lab']) {
+      await s.page.goto(base + p);
+      const hrefs = [...new Set(await s.page.locator('main a[href^="/"]').evaluateAll(a => a.map(x => x.getAttribute('href'))))];
+      const bad = [];
+      for (const h of hrefs) { const st = await s.page.evaluate(u => fetch(u).then(r => r.status), h); if (st !== 200) bad.push(`${h} ${st}`); }
+      note('학습 센터', `${p}: 본문 링크 ${hrefs.length}개가 모두 열림`, hrefs.length > 0 && bad.length === 0, bad.join(', '));
+    }
+    const rows = await s.page.locator('main table.grid').first().locator('tr').evaluateAll(trs => trs.map(t => t.innerText.replace(/\s+/g, ' ')));
+    const l = sh('sudo', ['-n', '/var/ossec/bin/agent_control', '-l']);
+    const real = { 'Windows 에이전트 연결됨': /ID: 002.*Active/.test(l), '별도 에이전트 연결됨': (l.match(/ID: 00[1-9].*Active/g) || []).length > 0,
+      'Wazuh Manager 데몬': sh('systemctl', ['is-active', 'wazuh-manager'], true).trim() === 'active', 'hnsoc-ingest가': sh('systemctl', ['is-active', 'hnsoc-ingest'], true).trim() === 'active' };
+    for (const [k, v] of Object.entries(real)) {
+      const row = rows.find(r => r.includes(k)) || '';
+      note('학습 센터', `실습 랩 전제 조건 "${k}…" 표시 = 실제 상태(${v ? '있음' : '없음'})`, !!row && row.startsWith(v ? '준비됨' : '없음'), row);
+    }
+    await s.page.screenshot({ path: `${out}/lab.png` });
   },
 };
 

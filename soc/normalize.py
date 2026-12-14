@@ -51,8 +51,9 @@ def _syslog_device(j):
 
 
 # Wazuh의 su 디코더는 Ubuntu 22.04의 "FAILED SU (to root) guru on pts/2"에서 필드를 내지 않는다(실데이터, STEP 04).
-# 대상 계정이 없으면 상관분석이 이 실패를 누구의 것으로도 묶지 못한다.
-_SU_FAIL = re.compile(r"FAILED SU \(to ([\w.-]{1,64})\) ")
+# 대상 계정이 없으면 상관분석이 이 실패를 누구의 것으로도 묶지 못한다. su가 쓴 줄(Wazuh의 su 디코더)에만 적용한다:
+# 다른 프로그램의 로그 본문에 같은 글자가 들어 있어도 계정으로 삼지 않는다.
+_SU_FAIL = re.compile(r" su(?:\[\d+\])?: FAILED SU \(to ([\w.-]{1,64})\) ")
 
 
 def fields(j):
@@ -66,7 +67,7 @@ def fields(j):
         "src_ip": _first(j, "data.srcip", "data.src_ip", "data.win.eventdata.ipAddress"),
         "dst_ip": _first(j, "data.dstip", "data.dest_ip", "data.win.eventdata.destinationIp"),
         "user": _first(j, "data.dstuser", "data.srcuser", "data.win.eventdata.targetUserName", "data.user", "syscheck.uname_after")
-                or (m.group(1) if (m := _SU_FAIL.search(str(j.get("full_log") or ""))) else None),
+                or (m.group(1) if _first(j, "decoder.name") == "su" and (m := _SU_FAIL.search(str(j.get("full_log") or ""))) else None),
         "decoder": _first(j, "decoder.name"), "program": _first(j, "predecoder.program_name"), "location": j.get("location"),
         "message": (j.get("full_log") or _get(j, "data.win.system.message")
                     or (f"{sysc.get('event', 'fim')} {sysc.get('path')}" if sysc.get("path") else None)),

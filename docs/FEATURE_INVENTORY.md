@@ -6,8 +6,8 @@
 - **IMPLEMENTED**: 코드와 자동 테스트(Fixture)만 있다. 실제 엔진으로는 아직 확인하지 않았다.
 - **PARTIAL** 일부만 동작 · **BLOCKED** 외부 조건 때문에 진행 불가 · **NOT TESTED** 만들었지만 실행해 보지 못함 · **PLANNED** 이번 단계 범위 밖 · **NOT CONNECTED** 연결 대상이 제공되지 않음
 
-현재 기준일: 2026-12-11. 실제 Wazuh Manager 4.14.11-1과 Linux 에이전트 1대(db-02)로 확인한 항목만 VERIFIED다.
-"자동 테스트"는 `tests/`(42건, Fixture·스텁), "실데이터 화면"은 설치된 콘솔을 실제 Wazuh 데이터로 연 것을 뜻한다. 화면이 열리는 것만 본 항목은 IMPLEMENTED로 둔다.
+현재 기준일: 2026-12-14(STEP 04 실검증 뒤). 실제 Wazuh Manager 4.14.11-1과 에이전트 2대(Linux db-02, Windows DESKTOP-EV2DGOM)로 확인한 항목만 VERIFIED다.
+"자동 테스트"는 `tests/`(55건, Fixture·스텁), "실데이터 화면"은 설치된 콘솔을 실제 Wazuh 데이터로 연 것을 뜻한다. 화면이 열리는 것만 본 항목은 IMPLEMENTED로 둔다.
 
 ## 기반 (엔진·수집·저장)
 | 기능 | 우선 | 상태 | 근거·비고 |
@@ -16,7 +16,7 @@
 | Wazuh API 보안(비밀번호 변경·RBAC 계정·127.0.0.1·인증서 고정) | P0 | VERIFIED | 기본 비밀번호 거부, 조회 계정은 대응 불가, 대응 계정의 Manager(000) 요청 거부. `evidence/M01/07` |
 | 반입기: alerts/archives tail, 체크포인트, 재시작 복구 | P0 | VERIFIED | 원본 줄 수=DB 건수, 부하 중 kill -9 두 번 유실 0·중복 0, 정지 중 자정 회전(gz) 복구. `evidence/M02`. 켜진 채 자정을 넘기는 경우는 자동 테스트만 |
 | 저장: SQLite events.db / soc.db 분리, FTS5 | P0 | VERIFIED | 실데이터로 동작. 한계 수치는 합성 벤치 `evidence/M08/bench-*.json` |
-| 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함). 화면에서 저장·숫자 아닌 값 거부는 STEP 02 화면 점검(`evidence/step02/after`). 실제 삭제가 도는 것은 실서버에서 보지 않음 |
+| 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | VERIFIED | 켜져 있는 반입기의 10분 주기 작업이 기한 지난 행만 지움: 오래된 시각의 시험 행 4개 중 8일 전 이벤트·31일 전 경보만 삭제, 기한 안의 행과 실제 데이터는 유지, 검색 색인에서도 제거(`evidence/step04/retention-live.txt`). 화면에서 저장·잘못된 값 거부는 STEP 02. 실제 로그가 7일을 넘겨 지워지는 것은 12-17 이후에야 볼 수 있음 |
 | 설치 스크립트·systemd 유닛·soc-ctl | P0 | VERIFIED | install.sh 설치·재설치(설정·데이터 보존), soc-ctl start/stop/status/update. `evidence/M01/05,08`, `evidence/M09/03`. 새 VM(db-03)에서 README대로 초기 설치: `evidence/step03/fresh-install`(개발 도구가 이미 있는 이미지) |
 | 백업·복구 | P0 | VERIFIED | `soc-ctl backup --with-events` → 변경 → `restore` → 상태·건수 대조. `evidence/M09/02` |
 | 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | VERIFIED | 65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0. 500 EPS는 Wazuh 수집 단계에서 약 0.5% 유실. `docs/TEST_REPORT.md` 2.4절. 8시간·6 GiB 비교는 안 함 |
@@ -26,9 +26,9 @@
 |---|---|---|---|
 | 보안 개요(KPI → drill-down, 지금 처리할 일, 수집 이상) | P0 | VERIFIED | 실데이터 화면: 끊긴 에이전트(db-02)가 수집 이상에 표시됨. 47만 건에서 중앙값 0.35초(12-11 재측정, 8회). `docs/UI_BEFORE_AFTER.md` |
 | 자산·에이전트(연결 상태, 마지막 수집, 인벤토리·FIM·SCA) | P0 | VERIFIED | 에이전트 정지 → disconnected 표시(D4, `evidence/M04`). 재시작 뒤 active 복귀는 확인 전 |
-| 실시간 이벤트(주기 조회·필터·일시정지·지연 표시) | P1 | IMPLEMENTED | 화면 확인 |
-| SOC 지표(MTTD·MTTA·MTTR, 분석가별) | P1 | IMPLEMENTED | 실서버에서 화면 응답(200)만 확인. 수치 검산은 안 함 |
-| 엔진 상태(데몬, 반입 지연·오류, RAM/swap/디스크, Indexer 의존 기능 구분) | P0 | PARTIAL | 반입기 정지 → failed·down 표시, 재시작 뒤 ok(D4). Manager 정지 실험은 안 함 |
+| 실시간 이벤트(주기 조회·필터·일시정지·지연 표시) | P1 | VERIFIED | 실제 로그가 새로 고침 없이 3초 안에 올라오고, 일시정지 중에는 멈췄다가 다시 시작하면 이어짐, 반입 지연 표시(`evidence/step04/real`). 필터 조합은 따로 확인하지 않음 |
+| SOC 지표(MTTD·MTTA·MTTR, 분석가별) | P1 | VERIFIED | 화면의 MTTD·MTTA·MTTR = 사건 23건의 행에서 따로 계산한 평균, 종료 시각 = 감사 기록의 상태 변경 시각(`evidence/step04/real`). 분석가별 표는 검산하지 않음 |
+| 엔진 상태(데몬, 반입 지연·오류, RAM/swap/디스크, Indexer 의존 기능 구분) | P0 | VERIFIED | Manager를 실제로 정지(47초) → 상태 API·엔진 상태 화면·개요의 수집 이상에 표시 → 시작 뒤 정상, 에이전트 2대 복귀(`evidence/step04/real`). 반입기 정지 → failed·down → 재시작 뒤 ok는 D4 |
 
 ## 탐지·검색
 | 기능 | 우선 | 상태 | 근거·비고 |
@@ -39,13 +39,13 @@
 | 탐지 규칙 조회·탐지 이력 | P0 | VERIFIED | 실데이터 화면. 최근 탐지·전체·사용자 규칙 보기 모두 STEP 02 화면 점검(`evidence/step02/after`)에서 열림 |
 | 규칙 로그 테스트(wazuh-logtest, API 경유) | P1 | VERIFIED | 화면에서 실제 엔진으로 테스트 → 규칙 5710 판정 표시·감사 기록(STEP 02 화면 점검(`evidence/step02/after`)). API 호출 증거 `evidence/M01/07` |
 | 사용자 규칙(100000~120000) 배포 절차 | P1 | VERIFIED | 규칙 100100 배포 → 실제 로그로 발화(`evidence/M02/01`) |
-| 상관분석 4종(반복 인증 실패, 실패 뒤 성공, 고위험 단일, 한 자산 다중 신호) | P0 | PARTIAL | 반복 인증 실패는 실제 sshd 로그로 실증(01A·01B). 한 자산 다중 신호는 실데이터에서 SCA 오탐을 내어 수정(자동 테스트). 나머지 둘은 자동 테스트만 |
-| 위험 점수(구성 요소 5종 가점의 합: 룰 심각도·공격 단계·위협 정보·자산 중요도·취약점) | P1 | PARTIAL | 실데이터 화면(사건 #3: 57+10+0+0+0=67). 위협 정보·자산 중요도·취약점 가점이 붙는 경우는 자동 테스트뿐(실데이터에 워치리스트 항목·CVE 증거 없음) |
+| 상관분석 4종(반복 인증 실패, 실패 뒤 성공, 고위험 단일, 한 자산 다중 신호) | P0 | VERIFIED | 네 규칙 모두 실제 로그로 사건 생성: 반복 인증 실패(01A·01B, Windows #30), 실패 뒤 성공(su 실패 4회 뒤 sudo, #32, `evidence/step04/correlation-live.txt`), 고위험 단일(Windows 4732, #27), 한 자산 다중 신호(Windows, #28). STEP 04에서 고침: su 실패 줄의 대상 계정 누락, 닫은 사건이 창에 남은 옛 경보로 곧바로 다시 열리던 것 |
+| 위험 점수(구성 요소 5종 가점의 합: 룰 심각도·공격 단계·위협 정보·자산 중요도·취약점) | P1 | PARTIAL | 실데이터 화면(사건 #3: 57+10+0+0+0=67). 워치리스트 IP 가점은 실제 로그온 실패 사건에서 확인(위협 정보 +20, 사건 #37, `evidence/step04/real`). 자산 중요도·주요 사용자·취약점 가점이 붙는 경우는 자동 테스트뿐 |
 | 사람 말 한 줄 문장(경보·사건 제목, 규칙 기반 틀, AI 없음) | P0 | PARTIAL | 실데이터에 나온 Linux 규칙 23종과 Windows 규칙 8종(60122·60204·60109·60110·60111·60154·60160·657), UFW·Suricata 틀은 화면 확인(`evidence/step03/screens`). 그룹 추가·제거 구분은 한글 Windows 메시지로만 확인. 영어 화면에서는 원문 설명을 보여 줌 |
 | 사건 권장 대응(번호 목록 + 플레이북 연결) | P1 | VERIFIED | 권장 플레이북 준비 → 대응 탭에 플레이북·대상 채워짐 → 요청 → 승인 → db-02 실제 차단·자동 해제까지 화면으로 실행(`evidence/step02/after/ops-run.txt`) |
 | 위협 헌팅(저장된 검색, Pivot, 사건 승격) | P1 | VERIFIED | 검색 저장·열기·삭제, Pivot, 사건 승격을 화면에서 실행하고 DB·감사 기록 확인(STEP 02 화면 점검(`evidence/step02/after`)) |
 | 경보 튜닝·억제(사유·승인자·만료, 억제된 경보 보존) | P0 | VERIFIED | 분석가가 만들면 승인 전에는 적용되지 않음 → 승인 → db-02의 새 5710 경보가 억제로 표시·적중 증가·신규 목록에서 빠짐 → 중지(`evidence/step02/after/ops-run.txt`). 권한 없는 승인 요청은 403 |
-| MITRE ATT&CK(관측된 매핑만) | P1 | IMPLEMENTED | 화면 확인 |
+| MITRE ATT&CK(관측된 매핑만) | P1 | VERIFIED | 화면의 전술·기법 29쌍과 기법별 경보 수 = 경보 원문에서 따로 집계한 값, 관측되지 않은 것은 없음(`evidence/step04/real`) |
 | Sigma 규칙 변환 | P2 | PLANNED | 메뉴에 "준비 중"으로 표시. 변환·검증하지 않았으므로 실행 가능하다고 표시하지 않음 |
 | 취약점 (CVE) 화면: 우리 경보에 나온 CVE와 영향 호스트 | P1 | VERIFIED | 실데이터: SCA 점검이 인용한 CVE 4건, 영향 호스트 2대. CVSS·KEV·EPSS는 피드 미연결이라 표시 안 함 |
 | 취약점 탐지(패키지 ↔ CVE 대조) | P2 | PLANNED | Indexer 필요(Extended Edition 범위) |
@@ -58,8 +58,8 @@
 | 타임라인(관측 사실 vs 분석 의견) | P0 | VERIFIED | 01A·01B 보고서와 DB 기록 |
 | 증거 스냅샷·SHA-256·내보내기 | P0 | VERIFIED | 실사건 증거의 해시 일치 표시, JSON 내보내기 건수 일치·감사 기록(STEP 02 화면 점검(`evidence/step02/after`)) |
 | IOC | P1 | VERIFIED | 추가 → DB·감사 기록·화면 표시(STEP 02 화면 점검(`evidence/step02/after`)) |
-| 엔터티 관계(동시 발생 ≠ 인과) | P1 | IMPLEMENTED | 화면 확인 |
-| 워치리스트(오프라인 CSV 가져오기, 위험 점수 반영) | P1 | IMPLEMENTED | 추가·CSV 가져오기·삭제는 STEP 02 화면 점검(`evidence/step02/after`). 위험 점수에 가점이 붙는 경우는 자동 테스트만 |
+| 엔터티 관계(동시 발생 ≠ 인과) | P1 | VERIFIED | 열린 사건 6건의 증거 원문에서 따로 뽑은 호스트·IP·사용자 22개가 화면과 일치, 증거에 없는 것은 그리지 않음(`evidence/step04/real`). "인과 아님" 안내가 접힌 영역에만 있어 본문에 추가(STEP 04) |
+| 워치리스트(오프라인 CSV 가져오기, 위험 점수 반영) | P1 | VERIFIED | 화면에서 추가 → 그 출발지의 실제 로그온 실패 사건에 가점 +20 → 삭제(`evidence/step04/real`). CSV 가져오기는 STEP 02 화면 점검. 자산·사용자 유형의 가점은 자동 테스트만 |
 | 외부 위협 인텔리전스 피드 자동 연동 | P2 | PLANNED | 메뉴에 "준비 중"으로 표시. |
 | 사건 보고서(HTML·Markdown, 마스킹) | P0 | VERIFIED | 실사건 보고서 `evidence/scenario01/01A-incident-1-report.*`. Markdown의 따옴표가 HTML 엔티티로 나오던 표시 문제는 STEP 02에서 수정(화면 점검 `scripts/capture/actions.js`가 실제 보고서로 확인) |
 
@@ -71,14 +71,14 @@
 | Provider: Anthropic API | P1 | NOT TESTED | API 키 미제공 |
 | Provider: OpenAI 호환(외부 Ollama 등) | P2 | NOT TESTED | 허용 호스트 목록 필요 |
 | 사건 분석(마스킹 → 신뢰할 수 없는 데이터 블록 → 구조화 응답 → 근거 ID 검증) | P0 | VERIFIED | 사건 #3 실분석: 구조화 응답, 근거 ID 전부 범위 안, 타임라인·감사 기록. 마스킹이 실제로 걸리는 경우와 범위 밖 근거 ID 거부는 자동 테스트만 |
-| AI Monitoring(조건부 자동 분석 예약, 대응 없음) | P1 | IMPLEMENTED | |
+| AI Monitoring(조건부 자동 분석 예약, 대응 없음) | P1 | VERIFIED | 켜 두면 새 사건을 사람 개입 없이 분석(실제 AI 요청, mode=monitoring), 감사 기록에 automation, 차단 같은 대응은 실행되지 않음(`evidence/step04/real`). 기준 level을 5로 낮춰 시험한 뒤 원래 설정(꺼짐, 10)으로 되돌림 |
 | 분석 평가(채택·수정·거부, 사람 vs AI) | P1 | VERIFIED | 실제 AI 분석 결과에 채택 평가를 기록, DB·감사 기록 확인(`evidence/step02/after/ops-run.txt`) |
 
 ## 대응 (SOAR)
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
 | 플레이북 정의(YAML)·검증·흐름 시각화 | P0 | VERIFIED | 화면에서 검증 후 저장, 형식 오류·기본 제공 id 거부(STEP 02 화면 점검(`evidence/step02/after`)). 자동 테스트 |
-| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | PARTIAL | 실행·승인 대기·단계 이력·승인 거부·중지는 화면에서 실증(STEP 02 화면 점검(`evidence/step02/after`), 01B). 재시작 시 interrupted는 자동 테스트만 |
+| 실행 상태 머신·단계 이력·취소·재시작 시 interrupted | P0 | VERIFIED | 실행·승인 대기·단계 이력·승인 거부·중지는 STEP 02·01B. 재시작: db-02에 실제 차단이 걸린 채 콘솔을 재시작 → interrupted, 화면에 "대상의 실제 상태를 다시 확인" 안내, 자동 재실행 없음, 차단은 에이전트가 180초 뒤 스스로 해제(`evidence/step04/real`) |
 | 승인(responder 권한, 내용 해시 일치) | P0 | VERIFIED | 01B: 승인 전 미실행, 틀린 해시 거부(400), 맞는 해시로 승인 뒤 실행. 권한 없는 사용자 거부는 자동 테스트 |
 | 보호 대상(Manager 000·관리 경로) 서버 측 차단 | P0 | VERIFIED | 01B: 관리 주소·agent 000 요청 거부와 감사 기록. Wazuh RBAC에서도 000 거부 |
 | Wazuh Active Response 차단·자동 해제·독립 검증(규칙 651/652) | P0 | VERIFIED | 01B: db-02에서 실제 차단(연결 실패 확인)·관리 경로 유지·176초 뒤 자동 해제. `evidence/scenario01/01B-run.txt` |
@@ -90,9 +90,9 @@
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
 | 로그인·세션·CSRF·역할(viewer/analyst/admin+responder) | P0 | VERIFIED | 실서버에 viewer·analyst 계정으로 요청: 금지 동작 403·거부 감사 기록, 비밀번호 변경 강제. `evidence/M07/D7-rbac-live.txt` |
-| 마스킹(화면·보고서·AI 전송 기본, 원본 보기는 감사) | P0 | IMPLEMENTED | 자동 테스트 |
+| 마스킹(화면·보고서·AI 전송 기본, 원본 보기는 감사) | P0 | VERIFIED | 실제 로그 한 줄의 가짜 비밀값이 탐색 목록·상세·사건 보고서·실제 AI 전송에서 가려지고, "마스킹 없이 보기"와 증거 원본 내보내기는 감사 기록(`evidence/step04/real`). STEP 04에서 고침: sudo 로그의 작업 폴더 `PWD=/…`가 비밀값으로 가려지던 것(경로 글자만으로 된 값만 예외) |
 | 감사 로그(사람·AI·자동화·시스템 구분) | P0 | VERIFIED | 01A·01B의 감사 기록(사람·automation·system 구분) |
-| 학습 센터 | P1 | IMPLEMENTED | 화면 확인 |
+| 학습 센터 | P1 | VERIFIED | 본문 링크 17개가 모두 열리고, 실습 랩의 전제 조건 표시(Manager·반입·에이전트·Windows)가 실제 상태와 일치(`evidence/step04/real`). 설명 문장의 정확성을 사람이 읽어 검토한 것은 아님 |
 | 실습 랩 Scenario 01A | P0 | VERIFIED | `evidence/scenario01/01A-*` |
 | 실습 랩 Scenario 01B | P0 | VERIFIED | `evidence/scenario01/01B-run.txt`. 화면의 진행 체크 대신 같은 HTTP 요청으로 수행 |
 | 실습 랩 Scenario 02 | P1 | PARTIAL | Syslog·JSON 수신 경로는 실제 전송으로 확인(위 행). 실제 센서(Suricata·Aegis)는 미제공이라 NOT CONNECTED |

@@ -233,3 +233,6 @@ def test_failed_su_gets_its_target_account():
                 "full_log": "Dec 14 02:06:48 dev-linux-01 su[152484]: FAILED SU (to root) guru on pts/2"})
     assert f["user"] == "root"
     assert fields({"full_log": "sshd[1]: Failed password for bob from 10.0.0.9"})["user"] is None
+    # su가 쓴 줄이 아니면(다른 프로그램의 본문에 같은 글자) 계정으로 삼지 않는다
+    assert fields({"decoder": {"name": "web-accesslog"}, "full_log": "nginx: GET /?q=FAILED SU (to root) x on pts/1"})["user"] is None
+    assert fields({"decoder": {"name": "su"}, "full_log": "Dec 14 02:06:48 h app[1]: FAILED SU (to root) x on pts/1"})["user"] is None

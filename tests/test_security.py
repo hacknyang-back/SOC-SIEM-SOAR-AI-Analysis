@@ -31,6 +31,10 @@ def test_masking_prefixed_keys_and_quoted_values():
     assert masking.mask(line) == (line, 0)
     assert masking.mask_obj({"pwd": "/home/guru/soc"}) == ({"pwd": "/home/guru/soc"}, 0)
     assert "hunter2x" not in masking.mask("pwd=hunter2x")[0] and masking.mask_obj({"pwd": "hunter2x"})[1] == 1
+    # 경로처럼 시작해도 뒤에 다른 것이 붙으면 가린다(예외가 비밀값의 통로가 되지 않게)
+    for leak in ["PWD=/tmp/x?token=abc123xyz", "PWD=/a:password=abc123xyz", "pwd=/home/u@abc123xyz"]:
+        assert "abc123xyz" not in masking.mask(leak)[0], leak
+    assert masking.mask_obj({"pwd": "/x?token=abc123xyz"})[1] == 1
 
 
 def test_loadtest_marker_in_log_is_not_trusted(tmp_path):

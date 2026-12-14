@@ -2,13 +2,15 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## STEP 04 — Deep Functional Audit & Remediation (2026-12-14 시작, 진행 중)
-지시서 16절의 단계표 기준(기능 인벤토리 기반 실검증·수정). 지시서에는 한 줄뿐이라 범위를 이렇게 잡았다: `docs/FEATURE_INVENTORY.md`에서 VERIFIED가 아닌 23행을 실제 엔진·실제 로그로 확인하고, 나온 결함을 고치고, STEP 03에서 바꾼 코드의 회귀를 본다. STEP 03의 제약(8시간 실행 안 함, push 안 함, 비밀값 출력 금지)은 그대로.
+## STEP 04 — Deep Functional Audit & Remediation (2026-12-14, **끝. 다음 지시 대기**)
+지시서 16절의 단계표 기준(기능 인벤토리 기반 실검증·수정). 지시서에는 한 줄뿐이라 범위를 이렇게 잡았다: `docs/FEATURE_INVENTORY.md`에서 VERIFIED가 아닌 23행을 실제 엔진·실제 로그로 확인하고, 나온 결함을 고치고, 회귀를 본다. STEP 03의 제약(8시간 실행 안 함, push 안 함, 비밀값 출력 금지)은 그대로 지켰다. 상세: `docs/STEP04_REPORT.md`, 증거: `evidence/step04/`.
 
-- **마일스톤 1 (11:25)**: 화면 회귀 207건 통과(`evidence/step04/ui`). 실검증 38건 통과(`evidence/step04/real`, `scripts/capture/step04.js`): SOC 지표 검산, 실시간 화면, 마스킹(실제 AI 전송 포함), 워치리스트 가점, 재시작 시 실행 중단 표시(db-02 실제 차단), Manager 정지·복귀. 보존 삭제는 실서비스에서 확인(`retention-live.txt`). "인증 실패 뒤 성공"은 실제 su 실패 4회 + sudo로 사건 #32.
-- **고친 결함 2건**: (1) sudo 로그의 작업 폴더 `PWD=/…`가 비밀값으로 가려지던 것. (2) `su` 실패 줄에 대상 계정이 없어 상관분석이 묶지 못하던 것(Wazuh 디코더가 Ubuntu 22.04의 줄에서 필드를 안 냄).
-- db-03은 11:05 무렵부터 응답이 없다(사용자가 끈 것으로 보고 켜 달라고 하지 않음). db-03에서 하려던 확인은 SOC VM에서 했다.
-- 남은 것: P1의 MITRE·엔터티 관계·AI Monitoring·학습 센터, 라벨·보고서 갱신.
+- **결과**: VERIFIED가 아닌 기능 23행 → 11행(전체 66행 중 55행 VERIFIED). 실검증 57건 통과(`scripts/capture/step04.js`), 화면 동작 회귀 207건 통과(수정 전·후), 자동 테스트 55건.
+- **고친 결함 4건**: sudo 작업 폴더(`PWD=/…`) 과잉 마스킹, `su` 실패의 대상 계정 누락(상관분석에 안 묶임), 닫은 사건이 옛 경보로 곧바로 다시 열림, 엔터티 화면의 "인과 아님" 안내가 접힌 영역에만 있음. 앞의 둘은 커밋 뒤 보안 점검 지적(예외가 비밀값의 통로, su가 아닌 로그에도 적용)을 받아 한 번 더 좁혔다. 결정은 `docs/DECISIONS.md` 25번.
+- **남은 11행**(이유는 보고서 4절): Connector(대상 없음), 한 줄 문장(PARTIAL), 위험 점수(자산·취약점 가점), Scenario 02(실제 센서), Aegis, Anthropic API·OpenAI 호환 Provider, 드래그 편집기·Sigma·취약점 탐지·위협 인텔(PLANNED).
+- **지시서 순서로 다음은 STEP 05 Security Assurance & Trust Center**(공통 보안 검사, SOC 특화 권한·데이터·AI·SOAR 검사). 지시서에는 역시 한 줄뿐이다.
+- 사용자 결정이 필요한 것(STEP 03에서 넘어옴): winuser 정리 블록 실행 여부, db-03(지금 꺼져 있음)과 SSH 키 `~/.ssh/hnsoc_step03`, 열린 시험 사건 #26~#29, Manager의 Syslog 수신(514, db2 주소만).
+- 남긴 것: 보존 확인용 시험 행 2개(하루 안에 자동 삭제), `test`로 종료한 사건 #32~#42, AI 분석 기록 7건.
 
 ## STEP 03 — 수집 범위 확장과 새 설치 검증 (2026-12-11 시작, **12-14 네 항목 실증과 Sysmon 부담 측정 끝. 남은 것: 사용자의 winuser 정리 블록**)
 사용자 지시: 8시간 연속 실행 안 함, 서브에이전트는 꼭 필요할 때만, push 안 함, 토큰·비밀번호 값 출력 금지, 측정은 5분 단위. 상세·증거·붙여 넣기 블록은 `docs/STEP03_REPORT.md`, `evidence/step03/`.
