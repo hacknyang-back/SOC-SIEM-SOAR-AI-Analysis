@@ -79,7 +79,7 @@
 |---|---|
 | `ts` | `timestamp` |
 | `orig_ts` | `predecoder.timestamp` → `data.win.system.systemTime` → `data.timestamp` |
-| `agent_id` / `agent_name` / `agent_ip` | `agent.id` / `agent.name` / `agent.ip` |
+| `agent_id` / `agent_name` / `agent_ip` | `agent.id` / `agent.name` / `agent.ip`. Manager가 Syslog로 직접 받은 줄(`agent.id` 000이고 `location`이 IP 주소)은 이름·주소를 **보낸 주소(`location`)**로 둔다. `agent_id`는 000 그대로. Syslog 헤더의 호스트 이름은 신뢰하지 않는다. 이 매핑은 `normalize.fields()` 하나에 있고 증거 상세·사건 엔터티·AI 입력도 같이 쓴다 |
 | `rule_id` / `rule_level` / `rule_desc` | `rule.id` / `rule.level` / `rule.description` |
 | `rule_groups` | `rule.groups`(목록) |
 | `mitre` | `rule.mitre`(객체) |

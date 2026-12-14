@@ -12,6 +12,7 @@ from ..db import now_ms
 from ..masking import mask, mask_obj
 from ..webcore import Ctx, cfg, fmt_ts, need, render, state, templates
 from .siem import filters, go
+from ..normalize import fields
 
 router = APIRouter()
 ALERT_STATUS = ("new", "ack", "closed", "false_positive")
@@ -215,14 +216,12 @@ def api_evidence(eid: int, ctx: Ctx = Depends(need())):
     else:
         raw, masked = mask_obj(raw)
     rule = raw.get("rule") or {}
+    f = fields(raw)
     d = {"uid": e["event_uid"], "kind": e["kind"], "ts": e["event_ts"], "ingested_at": e["added_at"], "evidence_id": e["id"],
             "sha256": e["sha256"], "integrity_ok": incidents.evidence_ok(e), "masked": masked, "raw": raw,
             "rule_id": rule.get("id"), "rule_level": rule.get("level"), "rule_desc": rule.get("description"),
-            "agent_id": (raw.get("agent") or {}).get("id"), "agent_name": (raw.get("agent") or {}).get("name"),
-            "src_ip": (raw.get("data") or {}).get("srcip"), "dst_ip": (raw.get("data") or {}).get("dstip"),
-            "user": (raw.get("data") or {}).get("dstuser") or (raw.get("data") or {}).get("srcuser"),
-            "decoder": (raw.get("decoder") or {}).get("name"), "program": (raw.get("predecoder") or {}).get("program_name"),
-            "location": raw.get("location"), "message": raw.get("full_log"), "orig_ts": (raw.get("predecoder") or {}).get("timestamp"),
+            **{k: f[k] for k in ("agent_id", "agent_name", "src_ip", "dst_ip", "user", "decoder", "program", "location",
+                                 "message", "orig_ts")},
             "mitre": rule.get("mitre"), "note": e["note"], "added_by": e["added_by"]}
     d["say"] = "" if ctx.lang == "en" else humanize.say(
         {**d, "rule_groups": "," + ",".join(g for g in rule.get("groups") or [] if isinstance(g, str)) + ","})

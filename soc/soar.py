@@ -143,7 +143,8 @@ def _ar_alert(ctx, p, resp, command):
 
 def _netsh_no_effect(ctx, p, resp):
     """Windows 방화벽이 꺼져 있으면 netsh.exe는 규칙을 넣고도 효과가 없다. 에이전트가 그 경고를 남겼는지 본다.
-    shortcut: 경고 문구는 Wazuh 4.x 소스 기억에 따른 것이고 실제 Windows 에이전트 로그로 확인하지 못했다, winuser 연결 뒤 실제 줄로 맞출 것."""
+    shortcut: 경고 문구는 Wazuh 4.x 소스 기억에 따른 것이다. 방화벽이 켜진 winuser(12-14)에서는 이 줄이 없음만 확인했다,
+    방화벽을 끈 Windows에서 실제 줄을 보면 맞출 것."""
     if resp.get("program") != "netsh":
         return False
     return ctx["db"].execute("SELECT 1 FROM ev.events WHERE agent_id=? AND ts>=? AND raw LIKE '%may not have an effect%' LIMIT 1",

@@ -13,13 +13,13 @@
 | **AI Analysis** | 사건 증거를 마스킹해 보내고, 근거 증거 ID가 달린 구조화 분석을 받아 서버가 검증. AI는 아무것도 실행하지 못함 |
 | **통합 오케스트레이션** | 경보 → 사건 → 증거 → 대응 → 보고서를 한 화면 흐름으로, 선택 Connector 계약 |
 
-## 현재 상태 (2026-12-11)
+## 현재 상태 (2026-12-14)
 
-실제 **Wazuh Manager 4.14.11**과 Linux 노드 2대(Manager 자신 + 에이전트 1대)로 핵심 흐름을 확인했습니다. STEP 01의 결과는 [최종 보고서](docs/FINAL_REPORT_STEP01.md)에, 화면 전수·버튼 동작 점검과 db2 실동작 결과(STEP 02)는 [STEP 02 보고](docs/STEP02_REPORT.md)에 있습니다.
+실제 **Wazuh Manager 4.14.11**과 노드 3대(Manager 자신 + Linux 에이전트 1대 + Windows 에이전트 1대)로 핵심 흐름을 확인했습니다. STEP 01의 결과는 [최종 보고서](docs/FINAL_REPORT_STEP01.md)에, 화면 전수·버튼 동작 점검과 db2 실동작 결과(STEP 02)는 [STEP 02 보고](docs/STEP02_REPORT.md)에, Windows·Syslog·JSON 수집과 새 VM 설치(STEP 03)는 [STEP 03 보고](docs/STEP03_REPORT.md)에 있습니다.
 
-- **확인한 것**: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 에이전트·반입기 정지와 복귀가 화면에 그대로 나타남, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), AI 실분석(근거 ID 검증), 역할 권한, 백업·복구·재설치.
-- **4 GiB에서의 범위**: 65분 연속 측정에서 가용 메모리 최저 1.8 GiB, OOM 0. 300 EPS까지 유실 0, 500 EPS에서 0.49% 유실. 먼저 닿는 한계는 메모리가 아니라 CPU(2 vCPU)와 Wazuh 수집 큐입니다.
-- **아직 확인하지 않은 것**: Windows 수집(Scenario 03), 외부 센서·Syslog·JSON 수집(Scenario 02), 외부 제품 연동, 8시간 연속 실행, 반입기가 켜진 채 자정 회전, 새 VM에서의 초기 설치.
+- **확인한 것**: Manager 단독 설치와 API 보안, 로그 반입과 원본 대조, 강제 종료·자정 회전 뒤 유실·중복 없음, 에이전트·반입기 정지와 복귀가 화면에 그대로 나타남, 반복 인증 실패 관제(Scenario 01A), 별도 에이전트에서의 실제 차단·자동 해제(Scenario 01B), AI 실분석(근거 ID 검증), 역할 권한, 백업·복구·재설치, Windows 보안 이벤트 수집과 Windows 방화벽 차단·자동 해제(Scenario 03), Syslog·JSON 파일 소스의 실제 수신·탐지·검색, 새 VM에서 README대로 한 초기 설치.
+- **4 GiB에서의 범위**: 65분 연속 측정에서 가용 메모리 최저 1.8 GiB, OOM 0. 300 EPS까지 유실 0, 500 EPS에서 0.49% 유실. 먼저 닿는 한계는 메모리가 아니라 CPU(2 vCPU)와 Wazuh 수집 큐입니다. 3노드(Linux 2 + Windows 1) 평상시 5분 측정에서도 가용 메모리 최저 1.8 GiB, OOM 0이었고 Windows 에이전트를 더해도 Manager 메모리는 늘지 않았습니다(부하 한계는 2노드 측정값).
+- **아직 확인하지 않은 것**: 실제 외부 센서(Suricata·방화벽 장비. Syslog·JSON은 `logger`와 샘플 줄로 확인), Sysmon(선택 사양, 부담 측정 전), 외부 제품 연동, 8시간 연속 실행, 실제 자정의 로그 회전, 최소 설치 이미지·오프라인 설치, 3노드 부하 한계.
 - 기능별 상태는 [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md)에 `VERIFIED / IMPLEMENTED / …` 라벨로, 시험 결과는 [docs/TEST_REPORT.md](docs/TEST_REPORT.md), 진행 상황은 [PROJECT_STATUS.md](PROJECT_STATUS.md)에 있습니다.
 
 ## 구성
@@ -39,7 +39,8 @@ Wazuh Agent ─1514/tcp─▶ Wazuh Manager ──▶ alerts.json / archives.jso
 
 ## 설치 (Ubuntu 22.04, RAM 4 GiB 이상 권장)
 
-> 아래 절차는 Ubuntu 22.04.5에서 실제로 실행해 확인했습니다(`evidence/M01`). 완전히 새 VM에서의 설치는 확인하지 않았습니다.
+> 아래 절차는 Ubuntu 22.04.5에서 실제로 실행해 확인했습니다(`evidence/M01`). 2026-12-14에는 제품이 없는 새 VM에서 저장소만 가지고 그대로 실행해 약 5분 만에 점검까지 통과했습니다(`evidence/step03/fresh-install`). 그 VM은 git·python3·curl이 이미 있는 이미지였습니다. 최소 설치 이미지에서는 확인하지 않았습니다.
+> 저장소를 받은 폴더에서 실행합니다(`git clone <저장소> && cd security-operations-center`).
 
 ```bash
 # 1) Wazuh Manager 4.14.x (공식 저장소, Manager만)
@@ -58,7 +59,7 @@ sudo bash deploy/wazuh/setup-api.sh            # 기본 비밀번호 변경, RBA
 # 3) 서비스 시작과 점검
 sudo soc-ctl start
 sudo bash scripts/verify_install.sh
-sudo cat /var/lib/hacknyang-soc/initial-admin-password   # 첫 로그인 때 변경
+sudo cat /var/lib/hacknyang-soc/initial-admin-password   # "admin <비밀번호>" 한 줄. 첫 로그인 때 변경을 요구함
 ```
 
 에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Ubuntu 22.04에서 확인). Windows는 관리자 PowerShell에서 `install-windows-agent.ps1 -Manager <SOC IP>`(등록 비밀번호는 보이지 않게 묻는다. 아직 실제 Windows에서 실행해 보지 못했다). Syslog·JSON 파일 소스는 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).

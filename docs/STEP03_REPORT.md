@@ -1,58 +1,71 @@
-# STEP 03 중간 보고 — 수집 범위 확장과 새 설치 검증 (2026-12-11)
+# STEP 03 보고 — 수집 범위 확장과 새 설치 검증 (2026-12-11 ~ 12-14)
 
-**상태(12-14 갱신): 준비까지 끝났고, 실증은 사용자 작업(붙여 넣기 3건, 새 VM)을 기다린다.** 12-11 커밋의 보안 점검 지적 3건은 12-14에 고쳤고 부록 A의 블록 ①은 고친 뒤의 것이다. 아래에서 "확인"은 이 VM에서 실제로 실행해 본 것만 뜻한다.
+**상태(12-14): 네 항목을 실물로 확인했다. 남은 것은 Sysmon 부담 측정 하나(winuser에 블록 ③을 붙여 넣어야 함)다.**
+아래에서 "확인"은 실제 장비에서 실행해 결과를 본 것만 뜻한다. 증거는 `evidence/step03/`에 있다.
 
-## 1. 한 것과 못 한 것
+## 1. 결과
 
-| 항목 | 확인한 것 | 아직 못 한 것 |
+| 항목 | 확인한 것 | 확인하지 못한 것 |
 |---|---|---|
-| 1 Windows (Scenario 03) | Manager에 Windows용 Active Response(`netsh180`) 정의, 차단 플레이북의 Windows 경로와 스텁 테스트 | winuser에 에이전트 설치, 4625·4720·4732의 한 줄 문장, 사건·차단·자동 해제, Sysmon 부담 측정. **PowerShell 스크립트 두 개는 문법 검사도 실행도 못 했다**(검사용 PowerShell 내려받기가 권한 정책에 막힘) |
-| 2 Syslog·JSON (Scenario 02) | Manager가 514/udp·tcp를 192.168.111.30에서만 받도록 적용(리스닝·허용 주소 로그 확인), 재실행해도 설정 유지. 샘플 줄을 `wazuh-logtest`로 확인: sshd → 5710, UFW 차단 → 디코딩 + 새 규칙 100200, EVE alert → 86601. db-02의 JSON 파일 소스를 중앙 설정으로 등록(동기화 확인) | 실제 전송(db2 → SOC), SOC 화면의 파싱·탐지·검색, 사건 연결 |
-| 3 새 설치 | 저장소를 새로 복제 → 가상환경 → 의존성 설치 → 테스트 통과. README의 개발 서버 명령이 새 복제본에서 실패(`var/dev.yaml`·인증서가 저장소에 없음) → README에 만드는 절차를 넣고 복제본에서 로그인 화면 200 확인 | 깨끗한 VM에서 README 설치 절차 전체(Wazuh 설치부터) |
-| 4 3노드 실측 | 측정기에 CPU 사용률 추가(전체, Wazuh·콘솔·반입기별). 2노드 기준선 5분 | winuser가 붙은 3노드 측정 |
+| 1 Windows (Scenario 03) | winuser(DESKTOP-EV2DGOM, agent 002)에 블록 ①로 에이전트 설치·등록. 4625·4720·4732 등이 한 줄 문장으로 보임(2절). 사건 자동 생성 → 분석가 요청 → 승인자 승인 → **Windows 방화벽 실제 차단 → 180초 뒤 자동 해제** → 억제 → 종결 → 보고서까지 화면에서 실행(85건 확인 중 84 통과, 1건은 고친 뒤 따로 재확인) | **Sysmon 부담 측정**(블록 ③ 대기). Windows 방화벽이 꺼진 경우의 동작. 영어 Windows의 그룹 추가·제거 문장 |
+| 2 Syslog·JSON (Scenario 02) | db2가 보낸 실제 Syslog 29줄(UDP 21, TCP 8)과 db-03이 보낸 7줄을 Manager가 받아 파싱·탐지: sshd → 5710·5712, UFW → 100200·100201, 해석기 없는 줄은 이벤트로 보관. JSON 파일(EVE) 3줄 → 86601. 출발지 주소·본문 검색, 사건 #29 자동 생성과 증거 32건 연결 | 실제 방화벽·Suricata 센서(장비가 없어 `logger`와 손으로 만든 EVE 줄을 썼다). Syslog 수신 큐의 부하 한계 |
+| 3 새 설치 | db-03(Ubuntu 22.04.5, 2 vCPU, 3.8 GiB)에서 저장소만으로 README 1~3단계를 그대로 실행: 모두 종료 코드 0, `verify_install.sh` 13항목 PASS, 실제 로그 한 줄 반입 3.1초, 원본 = DB, 첫 로그인 → 비밀번호 강제 변경 화면. 시작부터 약 5분 | 최소 설치 이미지(db-03은 Golden Image 복제본이라 git·python3·curl이 이미 있었다). 오프라인 설치 |
+| 4 3노드 실측 | SOC + db-02 + winuser 5분: 가용 메모리 최저 1,823 MiB, OOM 0, 반입 지연 p95 1.3초(4절) | 3노드에서의 부하(EPS) 한계. STEP 01의 300 EPS는 2노드 값 그대로다 |
 
-## 2. 바꾼 것
+## 2. Windows — 화면에 보이는 문장 (실데이터, `evidence/step03/screens/step03-screens.txt`)
 
-- `deploy/agents/install-windows-agent.ps1`: 비밀번호를 인자로 받지 않고 숨김 입력으로 받는다. MSI는 관리자·SYSTEM만 쓸 수 있는 새 폴더에 받아 서명을 확인하고 거기서 설치한다. `authd.pass`는 권한을 관리자·SYSTEM으로 좁힌 뒤에 쓰고 등록 뒤 지운다. 감사 정책 3종(GUID로 지정해 한글 Windows에서도 동작하게).
-- `deploy/agents/windows-scenario03.ps1`(새 파일): 시험 이벤트 생성과 정리.
-- `deploy/wazuh/apply-lab-config.sh`: `HNSOC_SYSLOG_FROM`으로 Syslog 수신을 켠다(기본은 꺼짐). Windows용 `netsh` Active Response 정의.
-- `deploy/wazuh/hacknyang_rules.xml`: UFW 차단 100200, 반복 차단 100201. Wazuh 기본 규칙은 `[UFW BLOCK]`을 디코딩만 하고 경보로 만들지 않는다.
-- `soc/soar.py`: 대상이 Windows 에이전트면 `netsh180`을 요청한다. 검증은 요청한 프로그램의 규칙만 받는다(firewall-drop은 651/652, netsh는 657). 경보 원문 JSON을 풀어 프로그램·명령·출발지가 모두 같아야 하고, 에이전트가 "방화벽이 꺼져 효과가 없을 수 있다"는 경고를 남기면 실패로 본다(경고 문구는 실제 Windows 로그로 확인 전).
-- `scripts/measure`: `cpu_pct`(전체 코어 대비)와 프로세스군별 CPU(코어 하나 대비) 열과 요약.
-- `README.md`, `docs/DATA_SOURCES.md`: 위 절차 반영.
+| 이벤트 | Wazuh 규칙 | 화면의 한 줄 |
+|---|---|---|
+| 4625 | 60122 | 192.168.111.156에서 DESKTOP-EV2DGOM에 계정(hnsoc-s3-nouser)으로 Windows 로그온하려다 실패했습니다 |
+| 4625 반복 | 60204 | DESKTOP-EV2DGOM에서 Windows 로그온 실패가 반복됐습니다 |
+| 4720·4722 | 60109 | DESKTOP-EV2DGOM에 Windows 사용자 계정(hn-s03-test)이 만들어지거나 활성화됐습니다 |
+| 4732 | 60154 (레벨 12) | DESKTOP-EV2DGOM의 Administrators 그룹에 구성원이 추가됐습니다 |
+| 4733 | 60154 | DESKTOP-EV2DGOM의 Administrators 그룹에서 구성원이 제거됐습니다 |
+| 4738 / 4726 | 60110 / 60111 | …계정(hn-s03-test)의 정보가 변경됐습니다 / …비활성화되거나 삭제됐습니다 |
+| 대응 | 657 | DESKTOP-EV2DGOM에서 출발지 192.168.111.156 차단이 적용됐습니다 / 해제됐습니다 (Active Response) |
 
-## 3. 2노드 기준선 (5분, CPU 포함)
+- 사건: #26(반복 인증 실패, 로컬 시도라 출발지 없음 → 자산+계정으로 묶임), #27(Administrators 그룹 변경, 고위험 단일 경보), #28(한 자산의 다중 신호), #30(192.168.111.156에서 SMB 로그온 실패 8회).
+- 대응(#30, 실행 60, `evidence/step03/ops-win/`): 10:07:21 요청 → 승인 → 10:07:28 에이전트가 `netsh.exe` 실행 → .156에서 445 연결 불가, 관리 주소 .155는 계속 연결 → 10:10:28 자동 해제 → .156 다시 연결. 검증은 winuser가 보낸 규칙 657 경보(add·delete)로 했다. 권한 없는 분석가의 직접 승인은 403.
+- 실패 1건과 수정: 증거 상세 서랍에 Windows 증거의 출발지·사용자·본문이 비어 있었다. 증거 스냅샷에서 값을 다시 뽑는 곳(증거 상세, 사건 엔터티·위험 점수, AI 입력)이 Linux 필드 이름만 보고 있었다. 반입 때 쓰는 매핑을 `normalize.fields()` 하나로 모아 네 곳이 같이 쓰게 고쳤고, 화면에서 다시 확인했다.
+- 방화벽이 켜진 Windows에서는 에이전트 로그에 "효과 없음" 경고가 없었다. 꺼진 경우의 문구는 여전히 확인하지 못했다(`soar.py`의 `shortcut:`).
+- 블록 ①·②(PowerShell)는 여기서 문법 검사를 못 했지만 winuser에서 오류 없이 실행됐다.
 
-17:52~17:57, 노드 2대(Manager 자신 + db-02), 자연 로그만(5분 동안 이벤트 15건). 개발 도구(Claude Code 약 250 MiB, 데스크톱)가 함께 떠 있는 상태다. 원본: `evidence/step03/measure-N2-20261211-175200.{csv,json}`.
+## 3. Syslog·JSON과 새 설치에서 고친 것
 
-| 항목 | 값 |
-|---|---|
-| 가용 메모리 최저 | 1,930 MiB (전체 3,868) |
-| swap 사용 | 898 MiB (측정 중 변화 없음) |
-| RSS 최대 | Wazuh 569 MiB, 콘솔 55 MiB, 반입기 19 MiB |
-| 전체 CPU 사용률 (2 vCPU 전체 대비) | 평균 13.1%, p95 18.9%, 최대 29.9% |
-| Wazuh CPU (코어 하나 대비) | 평균 4.2%, p95 8.2%, 최대 9.3% |
-| 콘솔 / 반입기 CPU (코어 하나 대비) | 평균 0.5% / 0.1% |
-| load1 최대 | 0.83 |
-| 반입 지연 p95 (중앙 / 최악) | 0.8 / 0.9초 |
-| OOM | 0 |
+- **Syslog 장비의 자산 이름**: Wazuh는 Syslog로 받은 줄을 agent 000(Manager)으로 적는다. 그대로 두면 "Manager에 로그인 실패"라는 틀린 문장이 된다. 자산 이름을 **보낸 주소**로 바꿨다. Syslog 헤더의 호스트 이름은 보내는 쪽이 마음대로 적는 값이라 쓰지 않는다(커밋 뒤 보안 점검 지적: 등록된 자산 이름을 사칭할 수 있음 → 수정). 수정 뒤 db-03에서 보낸 7줄로 확인했다. 수정 전에 들어온 db2의 29줄은 저장된 이름이 `dev-linux-01` 그대로다(다시 쓰지 않았다).
+- Syslog 장비는 에이전트가 없어 차단 플레이북 대상이 아니다. 권장 대응 문구를 "그 장비의 방화벽에서 직접 막습니다"로 바꿨다.
+- UFW 차단 줄은 Wazuh 기본 규칙이 디코딩만 하고 경보로 만들지 않아 규칙 100200(차단), 100201(60초에 12회, 포트 스캔 의심)을 추가했다.
+- 새 설치에서 막힌 곳은 없었다. README에 반영한 것: 저장소를 받는 줄, 초기 비밀번호 파일의 형식(`admin <비밀번호>`), 확인 범위. 12-11에 찾은 개발 서버 절차 누락(`var/dev.yaml`·인증서)은 이미 고쳤다.
+- 화면 점검 스크립트 `scripts/capture/ops.js`가 대상을 인자로 받는다(`win`이면 agent 002, SMB 445). SMB 로그온 실패는 `scripts/capture/smb_fail.py`가 만든다.
 
-전체 CPU 13% 가운데 제품(Wazuh + 콘솔 + 반입기)은 코어 하나의 약 5%, 곧 전체의 약 2.4%다. 나머지는 개발 도구와 데스크톱이다.
-이 값은 2노드 기준선일 뿐이고, **4 GiB 운영 범위는 3노드 측정 전이라 갱신하지 않았다.**
+## 4. 3노드 실측과 4 GiB 운영 범위
 
-## 4. 사용자에게 요청한 것
+둘 다 5분, 자연 로그만, 개발 도구(Claude Code·데스크톱)가 함께 떠 있는 상태. 원본: `evidence/step03/measure-N2-*`, `measure-N3-*`.
 
-1. **winuser**: 부록 A의 블록 ① → 초록색 `OK:`가 나오면 블록 ②.
-2. **db2**: 부록 B의 블록 ④.
-3. **새 VM**: Ubuntu 22.04, 4 GiB·2 vCPU, 실습망 + 인터넷. 부록 C의 두 줄을 실행하고 IP와 계정 이름을 알려 준다.
+| 항목 | 2노드 (12-11) | 3노드 (12-14) |
+|---|---|---|
+| 가용 메모리 최저 (전체 3,868 MiB) | 1,930 MiB | 1,823 MiB |
+| swap 사용 최대 | 898 MiB | 1,038 MiB |
+| RSS 최대: Wazuh / 콘솔 / 반입기 | 569 / 55 / 19 MiB | 568 / 90 / 23 MiB |
+| 전체 CPU (2 vCPU 대비) 평균 / p95 / 최대 | 13.1 / 18.9 / 29.9% | 13.8 / 19.7 / 35.8% |
+| Wazuh CPU (코어 하나 대비) 평균 / p95 / 최대 | 4.2 / 8.2 / 9.3% | 6.3 / 10.1 / 17.9% |
+| 5분 동안 들어온 이벤트 | 15 | 129 |
+| 반입 지연 p95 (중앙 / 최악) | 0.8 / 0.9초 | 1.2 / 1.3초 |
+| load1 최대 | 0.83 | 1.95 |
+| OOM | 0 | 0 |
 
-## 5. 알아 둘 것
+- **Windows 에이전트 한 대를 더 붙여도 Manager 메모리는 달라지지 않았고**(568 MiB), Wazuh CPU가 코어 하나의 약 2% 늘었다. 가용 메모리 차이 107 MiB는 대부분 콘솔(화면 점검 직후라 +35 MiB)과 swap 이동이다.
+- **갱신한 4 GiB 운영 범위**: 3노드(Linux 2 + Windows 1) 평상시 운영에서 가용 메모리 약 1.8 GiB, OOM 0. 부하 한계는 STEP 01의 값(300 EPS까지 유실 0, 먼저 닿는 한계는 CPU와 Wazuh 수집 큐)을 그대로 쓴다. 3노드 부하 측정은 하지 않았다.
+- 조건의 한계: 3노드 측정 1분 전에 Manager를 재시작했다(Syslog 허용 목록 복원). load1 최대 1.95는 그 영향일 수 있다. 재시작 직후라 Manager 메모리가 오래 켜 둔 때보다 낮게 나왔을 수 있다(2노드 측정도 재시작한 날의 값이다). Windows 에이전트가 처음 붙을 때 설정 점검(SCA) 결과 약 1,000건이 한 번에 들어온다(한 번뿐).
 
-- Manager의 514/udp·tcp가 db2 주소에만 열려 있다. 끄려면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`.
-- db-02 에이전트에 `/var/log/hnsoc-s02/eve.json`을 읽으라는 중앙 설정을 보냈다(db2의 수집 설정 한 줄, 되돌리려면 SOC VM의 `agent.conf`에서 지운다).
-- 이 VM에 새 VM 접속용 SSH 키 `~/.ssh/hnsoc_step03`을 만들었다.
-- Linux 에이전트 설치 스크립트는 여전히 등록 비밀번호를 명령 인자로 받고 `authd.pass`를 남긴다(이번 범위 밖, 고치지 않았다).
-- Syslog로 받은 이벤트는 자산이 Manager로 찍힐 것으로 예상한다. 실제 데이터를 본 뒤 문장과 권장 대응 문구를 고칠지 정한다.
+## 5. 남은 일과 알아 둘 것
+
+1. **Sysmon 부담 측정(사용자 작업)**: winuser 관리자 PowerShell에 부록 D의 블록 ③을 붙여 넣는다. 기본 설정으로 설치 → 3분 측정 → 숫자 한 줄 출력 → 다시 제거한다. 초록색 `SYSMON …` 줄을 알려 주면 선택 사양으로 문서에 적는다. 내려받는 파일은 3.65 MB(12-14 확인). **이 블록은 문법 검사도 실행도 못 했다.**
+2. **winuser 정리(사용자 작업, 시험이 끝난 뒤)**: 부록 E. 445 허용 규칙과 시험 계정을 지운다. 감사 정책은 `auditpol /restore /file:C:\ProgramData\hnsoc-auditpol-before.csv`로 되돌릴 수 있다(되돌리면 4625 등이 다시 안 남는다).
+3. 열려 있는 것: Manager의 514/udp·tcp(db2 주소만). 끄려면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`. db-02의 `/var/log/hnsoc-s02/eve.json` 감시 설정(SOC VM의 `agent.conf`).
+4. db-03에는 Wazuh Manager와 SOC가 설치된 채 켜져 있다(관리자 비밀번호는 초기값 그대로, 변경 강제 상태). 더 쓰지 않으면 VM을 지우거나 끈다. SOC VM의 `~/.ssh/hnsoc_step03` 키와 db-03의 `/etc/sudoers.d/90-hnsoc-step03`도 그때 지운다.
+5. 시험으로 생긴 사건 #26~#29는 열린 채로 두었다(실제 화면 확인용). #30은 종결했다.
+6. 이번 범위 밖이라 그대로 둔 것: Linux 에이전트 설치 스크립트가 등록 비밀번호를 명령 인자로 받는다.
 
 ## 부록 A. winuser 관리자 PowerShell
 
@@ -219,4 +232,104 @@ echo "끝: syslog 29줄(UDP 21, TCP 8), EVE JSON 3줄"
 ```bash
 mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBHqTClh2sz40XYomMItuji1FPcSag8w9JKnFNqZDTes hnsoc-step03' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
 echo "$USER ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/90-hnsoc-step03
+```
+
+## 부록 D. winuser 관리자 PowerShell — 블록 ③ (Sysmon 부담 측정, 실행 전 미검증)
+
+`deploy/agents/windows-sysmon-measure.ps1`을 감싼 것이다. 3분 걸린다. 끝에 `-Keep`을 붙이면 Sysmon을 남긴다.
+
+```powershell
+& {
+param([int]$Minutes = 3, [switch]$Keep)
+$ErrorActionPreference = 'Stop'
+$admin = [Security.Principal.WindowsBuiltInRole]::Administrator
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole($admin)) {
+  throw 'Run this in an elevated (Administrator) PowerShell.'
+}
+if ($Minutes -lt 1 -or $Minutes -gt 30) { throw 'Minutes must be 1..30.' }
+if (Get-Service Sysmon64 -ErrorAction SilentlyContinue) { throw 'Sysmon64 is already installed. Not touching it.' }
+$channel = 'Microsoft-Windows-Sysmon/Operational'
+$dir = Join-Path $env:windir ('Temp\hnsoc-sysmon-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $dir | Out-Null
+icacls.exe $dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not restrict the download folder.' }
+$exe = Join-Path $dir 'Sysmon64.exe'
+try {
+  $zip = Join-Path $dir 'Sysmon.zip'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $watch = [Diagnostics.Stopwatch]::StartNew()
+  Invoke-WebRequest -UseBasicParsing -Uri 'https://download.sysinternals.com/files/Sysmon.zip' -OutFile $zip
+  $zipBytes = (Get-Item $zip).Length
+  Expand-Archive -Path $zip -DestinationPath $dir
+  $sig = Get-AuthenticodeSignature $exe
+  if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+    throw "Sysmon64.exe signature check failed: $($sig.Status)"
+  }
+  $p = Start-Process -FilePath $exe -ArgumentList '-accepteula', '-i' -Wait -PassThru -WindowStyle Hidden
+  if ($p.ExitCode -ne 0) { throw "Sysmon install failed: exit $($p.ExitCode)" }
+  $installSec = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+  Write-Host "Sysmon installed in $installSec s. Measuring for $Minutes minute(s). Leave this window open."
+  Start-Sleep -Seconds ($Minutes * 60)
+  $proc = Get-Process Sysmon64
+  $events = @(Get-WinEvent -LogName $channel -ErrorAction SilentlyContinue)
+  $top = ($events | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 5 | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ','
+  $logBytes = (Get-WinEvent -ListLog $channel).FileSize
+  $cpu = if ($null -ne $proc.CPU) { [math]::Round($proc.CPU, 1) } else { 'n/a' }
+  $line = "SYSMON zip_bytes=$zipBytes install_seconds=$installSec minutes=$Minutes events=$($events.Count)" +
+    " events_per_min=$([math]::Round($events.Count / $Minutes, 1)) log_bytes=$logBytes" +
+    " working_set_mb=$([math]::Round($proc.WorkingSet64 / 1MB, 1)) private_mb=$([math]::Round($proc.PrivateMemorySize64 / 1MB, 1))" +
+    " cpu_seconds=$cpu top_event_ids=$top kept=$([bool]$Keep)"
+  Write-Host $line -ForegroundColor Green
+} finally {
+  if (-not $Keep -and (Get-Service Sysmon64 -ErrorAction SilentlyContinue)) {
+    Start-Process -FilePath $exe -ArgumentList '-u' -Wait -WindowStyle Hidden
+    Write-Host 'Sysmon removed.'
+  }
+  Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+}
+} -Minutes 3
+```
+
+## 부록 E. winuser 관리자 PowerShell — 정리 블록
+
+```powershell
+& {
+param(
+  [string[]]$AllowSmbFrom = @(),
+  [switch]$Cleanup
+)
+$ErrorActionPreference = 'Stop'
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this in an elevated (Administrator) PowerShell.' }
+$rule = 'HNSOC Scenario 03 - SMB from SOC (temporary)'
+$user = 'hn-s03-test'
+$admins = 'S-1-5-32-544'
+Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+if ($Cleanup) {
+  if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { Remove-LocalUser -Name $user }
+  Write-Host 'OK: firewall rule and test account removed.' -ForegroundColor Green
+  return
+}
+if ($AllowSmbFrom.Count -gt 0) {
+  New-NetFirewallRule -DisplayName $rule -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress $AllowSmbFrom -Action Allow | Out-Null
+  Write-Host "Firewall: TCP 445 allowed from $($AllowSmbFrom -join ', ') only (rule '$rule')."
+}
+if (-not ('HN.Logon' -as [type])) {
+  Add-Type -Namespace HN -Name Logon -MemberDefinition '[DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool LogonUser(string user, string domain, string password, int type, int provider, out IntPtr token);'
+}
+$tok = [IntPtr]::Zero
+1..8 | ForEach-Object { [void][HN.Logon]::LogonUser('hn-s03-nouser', '.', "wrong-$_", 3, 0, [ref]$tok); Start-Sleep -Milliseconds 300 }
+Write-Host '4625 x8 sent (failed logons for unknown account hn-s03-nouser).'
+$pw = ConvertTo-SecureString ("Aa1!" + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+try {
+  New-LocalUser -Name $user -Password $pw -Description 'HNSOC Scenario 03 test (auto-removed)' | Out-Null
+  Add-LocalGroupMember -SID $admins -Member $user
+  Start-Sleep -Seconds 3
+  Remove-LocalGroupMember -SID $admins -Member $user
+} finally {
+  if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { Remove-LocalUser -Name $user }
+}
+$fw = (Get-NetFirewallProfile | ForEach-Object { "$($_.Name)=$($_.Enabled)" }) -join ' '
+Write-Host "OK: 4720/4732/4733/4726 generated, account $user removed. Firewall profiles: $fw" -ForegroundColor Green
+} -Cleanup
 ```

@@ -1,0 +1,102 @@
+# db-03 (192.168.111.40) 새 설치 — README 절차 그대로. Ubuntu 22.04.5 LTS, 2 vCPU, 3868 MiB, Golden Image 복제본(패키지 1732개, git·python3-venv·curl이 이미 있음)
+# 저장소: git bundle로 전달한 커밋 9bb58b4
+
+## 1단계 Wazuh Manager (apt)
++ sudo apt-get install -y gnupg apt-transport-https curl
++ curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH
++ sudo gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import
++ sudo chmod 644 /usr/share/keyrings/wazuh.gpg
++ echo 'deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main'
++ sudo tee /etc/apt/sources.list.d/wazuh.list
++ sudo apt-get update
++ sudo apt-get install -y wazuh-manager=4.14.11-1
++ sudo apt-mark hold wazuh-manager
++ sudo systemctl enable --now wazuh-manager
+STEP1-EXIT=0
+끝난 시각: 10:06:04
+
+## 2단계
+### apply-lab-config
+OK  global/jsonout_output=yes
+OK  global/alerts_log=yes
+OK  global/logall=no
+OK  global/logall_json=yes
+OK  vulnerability-detection/enabled=no
+OK  indexer/enabled=no
+OK  auth/use_password=yes
+에이전트 등록 비밀번호를 만들었습니다: /var/ossec/etc/authd.pass (sudo cat 으로 확인)
+2026/12/14 10:06:32 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 31690272 nodes: 25% of 3868 MiB of physical memory, 32 bytes per node.
+active
+적용 완료. 오류 확인: grep -E 'ERROR|CRITICAL' /var/ossec/logs/ossec.log | tail
+EXIT=0
+### install.sh --no-start
+== 1/7 패키지
+== 2/7 계정·디렉터리
+== 3/7 코드 배치 (/home/guru/security-operations-center → /opt/hacknyang-soc)
+== 4/7 설정 (/etc/hacknyang-soc)
+  secrets.env가 비어 있습니다 → deploy/wazuh/setup-api.sh 실행 필요
+== 5/7 Wazuh 로그 읽기 권한 (ACL, 읽기 전용)
+== 6/7 systemd
+== 7/7 확인
+inactive
+inactive
+웹 콘솔: https://192.168.111.40:8443/   (브라우저에 /etc/hacknyang-soc/tls/ca.crt 를 신뢰 CA로 등록하면 경고가 없어집니다)
+방화벽(ufw)은 건드리지 않았습니다. 켤 때는 SSH부터 허용하세요: ufw allow OpenSSH
+EXIT=0
+### setup-api.sh
+  wazuh password changed
+  wazuh-wui password changed: 0
+  hnsoc-ro (id 100) roles=2,100
+  hnsoc-ar (id 101) roles=101
+  hnsoc-ar active-response:command = {'agent:id:*': 'allow', 'agent:id:000': 'deny'}
+API 인증서 SHA-256: EB:5B:AB:99:21:66:B3:8E:A3:C7:62:7A:50:EF:9F:D6:9F:0A:08:75:CF:AB:33:FB:18:8F:14:BD:63:BB:2F:3E
+완료. 바인딩 확인: ss -ltnp | grep 55000
+EXIT=0
+
+## 3단계
+### soc-ctl start
+EXIT=0
+### verify_install
+PASS  서비스 wazuh-manager active
+PASS  서비스 hnsoc-ingest active
+PASS  서비스 hnsoc-web active
+PASS  서비스 계정 hnsoc는 로그인 불가
+PASS  hnsoc는 wazuh 그룹이 아님
+PASS  hnsoc-web이 root가 아님
+PASS  Wazuh API가 127.0.0.1에만 바인딩
+PASS  웹 콘솔이 0.0.0.0에 바인딩되지 않음
+PASS  secrets.env 권한 640 root:hnsoc
+PASS  Indexer·Dashboard·Filebeat 미설치
+PASS  wazuh-manager 버전 고정(apt-mark hold)
+PASS  웹 응답(로그인 화면)
+PASS  기본 Wazuh API 비밀번호(wazuh/wazuh) 거부
+EXIT=0
+### initial password file
+present
+wazuh-manager    active
+hnsoc-ingest     active
+hnsoc-web        active
+listen 0.0.0.0:1514
+listen 0.0.0.0:1515
+listen 127.0.0.1:55000
+listen 192.168.111.40:8443
+MemAvailable:    1870736 kB
+SwapFree:        3990768 kB
+/dev/sda3        39G   26G   11G   71% /
+
+## 실제 로그 한 줄과 원본 대조
+보냄: HNSOC-TEST-97b0f86d-9e28-47d8-b9d3-6e7a29df6df3
+   ('alert', '100100', 3, '000', 'journald', 1797210490518, 1797210492319)
+   ('event', '100100', 3, '000', 'journald', 1797210490518, 1797210492320)
+KINDS alert,event
+PASS: 이벤트(archives)와 경보(alerts) 모두 반입됨 — 3137 ms
+EXIT=0
+alerts: 원본 246줄, DB alert 246건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 524697 inode 677753 → 일치
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json: 85줄
+archives: 원본 85줄, DB event 85건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 47627 inode 678047 → 일치
+RESULT PASS
+
+## 첫 로그인 (db-03에서 curl, 비밀번호는 파일에서 바로 넘기고 출력하지 않음)
+login: 303 -> https://192.168.111.40:8443/
+/ 303 → /account/password, /account/password 200 "비밀번호 변경", 다른 화면은 모두 /account/password로 보냄(강제 변경)
+참고: initial-admin-password 파일은 "admin <비밀번호>" 한 줄이다.

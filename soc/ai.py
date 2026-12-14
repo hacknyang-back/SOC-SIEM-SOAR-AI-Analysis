@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from . import auth, config, incidents
 from .db import now_ms
 from .masking import mask, mask_obj
+from .normalize import fields
 
 log = logging.getLogger("hnsoc.ai")
 _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ai")  # 동시 1건: 메모리·비용 상한
@@ -90,7 +91,7 @@ def build_context(c, incident_id, max_events=50):
                 "agent": (j.get("agent") or {}).get("name"), "rule_id": rule.get("id"), "level": rule.get("level"),
                 "rule": rule.get("description"), "groups": rule.get("groups"),
                 "mitre": (rule.get("mitre") or {}).get("id"), "data": j.get("data"), "location": j.get("location"),
-                "log": (j.get("full_log") or "")[:1500]}
+                "log": (fields(j)["message"] or "")[:1500]}
         item, n = mask_obj({k: v for k, v in item.items() if v not in (None, "", [], {})})
         masked += n
         # 로그가 </untrusted_log_data>를 흉내 내 블록을 빠져나가지 못하게 꺾쇠를 JSON 이스케이프한다

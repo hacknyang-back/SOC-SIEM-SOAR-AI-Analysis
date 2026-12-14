@@ -2,31 +2,23 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## STEP 03 — 수집 범위 확장과 새 설치 검증 (2026-12-11 17시 시작, **12-14 재개. 네 항목 모두 실증 전, 사용자 작업 대기**)
-사용자 지시: 8시간 연속 실행 안 함, 서브에이전트는 꼭 필요할 때만, push 안 함, 토큰·비밀번호 값 출력 금지, 측정은 5분 단위.
+## STEP 03 — 수집 범위 확장과 새 설치 검증 (2026-12-11 시작, **12-14 네 항목 실증 끝. 남은 것: Sysmon 부담 측정 1건, 사용자 붙여 넣기 대기**)
+사용자 지시: 8시간 연속 실행 안 함, 서브에이전트는 꼭 필요할 때만, push 안 함, 토큰·비밀번호 값 출력 금지, 측정은 5분 단위. 상세·증거·붙여 넣기 블록은 `docs/STEP03_REPORT.md`, `evidence/step03/`.
 
-**12-11 18:00 마감 시점 요약** (상세와 붙여 넣기 블록은 `docs/STEP03_REPORT.md`)
-- **완료**: Windows 설치·시험 스크립트 작성, 차단 플레이북의 Windows 경로(netsh180, 규칙 657 검증)와 테스트, Manager의 Syslog 수신(db2 주소만)·netsh 대응 정의·UFW 규칙 적용, db-02 JSON 파일 소스 중앙 등록, 측정기에 CPU 사용률 추가, 2노드 기준선 5분 측정(`evidence/step03/`), 새 복제본에서 의존성 설치·테스트·개발 서버 확인과 README 수정. 자동 테스트 50건 통과. 설치 경로(`/opt`)에 배포됨.
-- **미완료(실증 0건)**: 1 Windows 수집·문장·사건·대응·Sysmon, 2 Syslog·JSON 실제 전송과 화면 확인, 3 깨끗한 VM 설치, 4 3노드 실측과 4 GiB 운영 범위 갱신. 모두 사용자 작업(아래 표)이 먼저다.
-- **Windows 차단 작업이 안 된 원인**: 실패한 것이 아니라 **한 번도 실행하지 못했다.** winuser에 에이전트가 아직 없다(블록 ①을 사용자가 붙여 넣기 전). 그래서 netsh 차단은 스텁 테스트로만 확인했고 실제 Windows에서의 동작(방화벽이 꺼져 있으면 효과 없음, 657 경보의 실제 모양)은 모른다. 함께 막힌 것 하나: PowerShell 스크립트의 문법을 미리 검사하려고 PowerShell을 내려받아 실행하려 했으나 권한 정책(자동 모드 분류기)이 거부했다 → 우회하지 않았고, 두 스크립트는 **문법 검사 없이** 사용자에게 전달된 상태다. 첫 실행에서 구문 오류가 날 수 있다.
-- **다음 첫 작업**: `sudo /var/ossec/bin/agent_control -l`로 winuser 연결 여부를 본다(12-14 10시대 기준 아직 000·001뿐). 없으면 사용자에게 블록 ①·②·④와 새 VM을 다시 요청한다(보고서 부록 A·B·C).
-- **커밋 `c19405d` 보안 점검 지적 3건: 12-14 수정 끝.** (1) 차단 검증은 요청한 프로그램의 규칙만 받고(firewall-drop 651/652, netsh 657) 원문 JSON의 프로그램·명령·출발지를 대조한다. netsh는 에이전트가 "may not have an effect" 경고를 남기면 실패 — **이 경고 문구는 실제 Windows 로그로 확인 전**(`soar.py`의 `shortcut:` 주석). (2) `authd.pass`는 권한을 좁힌 뒤 기록. (3) MSI는 관리자·SYSTEM 전용 새 폴더에서 확인·설치. 블록 ①을 다시 만들어 보고서 부록 A에 넣었다. 자동 테스트 51건 통과. PowerShell은 여전히 문법 검사·실행 전이다(괄호·따옴표 짝만 확인).
-- **반입기가 켜진 채 겪은 회전: 12-14 확인**(`evidence/step03/verify-counts-20261214.txt`). VM이 12-11 저녁 일시 중단 → 12-14 09:28 재개되며 Wazuh가 날짜 파일을 돌렸고, 12-11부터 떠 있던 같은 반입기 프로세스가 회전을 감지해 이어 읽었다. 원본 = DB(경보 8,353·이벤트 484,2xx), 중복 0. 한계: 실제 자정이 아니라 재개 시점의 날짜 변경이고, 부하 중 회전은 아니다.
-- 측정 중 실수 기록: 처음 시작한 10분 측정은 대기에 걸린 테스트 프로세스가 CPU를 쓰는 중이어서 3분 만에 버렸고(파일 삭제), 테스트 실패 1건(영어 사전 누락)이 있는 코드를 한 번 배포했다가 2분 뒤 고쳐 다시 배포했다.
-
-| 항목 | 상태 | 비고 |
+| 항목 | 상태 (12-14) | 증거 |
 |---|---|---|
-| 1 Windows(Scenario 03) | **사용자 대기** — winuser에 블록 ①(설치)·②(시험 이벤트)를 붙여 넣어야 함 | 준비 끝: `install-windows-agent.ps1`(비밀번호는 숨김 입력, authd.pass 삭제, 감사 정책), `windows-scenario03.ps1`, `pb-block-ip`의 Windows 경로(netsh180, 규칙 657로 검증), Manager에 netsh Active Response 정의. **PowerShell 두 스크립트는 문법 검사도 실행도 못 했다** |
-| 2 Syslog·JSON(Scenario 02) | **사용자 대기** — db2에 블록 ④를 붙여 넣어야 함 | 준비 끝: Manager 514/udp·tcp(192.168.111.30만 허용, .155에 바인딩), db-02의 `/var/log/hnsoc-s02/eve.json`을 중앙 설정(agent.conf)으로 등록, UFW 차단 규칙 100200·100201. logtest로만 확인 |
-| 3 새 설치 검증 | **사용자 대기** — 새 VM(Ubuntu 22.04)과 SSH 키 등록 요청함 | 이 VM에서 한 것: 저장소를 새로 복제해 의존성 설치·테스트 통과. README 개발 서버 절차가 새 복제본에서 실패하던 것 수정 |
-| 4 3노드 실측 | winuser 연결 뒤 | `scripts/measure`에 CPU 사용률(전체·프로세스군별) 추가. 2노드 기준선 5분: `evidence/step03/` |
+| 1 Windows(Scenario 03) | **VERIFIED**: winuser = DESKTOP-EV2DGOM, agent 002. 4625·4720·4732 등 문장, 사건 #26~#28·#30, 승인 → Windows 방화벽(netsh) 실제 차단 → 180초 자동 해제 → 종결. **Sysmon 부담 측정만 남음** | `ops-win/`(85건 중 84 통과), `screens/` |
+| 2 Syslog·JSON(Scenario 02) | **VERIFIED(수신 경로)**: db2 29줄 + db-03 7줄 Syslog, EVE JSON 3줄. 파싱·탐지(5710·5712·100200·100201·86601)·검색·사건 #29. 실제 센서·방화벽 장비는 없음(샘플 내용) | `collected-20261214.txt`, `screens/` |
+| 3 새 설치 | **VERIFIED**: db-03(192.168.111.40)에서 README 1~3단계 그대로, 막힌 곳 없음, 약 5분. Golden Image 복제본(git·python3·curl 있음) | `fresh-install/db-03-install.txt` |
+| 4 3노드 실측 | **VERIFIED(평상시)**: 가용 메모리 최저 1,823 MiB, OOM 0, Wazuh CPU 코어 하나의 6.3%. 3노드 부하 한계는 미측정 | `measure-N2-*`, `measure-N3-*` |
 
-- **다음 세션이 먼저 볼 것**: `sudo /var/ossec/bin/agent_control -l`(winuser가 붙었는지), db2 이벤트가 왔는지(`location`이 192.168.111.30 또는 `hnsoc-s02`), 사용자가 새 VM의 IP·계정을 알려 줬는지.
-- 붙여 넣기 블록은 저장소에서 다시 만든다: `docs/DATA_SOURCES.md` 2절(①), `windows-scenario03.ps1`을 같은 방식으로 감싸고 끝에 `-AllowSmbFrom 192.168.111.155,192.168.111.156`(②), db2 블록(④)은 `docs/STEP03_REPORT.md` 부록.
-- Syslog로 들어온 이벤트는 자산이 Manager(000)로 찍힐 것으로 예상한다 → 실제 데이터를 본 뒤 문장의 자산 이름과 권장 대응 문구를 고칠지 결정(아직 손대지 않음).
-- winuser가 붙은 뒤 할 일: 문장 틀(60122 등) 실데이터 확인 → .156에서 SMB 로그온 실패(파이썬 `smbprotocol`을 스크래치 venv에 설치) → 사건 → 승인 → netsh 차단 확인 → 자동 해제 → Sysmon 부담 측정(선택 항목) → 정리 블록(`-Cleanup`).
-- 새로 만든 것: SSH 키 `~/.ssh/hnsoc_step03`(새 VM 접속용, STEP 03이 끝나면 삭제).
-- 열어 둔 것: Manager 514/udp·tcp(db2 주소만). 시험이 끝나고 계속 쓰지 않으면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`.
+- **다음 첫 작업**: 사용자가 winuser에 블록 ③(보고서 부록 D)을 붙여 넣고 `SYSMON …` 줄을 알려 주면 → `docs/DATA_SOURCES.md` 2절과 보고서 5절에 숫자를 적고 선택 사양으로 확정한다. 그 뒤 사용자가 정리 블록(부록 E)을 실행한다. **블록 ③은 문법 검사도 실행도 못 했다.**
+- **12-14에 고친 제품 결함**: (1) Windows 증거의 출발지·사용자·본문이 증거 상세·사건 엔터티·위험 점수·AI 입력에서 비어 있던 것 → 반입 매핑을 `normalize.fields()` 하나로 모음. (2) Syslog 장비가 Manager 이름으로 보이던 것 → 보낸 주소를 자산 이름으로(헤더의 호스트 이름은 신뢰하지 않음, 커밋 뒤 보안 점검 지적 반영). (3) 12-11 커밋의 보안 점검 지적 3건(차단 검증, authd.pass 권한, MSI 폴더).
+- **확인하지 못한 것**: Windows 방화벽이 꺼진 경우의 netsh 동작과 경고 문구(`soar.py`의 `shortcut:`), 영어 Windows의 그룹 추가·제거 문장, 실제 자정의 로그 회전(12-14에는 VM 재개 시점의 회전만 확인, `verify-counts-20261214.txt`), 최소 설치 이미지.
+- 수정 전에 들어온 db2의 Syslog 29줄은 저장된 자산 이름이 `dev-linux-01` 그대로다(사건 #29 제목 포함). 다시 쓰지 않았다.
+- **열려 있거나 남아 있는 것**: Manager 514/udp·tcp(db2 주소만 허용. 끄기: `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`), db-02의 `/var/log/hnsoc-s02/eve.json` 감시 설정(SOC VM `agent.conf`), winuser의 445 허용 규칙·감사 정책 변경(정리 블록과 `auditpol /restore`), db-03에 설치된 Manager·SOC(켜져 있음, 관리자 비밀번호 초기값), SSH 키 `~/.ssh/hnsoc_step03`, db-03의 `/etc/sudoers.d/90-hnsoc-step03`, 열린 시험 사건 #26~#29, `scripts/capture/.venv`(smbprotocol, 커밋 안 함).
+- 화면에서 끝까지 실행하는 점검: `scripts/capture/run.sh actions.js ops <폴더> [win]`, 읽기 전용 화면 확인: `scripts/capture/run.sh step03.js <폴더>`.
+- 실수 기록: 12-11 10분 측정을 대기에 걸린 테스트 때문에 버림, 테스트 1건 실패 코드를 2분간 배포, 12-14 회전 기록에 "VM이 꺼져 있었다"고 잘못 적었다가 정정.
 
 ## STEP 02 — 실제 사용 제품 완성도 (2026-12-11 오후 시작)
 사용자 지시: 새 기능보다 기존 기능이 화면에서 진짜 동작하는지가 우선. 8시간 연속 실행 안 함, push 안 함, 토큰·비밀번호 값 출력 금지.
@@ -77,7 +69,7 @@
 - D8: **12-11 실증**(65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0, 수정 뒤 화면 p95 1초 미만. `docs/TEST_REPORT.md` 2.4절). **하지 않은 것**: 8시간 연속, 6 GiB 비교(메모리가 병목이 아니어서), 300~500 EPS 사이 한계, 에이전트 쪽 부하, 수정 뒤 100만 건 벤치. S4의 AI 요청은 Provider 미연결로 전부 400이라 AI 부하는 걸리지 않았다.
 - S2의 반입 지연 15.7초: **원인 확인**(재설치 시험으로 반입기가 16초 꺼져 있던 사이의 로그를 따라잡은 첫 표본 하나, 제품 결함 아님. `evidence/M08/S2-delay-cause.txt`). 측정 스크립트가 반입기 시작 90초 뒤에 시작하도록 고쳤다. S2는 1시간 측정에서 다시 잰다.
 - D7 역할 권한: **12-11 실증**(`evidence/M07/D7-rbac-live.txt`). 시험 계정 d7-viewer·d7-analyst는 비활성화해 두었다(삭제 기능 없음).
-- **Scenario 03(Windows)**: VM 미제공. 스크립트만 있고 미실행.
+- **Scenario 03(Windows)**: 12-14 실증(STEP 03). Sysmon 부담 측정만 남음.
 - **화면**: 실데이터로 14개 화면만 캡처 확인. 오늘 고친 것(시각 표시, 사용자 규칙 목록, SCA 제외, 증거 중복 제외)은 자동 테스트만 통과했고 화면 재확인은 안 했다.
 - 문서: README·TEST_REPORT·FEATURE_INVENTORY·DECISIONS(19·20번)는 12-11 실증 기준으로 갱신했다. **`docs/FINAL_REPORT_STEP01.md`는 아직 없다.**
 - Markdown 사건 보고서에 따옴표가 `&#39;`로 나온다(표시 문제, 미수정).
@@ -86,7 +78,7 @@
 1. (완료 12-11) db2 에이전트 설치. 남은 것: D4 실험 때 db2에서 에이전트 정지·재시작.
 2. (완료 12-11) AI 토큰.
 3. (완료 12-11) 01B. 보조 주소 192.168.111.156은 시험 뒤 제거했다.
-4. Windows VM (나중).
+4. (완료 12-14) Windows VM. 남은 것: Sysmon 측정 블록 ③, 정리 블록.
 
 ## 다음 작업 순서
 1. (완료) 자정 회전 뒤 원본 대조.
@@ -115,7 +107,7 @@
 | M4 사건·상관분석 | 01A·01B VERIFIED | `evidence/scenario01` |
 | M5 SOAR | VERIFIED: 증거 보강·차단·자동 해제(01B) | `evidence/scenario01` |
 | M6 AI | 미검증 | 토큰 필요 |
-| M7 Windows·일반 소스 | 스크립트만, 미실행 | Windows VM 나중에 제공 |
+| M7 Windows·일반 소스 | VERIFIED (Sysmon 제외, 실제 센서 없음) | `evidence/step03`, `docs/STEP03_REPORT.md` |
 | M8 P1 화면·교육·i18n | 구현 / 실데이터 화면 일부 확인 | |
 | M9 설치 검증·4GiB 측정·보고 | 측정·재설치·백업/복구 VERIFIED / 최종 보고서 남음 | `evidence/M08`, `evidence/M09`, `docs/TEST_REPORT.md` |
 

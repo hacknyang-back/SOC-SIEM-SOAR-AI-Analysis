@@ -17,7 +17,7 @@
 | 반입기: alerts/archives tail, 체크포인트, 재시작 복구 | P0 | VERIFIED | 원본 줄 수=DB 건수, 부하 중 kill -9 두 번 유실 0·중복 0, 정지 중 자정 회전(gz) 복구. `evidence/M02`. 켜진 채 자정을 넘기는 경우는 자동 테스트만 |
 | 저장: SQLite events.db / soc.db 분리, FTS5 | P0 | VERIFIED | 실데이터로 동작. 한계 수치는 합성 벤치 `evidence/M08/bench-*.json` |
 | 보존 정책(이벤트 7일·경보 30일, 화면에서 변경) | P0 | IMPLEMENTED | 자동 테스트(FTS 동기 포함). 화면에서 저장·숫자 아닌 값 거부는 STEP 02 화면 점검(`evidence/step02/after`). 실제 삭제가 도는 것은 실서버에서 보지 않음 |
-| 설치 스크립트·systemd 유닛·soc-ctl | P0 | VERIFIED | install.sh 설치·재설치(설정·데이터 보존), soc-ctl start/stop/status/update. `evidence/M01/05,08`, `evidence/M09/03`. VM 스냅샷 기준의 완전 초기 설치는 아님 |
+| 설치 스크립트·systemd 유닛·soc-ctl | P0 | VERIFIED | install.sh 설치·재설치(설정·데이터 보존), soc-ctl start/stop/status/update. `evidence/M01/05,08`, `evidence/M09/03`. 새 VM(db-03)에서 README대로 초기 설치: `evidence/step03/fresh-install`(개발 도구가 이미 있는 이미지) |
 | 백업·복구 | P0 | VERIFIED | `soc-ctl backup --with-events` → 변경 → `restore` → 상태·건수 대조. `evidence/M09/02` |
 | 4 GiB 자원 측정(S1~S4, 1시간 연속) | P0 | VERIFIED | 65분 연속, 가용 메모리 최저 1,804 MiB, OOM 0, 300 EPS까지 유실 0. 500 EPS는 Wazuh 수집 단계에서 약 0.5% 유실. `docs/TEST_REPORT.md` 2.4절. 8시간·6 GiB 비교는 안 함 |
 
@@ -35,13 +35,13 @@
 |---|---|---|---|
 | 로그 탐색(필터·FTS·집계·키셋 페이지·원본 JSON·경보/이벤트 구분) | P0 | VERIFIED | 실데이터 검색(API·화면), 경보/이벤트 구분. 100만 건 수치는 합성 벤치 |
 | 데이터 소스(자산×location 상태·유입량·조용함/수집 장애) | P0 | VERIFIED | 에이전트 정지 시 "수집 장애" 표시(D4) |
-| Syslog·JSON 로그 수집 경로(Wazuh 설정) | P0 | NOT TESTED | 안내서 `docs/DATA_SOURCES.md` |
+| Syslog·JSON 로그 수집 경로(Wazuh 설정) | P0 | VERIFIED | 두 장비가 보낸 실제 Syslog(UDP·TCP) 36줄과 에이전트의 JSON 파일 3줄: 파싱·탐지·검색·사건 연결. `evidence/step03/collected-20261214.txt`, `screens/`. 내용은 `logger`와 샘플 줄(실제 장비 아님) |
 | 탐지 규칙 조회·탐지 이력 | P0 | VERIFIED | 실데이터 화면. 최근 탐지·전체·사용자 규칙 보기 모두 STEP 02 화면 점검(`evidence/step02/after`)에서 열림 |
 | 규칙 로그 테스트(wazuh-logtest, API 경유) | P1 | VERIFIED | 화면에서 실제 엔진으로 테스트 → 규칙 5710 판정 표시·감사 기록(STEP 02 화면 점검(`evidence/step02/after`)). API 호출 증거 `evidence/M01/07` |
 | 사용자 규칙(100000~120000) 배포 절차 | P1 | VERIFIED | 규칙 100100 배포 → 실제 로그로 발화(`evidence/M02/01`) |
 | 상관분석 4종(반복 인증 실패, 실패 뒤 성공, 고위험 단일, 한 자산 다중 신호) | P0 | PARTIAL | 반복 인증 실패는 실제 sshd 로그로 실증(01A·01B). 한 자산 다중 신호는 실데이터에서 SCA 오탐을 내어 수정(자동 테스트). 나머지 둘은 자동 테스트만 |
 | 위험 점수(구성 요소 5종 가점의 합: 룰 심각도·공격 단계·위협 정보·자산 중요도·취약점) | P1 | PARTIAL | 실데이터 화면(사건 #3: 57+10+0+0+0=67). 위협 정보·자산 중요도·취약점 가점이 붙는 경우는 자동 테스트뿐(실데이터에 워치리스트 항목·CVE 증거 없음) |
-| 사람 말 한 줄 문장(경보·사건 제목, 규칙 기반 틀, AI 없음) | P0 | PARTIAL | 실데이터에 나온 Linux 규칙 23종은 화면 확인. Windows 규칙 틀 4종은 ruleset의 ID만 확인(Windows VM 없음). 영어 화면에서는 원문 설명을 보여 줌 |
+| 사람 말 한 줄 문장(경보·사건 제목, 규칙 기반 틀, AI 없음) | P0 | PARTIAL | 실데이터에 나온 Linux 규칙 23종과 Windows 규칙 8종(60122·60204·60109·60110·60111·60154·60160·657), UFW·Suricata 틀은 화면 확인(`evidence/step03/screens`). 그룹 추가·제거 구분은 한글 Windows 메시지로만 확인. 영어 화면에서는 원문 설명을 보여 줌 |
 | 사건 권장 대응(번호 목록 + 플레이북 연결) | P1 | VERIFIED | 권장 플레이북 준비 → 대응 탭에 플레이북·대상 채워짐 → 요청 → 승인 → db-02 실제 차단·자동 해제까지 화면으로 실행(`evidence/step02/after/ops-run.txt`) |
 | 위협 헌팅(저장된 검색, Pivot, 사건 승격) | P1 | VERIFIED | 검색 저장·열기·삭제, Pivot, 사건 승격을 화면에서 실행하고 DB·감사 기록 확인(STEP 02 화면 점검(`evidence/step02/after`)) |
 | 경보 튜닝·억제(사유·승인자·만료, 억제된 경보 보존) | P0 | VERIFIED | 분석가가 만들면 승인 전에는 적용되지 않음 → 승인 → db-02의 새 5710 경보가 억제로 표시·적중 증가·신규 목록에서 빠짐 → 중지(`evidence/step02/after/ops-run.txt`). 권한 없는 승인 요청은 403 |
@@ -95,8 +95,8 @@
 | 학습 센터 | P1 | IMPLEMENTED | 화면 확인 |
 | 실습 랩 Scenario 01A | P0 | VERIFIED | `evidence/scenario01/01A-*` |
 | 실습 랩 Scenario 01B | P0 | VERIFIED | `evidence/scenario01/01B-run.txt`. 화면의 진행 체크 대신 같은 HTTP 요청으로 수행 |
-| 실습 랩 Scenario 02 | P1 | NOT CONNECTED | 외부 센서(Suricata·Aegis) 미제공 |
-| 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | NOT TESTED | Windows VM 미제공. 설치 스크립트만 준비 |
+| 실습 랩 Scenario 02 | P1 | PARTIAL | Syslog·JSON 수신 경로는 실제 전송으로 확인(위 행). 실제 센서(Suricata·Aegis)는 미제공이라 NOT CONNECTED |
+| 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | VERIFIED | winuser(agent 002): 문장·사건·승인·Windows 방화벽 차단·자동 해제·종결. `evidence/step03/ops-win`(85건 중 84 통과, 1건 수정 뒤 `screens/`로 재확인). Sysmon은 선택 사양(부담 측정 전) |
 | 한국어/영어 전환 | P1 | VERIFIED | 영어 사전 약 1,120개(값이 들어가는 생성 문장은 `{}` 틀). 41개 화면 × 8 프로파일 점검에서 미번역 0(STEP 02 화면 점검(`evidence/step02/after`)). 사람·AI가 남긴 기록은 번역하지 않음 |
 | 라이트/다크 테마, 디자인 토큰(CSS 변수) | P1 | VERIFIED | 41개 화면 × (1366·1920 × 라이트·다크 × 한국어·영어) 점검: 가로 넘침 0·콘솔 오류 0(STEP 02 화면 점검(`evidence/step02/after`)) |
 | 키보드 단축키(`/` `j` `k` `Enter` `x` `f` `[` `]` `g`+글자 `?`), 표 정렬·"이 표에서 찾기" | P1 | VERIFIED | STEP 02에서 추가. 행 이동·열기·선택·탭·화면 이동·정렬 방향·찾기 건수를 실제 키 입력으로 확인(STEP 02 화면 점검(`evidence/step02/after/ui-results.tsv`)) |

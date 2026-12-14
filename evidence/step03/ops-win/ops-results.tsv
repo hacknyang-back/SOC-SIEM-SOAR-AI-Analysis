@@ -1,0 +1,85 @@
+PASS	사전 확인	DESKTOP-EV2DGOM 에이전트	agent 002 Active	   ID: 002, Name: DESKTOP-EV2DGOM, IP: any, Active
+PASS	사전 확인	보조 주소	192.168.111.156 추가, DESKTOP-EV2DGOM:445 연결	
+PASS	사전 확인	관리 주소	192.168.111.155 → DESKTOP-EV2DGOM:445 연결	
+PASS	탐지	DESKTOP-EV2DGOM 로그인 실패 8회	경보 60122이 DESKTOP-EV2DGOM에서 도착	[{"rule_id":"60122","n":7}]
+PASS	탐지	상관분석	사건이 자동으로 만들어짐	{"id":30,"title":"반복 인증 실패 — 192.168.111.156","status":"new","severity":"high","risk_score":65}
+PASS	시스템 설정	활성화	DB 활성	
+PASS	시스템 설정	활성화	감사 기록 user.disable	user.disable
+PASS	시스템 설정	저장(역할 analyst, 승인 권한 없음)	DB 역할 analyst·responder 0	{"r":"analyst","p":0}
+PASS	보안 개요	지금 처리할 일 › 담당자 없는 사건	담당자 없는 사건 목록	/incidents?status=open&assignee=none
+PASS	보안 개요	지금 처리할 일 › 담당자 없는 사건	방금 생긴 사건이 목록에 있음	
+PASS	사건 센터	사건 문장 클릭	사건 상세(개요 탭)	/incidents/30
+PASS	사건 센터	사건 문장 클릭	제목이 사람 말 문장	
+PASS	사건 센터	사건 문장 클릭	위험 점수 분해 카드	
+PASS	사건 센터	사건 문장 클릭	권장 대응 목록	
+PASS	사건 상세	담당자 지정(나)	DB 담당자	
+PASS	사건 상세	담당자 지정(나)	감사 기록	
+PASS	사건 상세	상태 변경 → 조사 중	DB 상태	
+FAIL	사건 상세·증거	증거 행 클릭	DESKTOP-EV2DGOM의 실제 로그	
+PASS	사건 상세·증거	증거 행 클릭	해시 일치	
+PASS	사건 상세·AI	이 사건 AI 분석 요청	요청 안내	AI 분석을 요청했습니다. 끝나면 이 화면에 결과가 나타납니다.
+PASS	사건 상세·AI	이 사건 AI 분석 요청	감사 기록 ai.request	ai.request
+PASS	사건 상세·AI	이 사건 AI 분석 요청	분석 완료	done  15175ms
+PASS	사건 상세·AI	이 사건 AI 분석 요청	보낸 증거 범위 밖 인용 없음	[]
+PASS	사건 상세·AI	이 사건 AI 분석 요청	화면에 결과와 근거 버튼	
+PASS	사건 상세·AI	이 사건 AI 분석 요청	"의견"으로 표시되고 사건 상태는 그대로	investigating
+PASS	사건 상세·AI	근거 번호 클릭	그 증거가 서랍에 열림	
+PASS	사건 상세·AI	평가 기록(채택)	DB 평가	
+PASS	사건 상세·AI	평가 기록(채택)	감사 기록 ai.evaluate	
+PASS	사건 상세·AI	평가 기록(채택)	화면에 평가 표시	평가를 기록했습니다
+PASS	사건 상세	권장 플레이북 준비	대응 탭, 대상이 채워짐	{"pb":"pb-block-ip","agent":"002","ip":"192.168.111.156","has000":false}
+PASS	사건 상세	권장 플레이북 준비	Manager(000)는 선택 목록에 없음	
+PASS	사건 상세·대응	플레이북 실행 요청(차단, DESKTOP-EV2DGOM)	승인 대기	waiting_approval
+PASS	사건 상세·대응	플레이북 실행 요청(차단, DESKTOP-EV2DGOM)	분석가 화면에는 승인 버튼이 없고 안내가 있음	
+PASS	사건 상세·대응	플레이북 실행 요청(차단, DESKTOP-EV2DGOM)	승인 전에는 차단되지 않음	
+PASS	사건 상세·대응	플레이북 실행 요청(차단, DESKTOP-EV2DGOM)	감사 기록 soar.request	
+PASS	대응 실행	승인 직접 요청(권한 없는 분석가)	403	403
+PASS	대응 실행	승인 직접 요청(권한 없는 분석가)	감사 기록 denied	denied
+PASS	대응 실행	승인 직접 요청(권한 없는 분석가)	여전히 승인 대기	
+PASS	보안 개요	지금 처리할 일 › 승인을 기다리는 대응	승인 대기 목록에 이 실행	/runs?status=waiting_approval
+PASS	대응 실행 목록	실행 번호 클릭	승인 요청 내용(대상·영향·되돌리기)	
+PASS	대응 실행	승인	확인 창이 뜸	이 대응을 승인하고 실행할까요?
+PASS	대응 실행	승인	승인자 기록(요청자와 다름)	{"status":"verifying","approved_by":"soc-verify"}
+PASS	대응 실행	승인	실제 차단: 192.168.111.156 → DESKTOP-EV2DGOM:445 연결 안 됨	승인 뒤 8초
+PASS	대응 실행	승인	관리 주소 192.168.111.155 → DESKTOP-EV2DGOM:445 는 계속 연결됨	
+PASS	대응 실행	승인	사건 상태 차단됨(contained)	contained
+PASS	대응 실행	승인	감사 기록 soar.approve	soar.approve
+PASS	대응 실행	(자동 해제 대기 중 화면)	실행 중 안내와 단계 상태	
+PASS	대응 실행	(자동 해제 대기 중 화면)	새로 고치지 않아도 상태가 갱신됨	
+PASS	대응 실행	자동 해제	플레이북이 해제까지 확인하고 성공으로 끝남	succeeded 
+PASS	대응 실행	자동 해제	192.168.111.156 → DESKTOP-EV2DGOM:445 다시 연결됨	
+PASS	대응 실행	단계 이력	모든 단계 성공	[{"step_id":"enrich","status":"succeeded"},{"step_id":"approval","status":"succeeded"},{"step_id":"block","status":"succeeded"},{"step_id":"contained","status":"succeeded"},{"step_id":"await-unblock","status":"succeeded"
+PASS	대응 실행	독립 관측	DESKTOP-EV2DGOM가 보낸 차단·해제 경보(규칙 657)	[{"rule_id":"657","n":2}]
+PASS	대응 실행	실행 화면	검증 결과·승인자·종료 시각 표시	
+PASS	경보 센터(묶음)	억제…(DESKTOP-EV2DGOM 로그인 실패)	규칙 60122·자산 002가 채워짐	/suppressions?rule_id=60122&agent_id=002
+PASS	경보 튜닝·억제	억제 규칙 만들기(분석가)	DB 생성(승인 전)	{"id":3,"ap":null}
+PASS	경보 튜닝·억제	억제 규칙 만들기(분석가)	"승인 후 적용" 안내	억제 규칙을 만들었습니다 — 승인 권한자의 승인 후 적용됩니다
+PASS	경보 튜닝·억제	억제 규칙 만들기(분석가)	감사 기록 suppression.create	
+PASS	경보 튜닝·억제	승인(분석가가 직접 요청)	403	403
+PASS	경보 튜닝·억제	승인(분석가가 직접 요청)	DB 승인 전 그대로	
+PASS	경보 튜닝·억제	승인	DB 승인자	
+PASS	경보 튜닝·억제	승인	감사 기록 suppression.approve	
+PASS	경보 튜닝·억제	승인	화면에 적용 중 표시	
+PASS	경보 튜닝·억제	실제 효과	새 60122 경보가 도착했고 모두 억제로 표시됨	도착 7, 억제 7
+PASS	경보 튜닝·억제	실제 효과	적중 횟수 증가	7
+PASS	경보 센터	억제됨 탭	억제된 경보가 그 탭에 보임	7
+PASS	경보 센터	신규 탭	억제된 60122은 신규 목록에 없음	
+PASS	경보 튜닝·억제	중지	DB 중지	
+PASS	경보 튜닝·억제	중지	감사 기록 suppression.disable	
+PASS	사건 상세	상태 변경 → 종료(정탐, 사유)	DB 종료·분류	{"status":"closed","classification":"true_positive","closed_at":1797210664161}
+PASS	사건 상세	상태 변경 → 종료(정탐, 사유)	감사 기록 incident.status	
+PASS	사건 상세	상태 변경 → 종료(정탐, 사유)	화면에 종료·사유	
+PASS	사건 상세	사건 보고서 html	HTTP 200	200 text/html; charset=utf-8
+PASS	사건 상세	사건 보고서 html	대응 실행·승인자·AI 분석·종료 사유가 들어 있음	
+PASS	사건 상세	사건 보고서 html	HTML 엔티티가 글자로 새지 않음	
+PASS	사건 상세	사건 보고서 html	감사 기록 report.export	
+PASS	사건 상세	사건 보고서 md	HTTP 200	200 text/markdown; charset=utf-8
+PASS	사건 상세	사건 보고서 md	대응 실행·승인자·AI 분석·종료 사유가 들어 있음	
+PASS	사건 상세	사건 보고서 md	HTML 엔티티가 글자로 새지 않음	
+PASS	사건 상세	사건 보고서 md	감사 기록 report.export	
+PASS	사건 상세·증거	증거 원본 내보내기 (JSON)	HTTP 200, 증거 수 일치	200
+PASS	사건 상세·증거	증거 원본 내보내기 (JSON)	감사 기록 evidence.export	
+PASS	감사 로그	화면	이번 흐름의 기록(요청·승인·억제·종료)이 화면에 보임	
+PASS	정리	사건 수	억제 중 새 사건이 생기지 않음	30 → 30
+PASS	정리	분석가 계정	s2-check 비활성화	
+PASS	정리	보조 주소	192.168.111.156 제거	2: ens32 inet 192.168.111.155/24 brd 192.168.111.255 scope global noprefixroute ens32\ valid_lft forever preferred_lft f

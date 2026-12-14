@@ -6,6 +6,7 @@ import math
 from . import store
 from .db import now_ms
 from .humanize import CVE_RE
+from .normalize import fields
 
 STATUSES = ("new", "investigating", "contained", "closed")
 CLASSIFICATIONS = ("true_positive", "false_positive", "benign", "test")
@@ -98,9 +99,10 @@ def score(c, incident_id):
             sca = data.get("sca") if isinstance(data.get("sca"), dict) else {}
             if (sca.get("check") or {}).get("result") != "passed":  # 통과한 설정 점검이 인용한 CVE는 취약점이 아니다
                 cves.update(CVE_RE.findall(e["snapshot"]))
-        agents.add(str((j.get("agent") or {}).get("name")))
-        users.update(v for v in (data.get("dstuser"), data.get("srcuser")) if v and isinstance(v, str))
-        ips.update(v for v in (data.get("srcip"), data.get("dstip")) if v and isinstance(v, str))
+        f = fields(j)
+        agents.add(str(f["agent_name"]))
+        users.update(v for v in (data.get("dstuser"), data.get("srcuser"), f["user"]) if v and isinstance(v, str))
+        ips.update(v for v in (f["src_ip"], f["dst_ip"]) if v and isinstance(v, str))
     items = []
     if levels:
         m = max(levels)
@@ -138,11 +140,12 @@ def entities(c, incident_id):
     ent = {}
     for e in c.execute("SELECT snapshot FROM evidence WHERE incident_id=?", (incident_id,)):
         j = json.loads(e["snapshot"])
-        d = j.get("data") or {}
-        for typ, val in (("host", (j.get("agent") or {}).get("name")), ("user", d.get("dstuser")), ("user", d.get("srcuser")),
-                         ("ip", d.get("srcip")), ("ip", d.get("dstip")), ("rule", (j.get("rule") or {}).get("id"))):
-            if val:
-                ent[(typ, str(val))] = ent.get((typ, str(val)), 0) + 1
+        d, f = j.get("data") or {}, fields(j)
+        # 사용자는 Linux 경보에 둘(dstuser·srcuser)이 함께 있을 수 있어 둘 다 보고, 그 밖의 출처는 공통 매핑의 값을 쓴다
+        for k in {(typ, str(val)) for typ, val in (
+                ("host", f["agent_name"]), ("user", d.get("dstuser")), ("user", d.get("srcuser")), ("user", f["user"]),
+                ("ip", f["src_ip"]), ("ip", f["dst_ip"]), ("rule", (j.get("rule") or {}).get("id"))) if val}:
+            ent[k] = ent.get(k, 0) + 1
     return sorted(((t, v, n) for (t, v), n in ent.items()), key=lambda x: (x[0], -x[2]))
 
 

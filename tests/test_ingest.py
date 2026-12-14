@@ -185,15 +185,16 @@ def test_measure_cpu_pcts():
 
 
 def test_syslog_device_is_named_as_the_asset_and_windows_sentences():
-    """STEP 03 실데이터에서 가져온 모양: Manager가 Syslog로 받은 줄은 보낸 장비가 자산 이름이 되고 agent_id는 000 그대로다."""
+    """STEP 03 실데이터에서 가져온 모양: Manager가 Syslog로 받은 줄은 보낸 주소가 자산 이름이 되고 agent_id는 000 그대로다.
+    헤더의 호스트 이름(여기서는 등록된 에이전트와 같은 db-02)은 자산 이름으로 쓰지 않는다."""
     from soc import humanize
     from soc.normalize import INSERT_SQL, normalize
     cols = INSERT_SQL.split("(", 1)[1].split(")", 1)[0].split(",")
     base = {"timestamp": "2026-12-14T09:56:19.000+0900", "rule": {"id": "5710", "level": 5, "description": "sshd: x"},
             "data": {"srcip": "203.0.113.77", "srcuser": "admin1"}, "predecoder": {"hostname": "db-02", "program_name": "sshd"}}
     dev = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "000", "name": "dev-linux-01"}, "location": "192.168.111.30"}), "alert", 1, 0, 0)))
-    assert (dev["agent_id"], dev["agent_name"], dev["agent_ip"]) == ("000", "db-02", "192.168.111.30")
-    assert humanize.say(dev) == "203.0.113.77에서 db-02에 없는 계정(admin1)으로 SSH 로그인을 시도했습니다"
+    assert (dev["agent_id"], dev["agent_name"], dev["agent_ip"]) == ("000", "192.168.111.30", "192.168.111.30")
+    assert humanize.say(dev) == "203.0.113.77에서 192.168.111.30에 없는 계정(admin1)으로 SSH 로그인을 시도했습니다"
     own = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "000", "name": "dev-linux-01"}, "location": "journald"}), "alert", 1, 1, 0)))
     agent = dict(zip(cols, normalize(json.dumps({**base, "agent": {"id": "001", "name": "web", "ip": "10.0.0.5"}, "location": "10.0.0.9"}), "alert", 1, 2, 0)))
     assert own["agent_name"] == "dev-linux-01" and agent["agent_name"] == "web" and agent["agent_ip"] == "10.0.0.5"
@@ -203,3 +204,23 @@ def test_syslog_device_is_named_as_the_asset_and_windows_sentences():
     assert humanize.say({**grp, "message": "Un membre..."}) == humanize.say({**grp, "message": "x 추가"}, group=True) == "PC1의 Administrators 그룹의 구성원이 바뀌었습니다"
     ar = {"rule_id": "657", "rule_desc": "Active response: active-response/bin/netsh.exe - add", "agent_name": "PC1", "src_ip": "10.0.0.9"}
     assert humanize.say(ar) == "PC1에서 출발지 10.0.0.9 차단이 적용됐습니다 (Active Response)"
+
+
+def test_windows_evidence_yields_entities_from_the_shared_mapping(tmp_path):
+    """Windows 4625 증거에서도 출발지 IP·사용자·메시지가 나와야 한다(STEP 03: 증거 상세와 엔터티가 비어 있었다)."""
+    from soc import incidents
+    from soc.normalize import INSERT_SQL, fields, normalize
+    raw = {"timestamp": "2026-12-14T10:06:25.000+0900", "id": "1.2", "agent": {"id": "002", "name": "PC1"},
+           "rule": {"id": "60122", "level": 5, "description": "Logon Failure", "groups": ["authentication_failed"]},
+           "data": {"win": {"system": {"eventID": "4625", "message": "계정을 로그온하지 못했습니다."},
+                            "eventdata": {"targetUserName": "nouser", "ipAddress": "192.168.111.156"}}}, "location": "EventChannel"}
+    f = fields(raw)
+    assert (f["src_ip"], f["user"], f["message"]) == ("192.168.111.156", "nouser", "계정을 로그온하지 못했습니다.")
+    ev = db.init_events(str(tmp_path / "events.db"))
+    ev.execute(INSERT_SQL, normalize(json.dumps(raw), "alert", 1, 0, 0))
+    ev.commit()
+    c = db.open_soc(str(tmp_path / "soc.db"), str(tmp_path / "events.db"))
+    iid = incidents.create(c, "t", "manual", "tester", "user")
+    incidents.add_evidence(c, iid, ["a:1.2"], "tester", "user")
+    ents = {(t, v) for t, v, _ in incidents.entities(c, iid)}
+    assert {("ip", "192.168.111.156"), ("user", "nouser"), ("host", "PC1")} <= ents

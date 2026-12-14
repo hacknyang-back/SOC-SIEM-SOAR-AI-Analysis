@@ -1,0 +1,34 @@
+# Syslog·JSON 실수신 (2026-12-14, events.db 조회)
+## 보낸 주소별·규칙별 (Syslog: agent 000, location = 보낸 주소)
+  {'location': '192.168.111.30', 'kind': 'alert', 'rule': '100200', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:15', 'n': 19}
+  {'location': '192.168.111.30', 'kind': 'alert', 'rule': '100201', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:17', 'n': 1}
+  {'location': '192.168.111.30', 'kind': 'alert', 'rule': '5710', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:19', 'n': 7}
+  {'location': '192.168.111.30', 'kind': 'alert', 'rule': '5712', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:23', 'n': 1}
+  {'location': '192.168.111.30', 'kind': 'event', 'rule': '(규칙 없음)', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:23', 'n': 1}
+  {'location': '192.168.111.30', 'kind': 'event', 'rule': '100200', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:15', 'n': 19}
+  {'location': '192.168.111.30', 'kind': 'event', 'rule': '100201', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:17', 'n': 1}
+  {'location': '192.168.111.30', 'kind': 'event', 'rule': '5710', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:19', 'n': 7}
+  {'location': '192.168.111.30', 'kind': 'event', 'rule': '5712', 'agent_name': 'dev-linux-01', 'first': '2026-12-14 09:56:23', 'n': 1}
+  {'location': '192.168.111.40', 'kind': 'alert', 'rule': '100200', 'agent_name': '192.168.111.40', 'first': '2026-12-14 10:15:15', 'n': 3}
+  {'location': '192.168.111.40', 'kind': 'alert', 'rule': '5710', 'agent_name': '192.168.111.40', 'first': '2026-12-14 10:15:15', 'n': 3}
+  {'location': '192.168.111.40', 'kind': 'event', 'rule': '(규칙 없음)', 'agent_name': '192.168.111.40', 'first': '2026-12-14 10:15:17', 'n': 1}
+  {'location': '192.168.111.40', 'kind': 'event', 'rule': '100200', 'agent_name': '192.168.111.40', 'first': '2026-12-14 10:15:15', 'n': 3}
+  {'location': '192.168.111.40', 'kind': 'event', 'rule': '5710', 'agent_name': '192.168.111.40', 'first': '2026-12-14 10:15:15', 'n': 3}
+## JSON 파일 소스 (db-02 에이전트의 /var/log/hnsoc-s02/eve.json)
+  {'location': '/var/log/hnsoc-s02/eve.json', 'kind': 'alert', 'rule': '86601', 'agent_name': 'db-02', 'src_ip': '203.0.113.77', 'dst_ip': '192.168.111.30', 'n': 3}
+  {'location': '/var/log/hnsoc-s02/eve.json', 'kind': 'event', 'rule': '86601', 'agent_name': 'db-02', 'src_ip': '203.0.113.77', 'dst_ip': '192.168.111.30', 'n': 3}
+## Windows(agent 002) 경보: 규칙별
+  {'rule_id': '60122', 'lv': 5, 'rule_desc': 'Logon Failure - Unknown user or bad password', 'n': 23}
+  {'rule_id': '60109', 'lv': 8, 'rule_desc': 'User account enabled or created', 'n': 2}
+  {'rule_id': '60110', 'lv': 8, 'rule_desc': 'User account changed', 'n': 2}
+  {'rule_id': '60154', 'lv': 12, 'rule_desc': 'Administrators Group Changed', 'n': 2}
+  {'rule_id': '60160', 'lv': 5, 'rule_desc': 'Domain Users Group Changed', 'n': 2}
+  {'rule_id': '60204', 'lv': 10, 'rule_desc': 'Multiple Windows Logon Failures', 'n': 2}
+  {'rule_id': '61109', 'lv': 5, 'rule_desc': 'Name resolution for the name wpad timed out', 'n': 2}
+  {'rule_id': '19005', 'lv': 9, 'rule_desc': 'SCA summary: CIS Microsoft Windows 10 Enterprise Benchmark v4.0.0: Score less than 30% (25)', 'n': 1}
+  {'rule_id': '501', 'lv': 3, 'rule_desc': 'New wazuh agent connected.', 'n': 1}
+  {'rule_id': '503', 'lv': 3, 'rule_desc': 'Wazuh agent started.', 'n': 1}
+  {'rule_id': '506', 'lv': 3, 'rule_desc': 'Wazuh agent stopped.', 'n': 1}
+  {'rule_id': '60111', 'lv': 8, 'rule_desc': 'User account disabled or deleted', 'n': 1}
+  {'rule_id': '657', 'lv': 3, 'rule_desc': 'Active response: active-response/bin/netsh.exe - add', 'n': 1}
+  {'rule_id': '657', 'lv': 3, 'rule_desc': 'Active response: active-response/bin/netsh.exe - delete', 'n': 1}

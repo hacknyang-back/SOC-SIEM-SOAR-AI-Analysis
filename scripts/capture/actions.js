@@ -1,6 +1,6 @@
 // 버튼·폼 동작 점검: 화면에서 실제로 누르고 결과(응답, DB 변경, 감사 기록, 화면 갱신)를 확인한다.
 //   scripts/capture/run.sh actions.js ui  <출력 폴더>    일반 동작(사건·경보·탐색·설정 등). 시험 자료는 "S2점검" 이름으로 만들고 끝에 정리한다.
-//   scripts/capture/run.sh actions.js ops <출력 폴더>    db2(agent 001)를 대상으로 한 실제 대응: 차단 승인 → 검증 → 자동 해제, 억제, AI 분석, 종결, 보고서.
+//   scripts/capture/run.sh actions.js ops <출력 폴더> [win]  에이전트(기본 db2, win이면 Windows agent 002)를 대상으로 한 실제 대응: 차단 승인 → 검증 → 자동 해제, 억제, AI 분석, 종결, 보고서.
 // DB 확인은 dbq.py(읽기 전용)를 sudo로 부른다. 비밀번호·토큰 값은 찍지 않는다.
 const fs = require('fs');
 const crypto = require('crypto');

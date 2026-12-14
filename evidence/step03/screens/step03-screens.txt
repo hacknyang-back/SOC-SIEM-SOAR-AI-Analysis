@@ -1,0 +1,100 @@
+
+## Windows 경보(agent 002) 목록
+/alerts?status=all&range=24h&view=list&agent=002
+행 100개, 서로 다른 문장 76개
+  Name resolution for the name wpad timed out rule 61109 · Name resolution for the name wpad timed out
+  DESKTOP-EV2DGOM에서 Windows 로그온 실패가 반복됐습니다 rule 60204 · Multiple Windows Logon Failures
+  192.168.111.156에서 DESKTOP-EV2DGOM에 계정(hnsoc-s3-nouser)으로 Windows 로그온하려다 실패했습니다 rule 60122 · Logon Failure - Unknown user or bad password
+  DESKTOP-EV2DGOM에서 출발지 192.168.111.156 차단이 해제됐습니다 (Active Response) rule 657 · Active response: active-response/bin/netsh.exe - delete
+  DESKTOP-EV2DGOM에서 출발지 192.168.111.156 차단이 적용됐습니다 (Active Response) rule 657 · Active response: active-response/bin/netsh.exe - add
+  192.168.111.155에서 DESKTOP-EV2DGOM에 계정(hnsoc-s3-nouser)으로 Windows 로그온하려다 실패했습니다 rule 60122 · Logon Failure - Unknown user or bad password
+  DESKTOP-EV2DGOM에서 Windows 사용자 계정(hn-s03-test)이 비활성화되거나 삭제됐습니다 rule 60111 · User account disabled or deleted
+  DESKTOP-EV2DGOM의 기본 사용자 그룹에서 구성원이 제거됐습니다 rule 60160 · Domain Users Group Changed
+  DESKTOP-EV2DGOM의 Administrators 그룹에서 구성원이 제거됐습니다 rule 60154 · Administrators Group Changed
+  DESKTOP-EV2DGOM의 Administrators 그룹에 구성원이 추가됐습니다 rule 60154 · Administrators Group Changed
+  DESKTOP-EV2DGOM에서 Windows 사용자 계정(hn-s03-test)의 정보가 변경됐습니다 rule 60110 · User account changed
+  DESKTOP-EV2DGOM에 Windows 사용자 계정(hn-s03-test)이 만들어지거나 활성화됐습니다 rule 60109 · User account enabled or created
+  DESKTOP-EV2DGOM의 기본 사용자 그룹에 구성원이 추가됐습니다 rule 60160 · Domain Users Group Changed
+  DESKTOP-EV2DGOM에 계정(hn-s03-nouser)으로 Windows 로그온하려다 실패했습니다 rule 60122 · Logon Failure - Unknown user or bad password
+
+## Syslog 장비: 자산 이름(보낸 주소)으로 검색
+/explorer?range=24h&agent_name=192.168.111.40
+행 13개, 서로 다른 문장 7개
+  Dec 14 10:15:17 db-03 hn-appliance: action=deny src=203.0.113.88 dst=192.168.111.40 dport=3389 policy=inbound-default marker=HNSOC-S02-UNKNOWN2
+  203.0.113.88에서 192.168.111.40에 없는 계정(oper3)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.88사용자 oper3Dec 14 10:15:16 db-03 sshd[4343]: Failed password for invalid user oper3 from 
+  203.0.113.88에서 192.168.111.40에 없는 계정(oper2)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.88사용자 oper2Dec 14 10:15:16 db-03 sshd[4343]: Failed password for invalid user oper2 from 
+  203.0.113.88에서 192.168.111.40에 없는 계정(oper1)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.88사용자 oper1Dec 14 10:15:15 db-03 sshd[4343]: Failed password for invalid user oper1 from 
+  203.0.113.88에서 192.168.111.40에 들어오려던 접속을 방화벽이 차단했습니다 rule 100200203.0.113.88Dec 14 10:15:15 db-03 kernel: [86400.200003] [UFW BLOCK] IN=ens33 OUT= MAC=00:0c:29:68:76:68:0
+  203.0.113.88에서 192.168.111.40에 들어오려던 접속을 방화벽이 차단했습니다 rule 100200203.0.113.88Dec 14 10:15:15 db-03 kernel: [86400.200002] [UFW BLOCK] IN=ens33 OUT= MAC=00:0c:29:68:76:68:0
+  203.0.113.88에서 192.168.111.40에 들어오려던 접속을 방화벽이 차단했습니다 rule 100200203.0.113.88Dec 14 10:15:15 db-03 kernel: [86400.200001] [UFW BLOCK] IN=ens33 OUT= MAC=00:0c:29:68:76:68:0
+
+## Syslog 장비: 본문 검색(해석기 없는 줄)
+/explorer?range=24h&q=HNSOC-S02-UNKNOWN
+행 1개, 서로 다른 문장 1개
+  Dec 14 09:56:23 db-02 hn-appliance: action=deny src=203.0.113.77 dst=192.168.111.30 dport=3389 policy=inbound-default marker=HNSOC-S02-UNKNOWN
+
+## 외부 출발지 주소로 검색(UFW·sshd·Suricata)
+/explorer?range=24h&ip=203.0.113.77
+행 62개, 서로 다른 문장 32개
+  db-02의 네트워크 센서(Suricata)가 203.0.113.77 통신에서 공격 징후를 탐지했습니다: Alert - ET SCAN Potential SSH Scan rule 86601203.0.113.77{"timestamp":"2026-12-14T09:57:35.673914+0900","flow_i
+  db-02의 네트워크 센서(Suricata)가 203.0.113.77 통신에서 공격 징후를 탐지했습니다: Alert - ET SCAN Potential SSH Scan rule 86601203.0.113.77
+  db-02의 네트워크 센서(Suricata)가 203.0.113.77 통신에서 공격 징후를 탐지했습니다: Alert - ET SCAN Potential SSH Scan rule 86601203.0.113.77{"timestamp":"2026-12-14T09:57:34.598534+0900","flow_i
+  db-02의 네트워크 센서(Suricata)가 203.0.113.77 통신에서 공격 징후를 탐지했습니다: Alert - ET SCAN Potential SSH Scan rule 86601203.0.113.77{"timestamp":"2026-12-14T09:57:33.524079+0900","flow_i
+  203.0.113.77에서 dev-linux-01에 없는 계정으로 SSH 로그인을 반복 시도했습니다 (무차별 대입 의심) rule 5712203.0.113.77사용자 admin8Dec 14 09:56:22 db-02 sshd[4242]: Failed password for invalid user admi
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin7)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin7Dec 14 09:56:22 db-02 sshd[4242]: Failed password for invalid user admin7 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin6)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin6Dec 14 09:56:21 db-02 sshd[4242]: Failed password for invalid user admin6 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin5)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin5Dec 14 09:56:21 db-02 sshd[4242]: Failed password for invalid user admin5 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin4)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin4Dec 14 09:56:20 db-02 sshd[4242]: Failed password for invalid user admin4 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin3)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin3Dec 14 09:56:20 db-02 sshd[4242]: Failed password for invalid user admin3 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin2)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin2Dec 14 09:56:19 db-02 sshd[4242]: Failed password for invalid user admin2 from
+  203.0.113.77에서 dev-linux-01에 없는 계정(admin1)으로 SSH 로그인을 시도했습니다 rule 5710203.0.113.77사용자 admin1Dec 14 09:56:19 db-02 sshd[4242]: Failed password for invalid user admin1 from
+  203.0.113.77에서 dev-linux-01에 들어오려던 접속을 방화벽이 차단했습니다 rule 100200203.0.113.77Dec 14 09:56:19 db-02 kernel: [86400.100020] [UFW BLOCK] IN=ens33 OUT= MAC=00:0c:29:68:76:68:00:
+  203.0.113.77에서 dev-linux-01에 들어오려던 접속을 방화벽이 차단했습니다 rule 100200203.0.113.77Dec 14 09:56:18 db-02 kernel: [86400.100019] [UFW BLOCK] IN=ens33 OUT= MAC=00:0c:29:68:76:68:00:
+
+## JSON 파일 소스(Suricata EVE) 경보
+/explorer?range=24h&kind=alert&q=suricata
+행 3개, 서로 다른 문장 1개
+  db-02의 네트워크 센서(Suricata)가 203.0.113.77 통신에서 공격 징후를 탐지했습니다: Alert - ET SCAN Potential SSH Scan rule 86601203.0.113.77
+
+## 데이터 소스 화면
+  /var/ossec/logs/alerts/alerts.json 정상 0 9451 0 6초 전
+  /var/ossec/logs/archives/archives.json 정상 0 486086 0 6초 전
+  dev-linux-01 000 연결됨 journald pam 1683 1683 611 7초 전
+  192.168.111.30 - 57 57 28 29분 전
+  192.168.111.40 - 13 13 6 10분 전
+  last -n 20 ossec 11 11 0 4분 전
+  syscheck syscheck_integrity_changed 10 10 5 57분 전
+  sca sca 8 8 0 9분 전
+  rootcheck rootcheck 5 5 0 9분 전
+  wazuh-monitord ossec 4 4 2 9분 전
+  db-02 001 연결됨 syscollector syscollector 145 145 0 8분 전
+  journald pam 127 127 16 9분 전
+  last -n 20 ossec 10 10 0 3분 전
+  /var/log/hnsoc-s02/eve.json json 6 6 3 28분 전
+  syscheck syscheck_integrity_changed 4 4 2 57분 전
+  sca sca 4 4 0 57분 전
+  rootcheck rootcheck 2 2 0 56분 전
+  DESKTOP-EV2DGOM 002 연결됨 sca sca 1028 1028 425 32분 전
+  EventChannel windows_eventchannel 159 159 36 15초 전
+  active-response\active-responses.log ar_log_json 11 11 2 15분 전
+  wazuh-agent ossec 4 4 2 33분 전
+  rootcheck rootcheck 4 4 0 33분 전
+  wazuh-remoted ossec 2 2 1 33분 전
+  Suricata EVE JSON (독립 센서) NOT CONNECTED 센서가 있는 호스트의 에이전트 localfile(json)로 수집. SOC VM에는 센서를 설치하지 않습니다.
+  FAC Aegis NOT CONNECTED 방화벽 로그·Suricata 경보 제공(선택). 연결 정보가 제공되면 Connector로 등록합니다.
+  HackNyang 제품 감사 이벤트 (JSONL) PLANNED 계약 문서: docs/CONNECTOR_CONTRACT.md
+
+## 사건 #27
+  63중간 DESKTOP-EV2DGOM에서 고위험 경보가 발생했습니다 (규칙 60154)
+  증거 2건. 첫 줄: [60154] Administrators Group Changed rule.level 12 이상 경보 (같은 자산·규칙은 30분 동안 한 사건으로 묶음)
+  증거 상세: DESKTOP-EV2DGOM의 Administrators 그룹에 구성원이 추가됐습니다 증거 E932 · 경보 · rule 60154 · level 12 · Administrators Group Changed 해시 일치 SHA-256 2672d17793770038f28b34a483b6fe948c7d02675f9a61c8eb607d94b2af9819 마스킹 사본 (가려진 항목 0). 마스킹 없이 보기 Manager 처리 시각 2026-12-14 09:55:55 원본 발생 시각(원문) 2026-12-14T00:55:54.3898696Z SOC 반입 시각 2026-12-14 09:55:59 자산 DESKTOP-EV2DGOM (002) 출발지 → 목적지 - → - 사용자 Administrators 디코더 / 프로그램 windows_eventchanne
+
+## 사건 #29
+  75높음 203.0.113.77에서 dev-linux-01에 로그인 실패가 반복됐습니다
+  증거 32건. 첫 줄: [100200] 방화벽이 접속을 차단함 (UFW) enrich.search ±30분
+  증거 상세: 203.0.113.77에서 192.168.111.30에 들어오려던 접속을 방화벽이 차단했습니다 증거 E949 · 경보 · rule 100200 · level 5 · 방화벽이 접속을 차단함 (UFW) 해시 일치 SHA-256 03c360af40ddf6eef6dc941bd57aa20d61e144a86b437cd4bf9cf648289436e0 마스킹 사본 (가려진 항목 0). 마스킹 없이 보기 Manager 처리 시각 2026-12-14 09:56:15 원본 발생 시각(원문) Dec 14 09:56:15 SOC 반입 시각 2026-12-14 09:56:24 자산 192.168.111.30 (000) 출발지 → 목적지 203.0.113.77 → 192.168.111.30 사용자 - 디코더 / 프로그램 kernel / kernel 위치(location
+
+## 사건 #30
+  67높음 192.168.111.156에서 DESKTOP-EV2DGOM에 로그인 실패가 반복됐습니다
+  증거 11건. 첫 줄: [60122] Logon Failure - Unknown user or bad password 같은 출발지 IP(없으면 자산+사용자)에서 10분 안에 인증 실패 경보 5건 이상
+  증거 상세: 192.168.111.156에서 DESKTOP-EV2DGOM에 계정(hnsoc-s3-nouser)으로 Windows 로그온하려다 실패했습니다 증거 E974 · 경보 · rule 60122 · level 5 · Logon Failure - Unknown user or bad password 해시 일치 SHA-256 9bc0305e9a1ee7d762c56a28e1628accc4a5e878f5d3accee57847058c64f38b 마스킹 사본 (가려진 항목 0). 마스킹 없이 보기 Manager 처리 시각 2026-12-14 10:06:26 원본 발생 시각(원문) 2026-12-14T01:06:25.2598510Z SOC 반입 시각 2026-12-14 10:06:29 자산 DESKTOP-EV2DGOM (002) 출발지 → 목적지 192.168.1

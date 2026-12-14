@@ -3,9 +3,9 @@
 Nexus는 로그를 직접 받지 않는다. 모든 로그는 **Wazuh Manager**가 받아 디코딩하고, Nexus는 Manager가 쓴
 `alerts.json`(경보)과 `archives.json`(전체 이벤트)을 읽는다. 따라서 소스를 붙이는 일은 전부 Wazuh 설정이다.
 
-> 상태(2026-12-11, STEP 03 진행 중): Syslog 수신은 Manager에 실제로 적용해 514/udp·tcp가 허용 주소에만 열리는 것까지 확인했고,
-> 샘플 줄은 `wazuh-logtest`로 디코딩·규칙을 확인했다. **실제 전송(db2 → SOC)과 Windows 에이전트는 아직 실행 전이다.**
-> 확인되는 대로 이 문서와 `docs/FEATURE_INVENTORY.md`의 라벨을 바꾼다.
+> 상태(2026-12-14): Windows 에이전트(설치·시험 이벤트·방화벽 차단), Syslog(UDP·TCP, 두 장비), 에이전트의 JSON 파일 소스를 실제로 받아
+> 파싱·탐지·검색까지 확인했다(`docs/STEP03_REPORT.md`). Syslog·JSON의 내용은 `logger`와 샘플 줄이고 실제 센서·방화벽 장비는 아니다.
+> Syslog로 받은 장비는 화면에서 **보낸 주소**가 자산 이름이다(헤더의 호스트 이름은 신뢰하지 않는다). Sysmon은 선택 사양이고 부담 측정 전이다.
 
 | 소스 | 방법 | 화면에서 보이는 곳 |
 |---|---|---|
@@ -58,9 +58,11 @@ Scenario 03의 시험 이벤트(로그온 실패 8회, 임시 계정 생성 → 
 하나 만들고, `-Cleanup`으로 지운다.
 
 차단 대응: Windows 에이전트에는 `firewall-drop`이 없어 플레이북 `pb-block-ip`가 `netsh`(Windows 방화벽 인바운드 차단 규칙)를 요청한다.
-Windows 방화벽이 꺼져 있으면 효과가 없다. 적용·해제는 규칙 657 경보로 확인한다.
+Windows 방화벽이 꺼져 있으면 효과가 없다. 적용·해제는 규칙 657 경보로 확인한다(winuser에서 실제 차단·180초 뒤 해제 확인).
+화면에서 끝까지 실행하는 점검: `scripts/capture/run.sh actions.js ops <출력 폴더> win`(SMB 로그온 실패는 `scripts/capture/smb_fail.py`).
 
-Sysmon을 설치했다면 에이전트 `ossec.conf`(`C:\Program Files (x86)\ossec-agent\ossec.conf`)에 채널을 추가하고 서비스를 재시작한다.
+Sysmon은 **선택 사양**이다. 설치 부담(내려받기 3.65 MB, 메모리, 분당 이벤트 수)은 `deploy/agents/windows-sysmon-measure.ps1`로 잰다
+(설치 → 측정 → 제거, `-Keep`이면 남김. 실행 전 미검증). Sysmon을 설치했다면 에이전트 `ossec.conf`(`C:\Program Files (x86)\ossec-agent\ossec.conf`)에 채널을 추가하고 서비스를 재시작한다.
 
 ```xml
 <localfile>
