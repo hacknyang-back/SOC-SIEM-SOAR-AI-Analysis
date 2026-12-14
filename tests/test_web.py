@@ -311,3 +311,12 @@ def test_pattern_translation_is_bounded():
     nested = " — ".join(["초 전"] * 40)          # 겹친 틀: 깊이 2에서 멈추고 예외 없이 끝난다
     assert isinstance(t(nested), str)
     assert t("{0.__class__}초 전") == "{0.__class__}s ago"   # 잡힌 값은 format의 인자로만 들어간다
+
+
+def test_every_route_requires_a_session(site):
+    """새 경로가 권한 검사 없이 추가되는 것을 막는다: 로그인 화면과 정적 파일 말고는 모두 need() 의존성을 거친다."""
+    from fastapi.routing import APIRoute
+    from soc import web
+    unguarded = sorted(f"{sorted(r.methods)[0]} {r.path}" for r in web.app.routes if isinstance(r, APIRoute)
+                       and not any(d.call.__qualname__.startswith("need.") for d in r.dependant.dependencies))
+    assert unguarded == ["GET /login", "POST /login"]

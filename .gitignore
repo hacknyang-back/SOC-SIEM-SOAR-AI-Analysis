@@ -13,3 +13,4 @@ evidence/**/*.csv.gz
 .pytest_cache/
 .playwright-mcp/
 node_modules/
+.superpowers/

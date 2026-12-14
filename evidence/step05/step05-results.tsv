@@ -1,0 +1,17 @@
+PASS	권한	소스에서 읽은 경로 수	71
+PASS	권한	세션 검사 없는 경로는 로그인 두 개뿐	GET /login, POST /login
+PASS	권한	비로그인 요청 74건 모두 로그인으로 돌려보냄(/api는 401)	
+PASS	권한	viewer: 권한 밖 경로는 올바른 CSRF 토큰으로도 403	32건
+PASS	권한	analyst: 권한 밖 경로는 올바른 CSRF 토큰으로도 403	13건
+PASS	권한	거부된 요청마다 감사 기록(denied)이 남음	403 45건
+PASS	권한	거부된 요청 뒤 감사·세션 외 모든 표의 내용이 그대로	
+PASS	권한	viewer: 허용된 화면·API 38개가 200	
+PASS	권한	analyst: 허용된 화면·API 39개가 200	
+PASS	권한	admin: 허용된 화면·API 41개가 200	
+PASS	권한	이벤트 원본 보기: viewer 403, analyst 200	403/200
+PASS	권한	증거 원본 보기: viewer 403, analyst 200	403/200
+PASS	권한	viewer가 받는 증거는 마스킹 사본(가짜 비밀값 없음, masked ≥ 1)	evidence 1117: 200
+PASS	권한	responder 플래그 없는 analyst의 대응 승인은 403	run 75: 403
+PASS	권한	responder 플래그 없는 analyst의 억제 규칙 승인은 403	403
+PASS	권한	원본 보기·승인 시도 뒤에도 표의 내용이 그대로	
+PASS	정리	시험 계정 3개 비활성화, 남은 세션 0	0
