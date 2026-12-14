@@ -96,7 +96,7 @@
 | 실습 랩 Scenario 01A | P0 | VERIFIED | `evidence/scenario01/01A-*` |
 | 실습 랩 Scenario 01B | P0 | VERIFIED | `evidence/scenario01/01B-run.txt`. 화면의 진행 체크 대신 같은 HTTP 요청으로 수행 |
 | 실습 랩 Scenario 02 | P1 | PARTIAL | Syslog·JSON 수신 경로는 실제 전송으로 확인(위 행). 실제 센서(Suricata·Aegis)는 미제공이라 NOT CONNECTED |
-| 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | VERIFIED | winuser(agent 002): 문장·사건·승인·Windows 방화벽 차단·자동 해제·종결. `evidence/step03/ops-win`(85건 중 84 통과, 1건 수정 뒤 `screens/`로 재확인). Sysmon은 선택 사양(부담 측정 전) |
+| 실습 랩 Scenario 03 (Windows 4625/4720/4732) | P0 | VERIFIED | winuser(agent 002): 문장·사건·승인·Windows 방화벽 차단·자동 해제·종결. `evidence/step03/ops-win`(85건 중 84 통과, 1건 수정 뒤 `screens/`로 재확인). Sysmon은 선택 사양(설치 부담 측정: `evidence/step03/sysmon-winuser-20261214.txt`, SOC 수집은 NOT TESTED) |
 | 한국어/영어 전환 | P1 | VERIFIED | 영어 사전 약 1,120개(값이 들어가는 생성 문장은 `{}` 틀). 41개 화면 × 8 프로파일 점검에서 미번역 0(STEP 02 화면 점검(`evidence/step02/after`)). 사람·AI가 남긴 기록은 번역하지 않음 |
 | 라이트/다크 테마, 디자인 토큰(CSS 변수) | P1 | VERIFIED | 41개 화면 × (1366·1920 × 라이트·다크 × 한국어·영어) 점검: 가로 넘침 0·콘솔 오류 0(STEP 02 화면 점검(`evidence/step02/after`)) |
 | 키보드 단축키(`/` `j` `k` `Enter` `x` `f` `[` `]` `g`+글자 `?`), 표 정렬·"이 표에서 찾기" | P1 | VERIFIED | STEP 02에서 추가. 행 이동·열기·선택·탭·화면 이동·정렬 방향·찾기 건수를 실제 키 입력으로 확인(STEP 02 화면 점검(`evidence/step02/after/ui-results.tsv`)) |

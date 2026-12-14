@@ -1,13 +1,13 @@
 # STEP 03 보고 — 수집 범위 확장과 새 설치 검증 (2026-12-11 ~ 12-14)
 
-**상태(12-14): 네 항목을 실물로 확인했다. 남은 것은 Sysmon 부담 측정 하나(winuser에 블록 ③을 붙여 넣어야 함)다.**
+**상태(12-14): 네 항목을 실물로 확인했고 Sysmon 부담도 쟀다(6절). 남은 것은 winuser 정리(부록 E)뿐이다.**
 아래에서 "확인"은 실제 장비에서 실행해 결과를 본 것만 뜻한다. 증거는 `evidence/step03/`에 있다.
 
 ## 1. 결과
 
 | 항목 | 확인한 것 | 확인하지 못한 것 |
 |---|---|---|
-| 1 Windows (Scenario 03) | winuser(DESKTOP-EV2DGOM, agent 002)에 블록 ①로 에이전트 설치·등록. 4625·4720·4732 등이 한 줄 문장으로 보임(2절). 사건 자동 생성 → 분석가 요청 → 승인자 승인 → **Windows 방화벽 실제 차단 → 180초 뒤 자동 해제** → 억제 → 종결 → 보고서까지 화면에서 실행(85건 확인 중 84 통과, 1건은 고친 뒤 따로 재확인) | **Sysmon 부담 측정**(블록 ③ 대기). Windows 방화벽이 꺼진 경우의 동작. 영어 Windows의 그룹 추가·제거 문장 |
+| 1 Windows (Scenario 03) | winuser(DESKTOP-EV2DGOM, agent 002)에 블록 ①로 에이전트 설치·등록. 4625·4720·4732 등이 한 줄 문장으로 보임(2절). 사건 자동 생성 → 분석가 요청 → 승인자 승인 → **Windows 방화벽 실제 차단 → 180초 뒤 자동 해제** → 억제 → 종결 → 보고서까지 화면에서 실행(85건 확인 중 84 통과, 1건은 고친 뒤 따로 재확인) | Sysmon 이벤트를 SOC로 받는 것(선택 사양이라 켜지 않았다). Windows 방화벽이 꺼진 경우의 동작. 영어 Windows의 그룹 추가·제거 문장 |
 | 2 Syslog·JSON (Scenario 02) | db2가 보낸 실제 Syslog 29줄(UDP 21, TCP 8)과 db-03이 보낸 7줄을 Manager가 받아 파싱·탐지: sshd → 5710·5712, UFW → 100200·100201, 해석기 없는 줄은 이벤트로 보관. JSON 파일(EVE) 3줄 → 86601. 출발지 주소·본문 검색, 사건 #29 자동 생성과 증거 32건 연결 | 실제 방화벽·Suricata 센서(장비가 없어 `logger`와 손으로 만든 EVE 줄을 썼다). Syslog 수신 큐의 부하 한계 |
 | 3 새 설치 | db-03(Ubuntu 22.04.5, 2 vCPU, 3.8 GiB)에서 저장소만으로 README 1~3단계를 그대로 실행: 모두 종료 코드 0, `verify_install.sh` 13항목 PASS, 실제 로그 한 줄 반입 3.1초, 원본 = DB, 첫 로그인 → 비밀번호 강제 변경 화면. 시작부터 약 5분 | 최소 설치 이미지(db-03은 Golden Image 복제본이라 git·python3·curl이 이미 있었다). 오프라인 설치 |
 | 4 3노드 실측 | SOC + db-02 + winuser 5분: 가용 메모리 최저 1,823 MiB, OOM 0, 반입 지연 p95 1.3초(4절) | 3노드에서의 부하(EPS) 한계. STEP 01의 300 EPS는 2노드 값 그대로다 |
@@ -60,12 +60,30 @@
 
 ## 5. 남은 일과 알아 둘 것
 
-1. **Sysmon 부담 측정(사용자 작업)**: winuser 관리자 PowerShell에 부록 D의 블록 ③을 붙여 넣는다. 기본 설정으로 설치 → 3분 측정 → 숫자 한 줄 출력 → 다시 제거한다. 초록색 `SYSMON …` 줄을 알려 주면 선택 사양으로 문서에 적는다. 내려받는 파일은 3.65 MB(12-14 확인). **이 블록은 문법 검사도 실행도 못 했다.**
+1. (끝) Sysmon 부담 측정: 6절.
 2. **winuser 정리(사용자 작업, 시험이 끝난 뒤)**: 부록 E. 445 허용 규칙과 시험 계정을 지운다. 감사 정책은 `auditpol /restore /file:C:\ProgramData\hnsoc-auditpol-before.csv`로 되돌릴 수 있다(되돌리면 4625 등이 다시 안 남는다).
 3. 열려 있는 것: Manager의 514/udp·tcp(db2 주소만). 끄려면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`. db-02의 `/var/log/hnsoc-s02/eve.json` 감시 설정(SOC VM의 `agent.conf`).
 4. db-03에는 Wazuh Manager와 SOC가 설치된 채 켜져 있다(관리자 비밀번호는 초기값 그대로, 변경 강제 상태). 더 쓰지 않으면 VM을 지우거나 끈다. SOC VM의 `~/.ssh/hnsoc_step03` 키와 db-03의 `/etc/sudoers.d/90-hnsoc-step03`도 그때 지운다.
 5. 시험으로 생긴 사건 #26~#29는 열린 채로 두었다(실제 화면 확인용). #30은 종결했다.
 6. 이번 범위 밖이라 그대로 둔 것: Linux 에이전트 설치 스크립트가 등록 비밀번호를 명령 인자로 받는다.
+
+## 6. Sysmon 부담 (선택 사양)
+
+사용자가 winuser에서 블록 ③을 실행한 결과다(`evidence/step03/sysmon-winuser-20261214.txt`). 측정 뒤 Sysmon은 제거했다.
+
+| 항목 | 값 (winuser, 기본 설정, 쉬는 데스크톱 3분) |
+|---|---|
+| 내려받기 | 3.65 MB |
+| 내려받기 + 서명 확인 + 설치 | 40.8초 |
+| 메모리 | 작업 집합 11.4 MB, 전용 3.3 MB |
+| CPU | 3분 동안 0.1초 |
+| 이벤트 | 11건(분당 3.7건): 프로세스 종료 5, 프로세스 생성 4, 설정 변경 1, 서비스 상태 1 |
+| 이벤트 로그 파일 | 68 KiB |
+
+- **설치 부담은 작다.** 다만 아무도 쓰지 않는 데스크톱의 값이다. 프로그램을 실행할 때마다 이벤트가 생기므로 실제 사용 중에는 더 많다.
+- 기본 설정은 네트워크 연결을 기록하지 않는다. 그것을 켜는 설정 파일을 쓰면 이벤트가 크게 늘 수 있다(재지 않았다).
+- SOC 쪽 부담은 재지 않았다. 분당 3.7건은 초당 0.06건이라 STEP 01의 한계(300 EPS)와 견주면 무시할 수준이라고 추정한다.
+- **결정: 기본은 설치하지 않는다.** 프로세스 실행 기록이 필요한 자산에만 켠다(방법: `docs/DATA_SOURCES.md` 2절). Sysmon 이벤트의 한 줄 문장 틀은 만들지 않았다(켜면 Wazuh 규칙 설명이 그대로 보인다).
 
 ## 부록 A. winuser 관리자 PowerShell
 
@@ -234,7 +252,7 @@ mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAA
 echo "$USER ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/90-hnsoc-step03
 ```
 
-## 부록 D. winuser 관리자 PowerShell — 블록 ③ (Sysmon 부담 측정, 실행 전 미검증)
+## 부록 D. winuser 관리자 PowerShell — 블록 ③ (Sysmon 부담 측정, 12-14 winuser에서 실행됨)
 
 `deploy/agents/windows-sysmon-measure.ps1`을 감싼 것이다. 3분 걸린다. 끝에 `-Keep`을 붙이면 Sysmon을 남긴다.
 

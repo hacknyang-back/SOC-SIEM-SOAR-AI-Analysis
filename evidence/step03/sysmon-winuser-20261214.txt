@@ -1,0 +1,3 @@
+# winuser(DESKTOP-EV2DGOM)에서 블록 ③(deploy/agents/windows-sysmon-measure.ps1 -Minutes 3)을 실행한 출력. 사용자가 전달(2026-12-14).
+# 조건: Sysmon 기본 설정(네트워크 감시 없음), 사용하지 않는 데스크톱 3분, 측정 뒤 제거(kept=False). SOC로는 수집하지 않았다.
+SYSMON zip_bytes=3650409 install_seconds=40.8 minutes=3 events=11 events_per_min=3.7 log_bytes=69632 working_set_mb=11.4 private_mb=3.3 cpu_seconds=0.1 top_event_ids=5:5,1:4,16:1,4:1 kept=False
