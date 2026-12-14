@@ -15,7 +15,7 @@
 | 11 | FTS5는 external-content(`message`, `rule_desc`) + 트리거 동기화 | 삭제 시 원문이 행에 있어 동기화가 단순. 토크나이저는 벤치 후 확정 |
 
 ## 12. 제품 공식 이름: HackNyang SOC Nexus (넥서스) — 2026-12-10, 사용자 확정
-- 화면 헤더·로그인·파비콘·보고서·README에 이 이름과 `assets/SOC-Nexus.png`를 쓴다. 웹용 파생 이미지는 `web/static/brand/`(마크 96px, 배너 880px)와 `web/static/favicon.png`.
+- 화면 헤더·로그인·파비콘·보고서·README에 이 이름과 배너 그림(지금은 `web/static/brand/banner.png`, 원본 `assets/SOC-Nexus.png`는 2026-12-14에 삭제)를 쓴다. 웹용 파생 이미지는 `web/static/brand/`(마크 96px, 배너 880px)와 `web/static/favicon.png`.
 - 제품 4축(SIEM, SOAR, AI Analysis, 통합 오케스트레이션)은 기존 설계 그대로다.
 - 서비스·경로 식별자(`hnsoc-web`, `hnsoc-ingest`, `/opt/hacknyang-soc`, `/etc/hacknyang-soc`)는 지시서 값을 유지한다. 바뀐 것은 표시 이름뿐이다.
 

@@ -1,0 +1,87 @@
+# 개발과 검증 도구
+
+지시서 STEP 02(Development Environment)에서 릴리스 전에 필요한 것만 정리한 문서다. 제품 설치는 README의 "빠른 시작"을 본다.
+
+## 1. 준비
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install --require-hashes -r requirements.txt   # 고정된 버전·해시
+.venv/bin/pip install pytest                                  # 테스트 도구는 제품 의존성이 아니다
+```
+
+화면 점검 도구(선택, 제품 의존성 아님):
+
+```bash
+cd scripts/capture && npm ci && npx playwright-core install chromium-headless-shell
+```
+
+## 2. 자동 테스트
+
+```bash
+.venv/bin/python -m pytest tests -q
+```
+
+Fixture 기반이다. 통과는 "실제 Wazuh에서 동작한다"는 증거가 아니다(그 증거는 4절의 도구가 만든다).
+
+## 3. 개발 서버
+
+```bash
+bash scripts/gen-tls.sh var/tls
+printf 'web: {tls_cert: %s/var/tls/server.crt, tls_key: %s/var/tls/server.key}\n' "$PWD" "$PWD" > var/dev.yaml
+HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web     # https://127.0.0.1:8443, var/initial-admin-password 생성
+```
+
+`var/`는 저장소에 올라가지 않는다. 설치된 콘솔에 반영할 때는 `sudo soc-ctl update $PWD`(배포 전 백업 → 코드 교체 → 서비스 재시작).
+
+## 4. 검증 도구
+
+설치된 콘솔을 대상으로 한다. `scripts/capture/run.sh`가 검증 계정 비밀번호와 인증서 공개키 고정값을 root로 읽어 환경변수로만 넘긴다(화면·명령 인자·sudo 로그에 남지 않는다). 비밀번호를 `sudo --preserve-env`로 넘기지 말 것.
+
+| 도구 | 하는 일 |
+|---|---|
+| `scripts/capture/run.sh actions.js ui <출력 폴더>` | 버튼·폼 동작 회귀(확인 207건): 누른 뒤 응답·DB 변경·감사 기록·화면을 확인 |
+| `scripts/capture/run.sh check.js crawl <출력 폴더> [--shots] [--only=1366-light-en,…]` | 화면 전수 점검: 41개 화면 × 8개 조합에서 넘침·미번역·깨진 링크·콘솔 오류 |
+| `scripts/capture/run.sh shot.js <출력 폴더> <light\|dark\|en> <경로>…` | 화면 캡처 |
+| `scripts/capture/run.sh gallery.js docs/screenshots/readme` | README 갤러리 촬영(주소·호스트·계정을 문서용 값으로 바꿈, 원래 값이 남으면 실패) |
+| `scripts/capture/run.sh step05.js <출력 폴더> <단계,…>` | 보안 검사: 설치된 콘솔을 공격자 입장에서 호출. 끝나면 자기가 만든 계정·경보를 지움 |
+| `scripts/capture/run.sh step04.js …` / `step03.js …` | 기능 실검증(실제 엔진·로그), 수집 확장 화면 확인 |
+| `sudo python3 scripts/security/host_checks.py evidence/step05` | 호스트 검사: 비밀값 노출, 수신 포트, 서비스 권한, 설치본 = 저장소 |
+| `python3 scripts/security/static_checks.py evidence/step05` | 저장소 검사: 소스 점검, 비밀 이력, 파일 목록 |
+| `python3 scripts/security/report.py <날짜>` | 결과 TSV → `docs/SECURITY_CHECKS.md`(콘솔의 "검증 상태" 화면이 읽는 문서) |
+| `sudo python3 scripts/security/image_checks.py <결과 TSV>` | 추적 중인 그림을 OCR로 읽어 비밀값·토큰·공인 IP·이메일이 찍혔는지 확인(`--selftest`로 검사기 자체 확인). `tesseract-ocr` 필요 |
+| `sudo scripts/security/fw_probe.sh` | 임시 네트워크 이름공간에서 실제 연결로 방화벽 규칙 확인 |
+| `scripts/verify_slice.sh` · `sudo python3 scripts/verify_counts.py` | 로그 한 줄의 끝까지 반입 확인, 원본 줄 수 = DB 건수 대조 |
+| `scripts/loadgen.py` · `scripts/measure` · `scripts/run_measure_1h.sh` · `scripts/workload.py` | 부하 생성, 자원·지연 측정, 1시간 연속 측정, 분석가 작업 부하 |
+| `scripts/bench.py` | 저장·검색 벤치(별도 DB, 합성 데이터) |
+
+`scripts/capture/dbq.py soc|events "SQL"`은 점검이 결과를 DB에서 확인할 때 쓰는 읽기 전용 질의다.
+
+## 5. 릴리스 전 점검 순서
+
+1. `pytest` 통과.
+2. `sudo soc-ctl update $PWD` 뒤 `sudo bash scripts/verify_install.sh`.
+3. `actions.js ui`(207건), `check.js crawl`(지적 0, 로그 원문에 든 한글 제외).
+4. `step05.js` 전체, `host_checks.py`, `static_checks.py`, `report.py` → `docs/SECURITY_CHECKS.md`의 FAIL 0.
+5. `gitleaks git .`(오탐은 `.gitleaksignore`), `image_checks.py`.
+6. `sudo soc-ctl verify`로 설치본이 릴리스 목록과 같은지 확인(STEP 06에서 추가).
+
+이 순서를 한 번에 돌리는 스크립트는 만들지 않았다. 4번에 로그인 잠금 대기(5분)가 있고 3·4번이 실제 사건과 차단을 만들기 때문에, 사람이 단계마다 결과를 보고 넘어간다.
+
+## 6. 의존성 올리기
+
+`requirements.in`이 원본(범위 지정)이고 `requirements.txt`는 그 결과(전이 의존성 포함, sha256 해시)다.
+
+```bash
+python3 -m venv /tmp/pt && /tmp/pt/bin/pip install pip-tools
+/tmp/pt/bin/pip-compile --generate-hashes --strip-extras --no-header --no-annotate --upgrade \
+    --output-file requirements.txt requirements.in
+```
+
+만든 뒤: 파일 맨 위의 설명 주석을 되살리고, 새 가상환경에 `--require-hashes`로 설치해 `pytest`를 돌리고, `pip-audit`로 알려진 취약점을 확인한 다음 5절의 순서를 따른다.
+
+## 7. 알려진 제한
+
+- 지원 환경은 Ubuntu 22.04(Python 3.10) 한 가지다. 다른 Python 버전에서는 고정 파일의 해시 목록에 맞는 휠이 없을 수 있다.
+- 검증 도구는 설치된 콘솔의 검증 계정(`soc-verify`)과 실습망의 에이전트를 전제로 한다. 다른 환경에서는 `HNSOC_BASE`, `HNSOC_USER`를 바꾼다.
+- CI는 없다. 모든 점검은 SOC VM에서 손으로 돌린다.

@@ -1,8 +1,10 @@
 HackNyang SOC Nexus
-Product design by HackNyang.
+Copyright 2026 HackNyang
 
-SOC Nexus 자체의 라이선스는 아직 정하지 않았습니다(LICENSE 파일 없음).
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
 이 파일은 SOC Nexus가 쓰거나 언급하는 서드파티 구성 요소와 상표를 알립니다.
+서드파티 구성 요소는 각자의 라이선스를 따릅니다.
 
 
 1. 함께 설치되지만 이 저장소에 들어 있지 않은 것
@@ -56,7 +58,7 @@ Sysmon (선택) — Microsoft Sysinternals Software License Terms
 --------------
 
   웹 콘솔은 글꼴 파일을 포함하지 않고 시스템 글꼴을 씁니다.
-  마스코트와 브랜드 그림(assets/, web/static/brand/)은 HackNyang의 것입니다.
+  마스코트와 브랜드 그림(web/static/brand/)은 HackNyang의 것입니다.
 
 
 5. 상표

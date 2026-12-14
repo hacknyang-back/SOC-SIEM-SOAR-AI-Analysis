@@ -31,7 +31,6 @@ FIXED = {"호스트 방화벽(ufw)": "VM 설정: ufw 켬(22·8443·1514·1515는
 UNCHECKED = {"악성코드": [("백신 검사", "clamscan이 설치돼 있지 않음. 파일 종류·실행 권한·난독화 여부만 확인")],
              "전송": [("자동 스캐너(ZAP 등)로 한 점검", "하지 않음. 직접 쓴 요청으로만 확인")],
              "SSRF": [("주소 검사와 실제 접속 사이에 DNS 응답이 바뀌는 경우", "재현 환경 없음. 허용 목록이 비어 있어 지금은 접속 자체가 없음")],
-             "SCA": [("의존성 버전 고정·해시 검증", "requirements.txt가 범위 지정. STEP 06에서 고정")],
              "네트워크": [("다른 장비에서 본 열린 포트(외부 스캔)", "하지 않음. 이 VM 안에서 본 수신 목록으로만 확인")],
              "무결성": [("DB 파일을 직접 고친 경우의 감지", "수단 없음(한계). 트리거는 제품을 거친 변경만 막음")],
              "AI": [("다른 주입 문구·다른 모델에서의 동작", "주입 문구 1종, Provider 1개(claude_cli)로만 확인. 대응 실행 차단은 모델과 무관하게 서버가 함")],
@@ -53,6 +52,11 @@ def rows():
     deps = audit["dependencies"] if isinstance(audit, dict) else audit
     vulns = sum(len(d.get("vulns", [])) for d in deps)
     out["SCA"].append((f"설치된 가상환경의 패키지 {len(deps)}개에 알려진 취약점이 없음(pip-audit)", "PASS" if vulns == 0 else "FAIL"))
+    # 고정 파일: 요구 사항마다 정확한 버전(==)과 sha256 해시가 있어야 한다. 처음 점검 때는 범위 지정이라 미확인이었다
+    reqs = re.split(r"\n(?=\S)", re.sub(r"(?m)^#.*\n", "", open(os.path.join(REPO, "requirements.txt"), encoding="utf-8").read()).strip())
+    pinned = [r for r in reqs if re.match(r"[A-Za-z0-9_.-]+==\S+", r) and "--hash=sha256:" in r]
+    out["SCA"].append((f"의존성 {len(reqs)}개가 모두 정확한 버전과 sha256 해시로 고정됨(requirements.txt)",
+                       "수정함 — STEP 02 보완: pip-compile로 버전·해시 고정" if reqs and len(pinned) == len(reqs) else "FAIL"))
     bandit = json.load(open(os.path.join(EV, "bandit.json"), encoding="utf-8"))
     sev = collections.Counter(r["issue_severity"] for r in bandit["results"])
     out["SAST"].append((f"bandit: 심각도 HIGH 0건(MEDIUM {sev['MEDIUM']}건은 전수 판정, docs/STEP05_REPORT.md)", "PASS" if sev["HIGH"] == 0 else "FAIL"))

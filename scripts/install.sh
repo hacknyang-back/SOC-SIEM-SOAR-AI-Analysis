@@ -29,7 +29,7 @@ if [ "$SRC" != "$APP" ]; then
 fi
 chown -R root:root "$APP"; chmod -R go-w "$APP"
 [ -x "$APP/.venv/bin/python" ] || python3 -m venv "$APP/.venv"
-"$APP/.venv/bin/pip" install -q --disable-pip-version-check -r "$APP/requirements.txt"
+"$APP/.venv/bin/pip" install -q --disable-pip-version-check --require-hashes -r "$APP/requirements.txt"   # 고정된 버전·해시만
 
 echo "== 4/7 설정 ($ETC)"
 bash "$APP/scripts/gen-tls.sh" "$ETC/tls" "$BIND" "$(hostname)" >/dev/null

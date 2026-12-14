@@ -8,7 +8,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | STEP | 단계 | 상태 |
 |---|---|---|
 | 01 | Core Product Development | 완료 |
-| 02 | Development Environment | 부분 완료 — "STEP 02" 이름으로 한 일은 화면 동작 검증. 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차)는 06 전에 필요한 것만 |
+| 02 | Development Environment | 완료 (화면 동작 검증 + 12-14 보완: 의존성 33개 버전·해시 고정, `docs/DEVELOPMENT.md`) |
 | 03 | Enterprise UI/UX Redesign | 완료 (12-14: 로그인 재설계, 화면 감사, 재설계 B, 개요 화면 재배치. 커밋 `56a9fb1`) |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
 | 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8. 결함 7건 수정) |

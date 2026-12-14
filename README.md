@@ -11,6 +11,7 @@
     <img src="https://img.shields.io/badge/Wazuh_Manager-4.14.x-3D8BFD" alt="Wazuh Manager 4.14.x">
     <img src="https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white" alt="SQLite FTS5">
     <img src="https://img.shields.io/badge/한국어_%2F_English-Light_%2F_Dark-040E1D" alt="한국어와 영어, 라이트와 다크 테마">
+    <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache License 2.0">
   </p>
   <p><a href="#무엇이-다른가">무엇이 다른가</a> · <a href="#주요-기능">주요 기능</a> · <a href="#화면-갤러리">화면</a> · <a href="#아키텍처">아키텍처</a> · <a href="#검증-기록">검증 기록</a> · <a href="#security--trust">Security &amp; Trust</a> · <a href="#개발-여정">개발 여정</a> · <a href="#개발-진행도와-로드맵">로드맵</a> · <a href="#빠른-시작">빠른 시작</a></p>
 </div>
@@ -82,7 +83,7 @@ Wazuh Dashboard나 다른 SIEM처럼 경보를 모아 보여 줍니다. 다른 �
 
 | MITRE ATT&CK | 검증 상태 |
 | --- | --- |
-| ![MITRE ATT&CK 화면. 전술별 열에 관측된 기법, 경보 수, 규칙 번호](docs/screenshots/readme/mitre.png) | ![검증 상태 화면. 보안 검사 PASS 153, 수정함 15, FAIL 0, 미확인 8과 분야별 항목 수, 기능 검증 수](docs/screenshots/readme/trust.png) |
+| ![MITRE ATT&CK 화면. 전술별 열에 관측된 기법, 경보 수, 규칙 번호](docs/screenshots/readme/mitre.png) | ![검증 상태 화면. 보안 검사 PASS 153, 수정함 16, FAIL 0, 미확인 7과 분야별 항목 수, 기능 검증 수](docs/screenshots/readme/trust.png) |
 
 ![로그인 화면. 왼쪽 남색 면에 제품 이름과 육각 문양, 오른쪽에 로그인 칸](docs/screenshots/readme/login.png)
 
@@ -123,7 +124,7 @@ flowchart LR
 | 수집 범위 확장 | 2026-12-14 · `949c462` | Windows 4625·4720·4732가 문장·사건으로, 승인 뒤 Windows 방화벽 차단과 180초 뒤 자동 해제(85건 중 84 통과, 1건은 수정 뒤 재확인). Syslog 36줄·JSON 3줄 실수신. 제품이 없는 새 VM에 저장소만으로 약 5분 설치 |
 | 3노드 측정 | 2026-12-14 · `949c462` | SOC + Linux + Windows 5분: 가용 메모리 최저 1,823 MiB, OOM 0, 반입 지연 p95 1.3초 (부하 한계는 재지 않음) |
 | 기능 전수 검증 | 2026-12-14 · `ef5092f` | 미검증 행을 실제 엔진·로그로 실검증 **57건 통과**, 결함 4건 수정. 67행 중 56행 `VERIFIED` |
-| 보안 검증 | 2026-12-14 · `9c2b2dc`, `d963c40` | **176항목: PASS 153 · 수정함 15 · FAIL 0 · 미확인 8** |
+| 보안 검증 | 2026-12-14 · `9c2b2dc`, `d963c40` | **176항목: PASS 153 · 수정함 16 · FAIL 0 · 미확인 7** (의존성 버전·해시 고정은 같은 날 뒤에 반영) |
 | UI/UX 재설계 회귀 | 2026-12-14 · `56a9fb1` | 화면 감사 지적 30묶음 → 2(둘 다 로그 원문에 든 한글), 동작 회귀 207/207, 자동 테스트 80건 |
 
 **검증하지 않은 것**: 실제 외부 센서(Suricata·방화벽 장비), Sysmon 이벤트 수집(설치 부담만 측정), 외부 제품 연동, Anthropic API·OpenAI 호환 Provider, 8시간 연속 실행, 보존 기한이 지난 실제 로그의 삭제, 재부팅 뒤 복원, 3노드 부하 한계, 방화벽이 꺼진 Windows에서의 차단 판정, 수동 침투 테스트·외부 감사.
@@ -135,10 +136,10 @@ flowchart LR
 보안 검사 결과를 점수 하나로 요약하지 않고, **무엇을 검사했고 무엇을 고쳤으며 무엇을 검사하지 못했는지** 공개합니다. 이 기록은 안전을 보장하는 인증이 아닙니다.
 
 - **검사 범위(176항목)**: 접근(권한·세션·로그인·CSRF) 45, 입력 검증 18, 실행 중 콘솔에 보낸 요청 20, 비밀값 23, 의존성 2, 소스 점검 15, 악성코드·파일 목록 6, 네트워크 7, 서비스 권한 10, 무결성 7, SOC 특화 23(데이터 6·SOAR 10·AI 7).
-- **판정**: PASS 153, 수정함 15, FAIL 0, 미확인 8. pip-audit는 설치된 패키지 33개에서 알려진 취약점 0, bandit는 HIGH 0이었습니다.
-- **고친 것**: 검증 도구가 비밀번호를 sudo 로그에 남기던 것(값 교체로 무효화), 차단 대상 검사 우회(`0`·`00`·`all`·IPv4 매핑 주소), 요청 본문 크기 제한 없음, 저장 뒤 바깥 주소로 이동, 숫자 자리의 잘못된 값에 500, systemd 격리 부족, 고칠 수 있던 감사 기록, 꺼져 있던 호스트 방화벽.
+- **판정**: PASS 153, 수정함 16, FAIL 0, 미확인 7. pip-audit는 설치된 패키지 33개에서 알려진 취약점 0, bandit는 HIGH 0이었습니다.
+- **고친 것**: 검증 도구가 비밀번호를 sudo 로그에 남기던 것(값 교체로 무효화), 차단 대상 검사 우회(`0`·`00`·`all`·IPv4 매핑 주소), 요청 본문 크기 제한 없음, 저장 뒤 바깥 주소로 이동, 숫자 자리의 잘못된 값에 500, systemd 격리 부족, 고칠 수 있던 감사 기록, 꺼져 있던 호스트 방화벽, 범위로만 적혀 있던 의존성(버전과 sha256 해시로 고정).
 - **SOC 특화 확인**: 로그에 심은 지시문이 AI 분석을 거쳐 대응을 일으키지 못함(문구 1종, Provider 1개로 확인). 승인 뒤 실행 대상을 바꾸면 실행이 거부됨. viewer는 원본 로그를 볼 수 없고 원본 열람은 감사 기록에 남음.
-- **확인하지 못한 것(8건)**: 백신 검사, 자동 스캐너(ZAP 등), Connector 주소 검사와 접속 사이의 DNS 변경, 의존성 버전 고정·해시 검증, 다른 장비에서 본 열린 포트, DB 파일을 직접 고친 경우의 감지, 다른 주입 문구·다른 모델, 여러 주소에서 나눠 보내는 비밀번호 대입.
+- **확인하지 못한 것(7건)**: 백신 검사, 자동 스캐너(ZAP 등), Connector 주소 검사와 접속 사이의 DNS 변경, 다른 장비에서 본 열린 포트, DB 파일을 직접 고친 경우의 감지, 다른 주입 문구·다른 모델, 여러 주소에서 나눠 보내는 비밀번호 대입.
 
 기본 원칙:
 
@@ -161,6 +162,7 @@ SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아�
 | **12-14** 수집 확장 | Windows 에이전트, Syslog·JSON, 새 VM 설치, 3노드 측정, Sysmon 설치 부담 측정 | Windows 방화벽 차단과 자동 해제, 새 설치 약 5분 |
 | **12-14** 기능 전수 검증 | 미검증 23행을 실제 엔진으로 확인 | 23행 → 11행, 결함 4건 수정 |
 | **12-14** 보안 검증 | 13개 분야 176항목, 검증 상태 화면 | 결함 7건과 호스트 방화벽 수정, FAIL 0 |
+| **12-14** 개발 도구 보완 | 의존성 33개를 버전·해시로 고정, 개발·검증 도구 문서 | 새 환경에 해시 검증 설치 뒤 테스트 80건, 해시를 바꾼 파일은 설치 거부 |
 | **12-14** UI/UX 재설계 | 로그인 화면, 화면 감사, 상단·메뉴 브랜드 통일, 개요 화면 재배치 | 감사 지적 30묶음 → 2, 회귀 207/207 |
 | **12-14** GitHub 공개 | gitleaks로 전체 이력 검사 뒤 공개, README 정리 | 유출 0 |
 
@@ -171,7 +173,7 @@ SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아�
 | 단계 | 작업 | 상태 |
 | --- | --- | --- |
 | 01 | Core Product Development | Completed |
-| 02 | Development Environment | Partial. 화면 동작 검증을 대신 수행. 개발·검증 도구 정리는 06 전에 필요한 것만 보완 |
+| 02 | Development Environment | Completed (필요한 것만: 의존성 고정, 개발·검증 도구 문서. CI는 없음) |
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
@@ -253,7 +255,7 @@ sudo ufw enable
 ### 개발 실행
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt && .venv/bin/pip install pytest
 .venv/bin/python -m pytest tests -q                       # Fixture 기반 테스트(실연동 증거 아님)
 
 # 개발 서버(https://127.0.0.1:8443). var/는 저장소에 없으므로 인증서와 설정을 먼저 만든다
@@ -271,13 +273,13 @@ HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 첫 실행 때 var
 | [기능 인벤토리](docs/FEATURE_INVENTORY.md) · [테스트 보고](docs/TEST_REPORT.md) | 기능별 상태와 증거 위치 |
 | [보안 검사 항목](docs/SECURITY_CHECKS.md) · [보안 보고](docs/STEP05_REPORT.md) | 176항목 결과, 고친 것, 남긴 것 |
 | [데이터 소스](docs/DATA_SOURCES.md) · [플레이북](docs/PLAYBOOKS.md) · [Connector 계약](docs/CONNECTOR_CONTRACT.md) | 로그 소스 연결, 대응 정의, 외부 제품 연동 규격 |
-| [환경](docs/ENVIRONMENT.md) · [UI 전·후](docs/UI_BEFORE_AFTER.md) · [개발 지시서 v1.3](docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md) | 실습 환경, 화면 변경 기록, 요구사항 |
+| [개발과 검증 도구](docs/DEVELOPMENT.md) · [환경](docs/ENVIRONMENT.md) · [UI 전·후](docs/UI_BEFORE_AFTER.md) · [개발 지시서 v1.3](docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md) | 개발 준비와 점검 도구, 실습 환경, 화면 변경 기록, 요구사항 |
 
 `evidence/`에는 검증 때 남긴 출력과 화면이 있습니다. 실습망의 사설 주소(192.168.111.0/24), VM 호스트 이름, 시험 계정으로 만든 로그 발췌가 들어 있고 비밀값은 없습니다.
 
 ## 라이선스와 고지
 
-SOC Nexus 자체의 라이선스는 아직 정하지 않았습니다. 서드파티 구성 요소와 상표 고지는 [NOTICE](NOTICE)에 있습니다.
+SOC Nexus는 [Apache License 2.0](LICENSE)으로 배포합니다. 서드파티 구성 요소는 각자의 라이선스를 따르며, 목록과 상표 고지는 [NOTICE](NOTICE)에 있습니다.
 
 - **Wazuh**는 GNU GPL v2로 배포됩니다. 이 저장소는 Wazuh를 포함하거나 재배포하지 않으며, 설치 절차가 Wazuh 공식 저장소에서 Manager와 에이전트를 내려받습니다. SOC Nexus는 Wazuh가 쓴 로그 파일과 Server API를 통해서만 Wazuh와 통신합니다.
 - Wazuh, Microsoft Windows·Sysmon, Ubuntu, Claude·Anthropic, MITRE ATT&CK, Suricata 등 이 문서에 나온 이름은 각 소유자의 상표입니다. SOC Nexus는 이들과 제휴·후원 관계가 없습니다.

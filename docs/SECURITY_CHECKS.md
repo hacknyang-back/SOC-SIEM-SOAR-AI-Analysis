@@ -136,7 +136,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 항목 | 결과 | 확인한 날 | 근거 |
 |---|---|---|---|
 | 설치된 가상환경의 패키지 33개에 알려진 취약점이 없음(pip-audit) | PASS | 2026-12-14 | `pip-audit.json` |
-| 의존성 버전 고정·해시 검증 | 미확인 — requirements.txt가 범위 지정. STEP 06에서 고정 | - | - |
+| 의존성 33개가 모두 정확한 버전과 sha256 해시로 고정됨(requirements.txt) | 수정함 — STEP 02 보완: pip-compile로 버전·해시 고정 | 2026-12-14 | `pip-audit.json` |
 
 ## SAST (소스 점검)
 

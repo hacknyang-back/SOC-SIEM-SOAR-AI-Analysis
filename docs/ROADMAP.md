@@ -6,7 +6,7 @@ SOC는 다른 HackNyang 제품의 로그와 경보를 모으는 허브입니다.
 진행 현황
 STEP	단계	상태
 01	Core Product Development	✅ 완료
-02	Development Environment	⚠️ 부분 완료 (실제로는 화면 동작 검증을 수행. 도구 정리는 06 전에 보완)
+02	Development Environment	✅ 완료 (화면 동작 검증 + 12-14 보완: 의존성 버전·해시 고정, docs/DEVELOPMENT.md. CI는 없음)
 03	Enterprise UI/UX Redesign	✅ 완료 (2026-12-14: 로그인 재설계, 화면 감사, 브랜드 통일, 개요 화면 재배치, 커밋 56a9fb1. STEP 03 이름으로 먼저 한 수집 확장도 완료)
 04	Deep Functional Audit & Remediation	✅ 완료 (기능 56/67 VERIFIED, 결함 4건 수정, 커밋 ef5092f)
 05	Security Assurance & Trust Center	✅ 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8, 커밋 9c2b2dc·d963c40)
