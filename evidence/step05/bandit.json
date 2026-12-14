@@ -1,0 +1,345 @@
+{
+ "metrics": {
+  "CONFIDENCE.HIGH": 18,
+  "CONFIDENCE.LOW": 10,
+  "CONFIDENCE.MEDIUM": 13,
+  "CONFIDENCE.UNDEFINED": 0,
+  "SEVERITY.HIGH": 0,
+  "SEVERITY.LOW": 20,
+  "SEVERITY.MEDIUM": 21,
+  "SEVERITY.UNDEFINED": 0,
+  "loc": 4408,
+  "nosec": 0,
+  "skipped_tests": 0
+ },
+ "results": [
+  {
+   "filename": "./scripts/bench.py",
+   "line_number": 35,
+   "test_id": "B311",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "./scripts/bench.py",
+   "line_number": 109,
+   "test_id": "B311",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "./scripts/workload.py",
+   "line_number": 12,
+   "test_id": "B404",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "./scripts/workload.py",
+   "line_number": 41,
+   "test_id": "B101",
+   "test_name": "assert_used",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "./scripts/workload.py",
+   "line_number": 57,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "./scripts/workload.py",
+   "line_number": 57,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 7,
+   "test_id": "B404",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 24,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 73,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 96,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 96,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 227,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 227,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 230,
+   "test_id": "B607",
+   "test_name": "start_process_with_partial_path",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 230,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "scripts/security/host_checks.py",
+   "line_number": 278,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/ai.py",
+   "line_number": 12,
+   "test_id": "B404",
+   "test_name": "blacklist",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "soc/ai.py",
+   "line_number": 132,
+   "test_id": "B603",
+   "test_name": "subprocess_without_shell_equals_true",
+   "issue_severity": "LOW",
+   "issue_confidence": "HIGH"
+  },
+  {
+   "filename": "soc/ai.py",
+   "line_number": 202,
+   "test_id": "B106",
+   "test_name": "hardcoded_password_funcarg",
+   "issue_severity": "LOW",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/ai.py",
+   "line_number": 203,
+   "test_id": "B106",
+   "test_name": "hardcoded_password_funcarg",
+   "issue_severity": "LOW",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/ai.py",
+   "line_number": 204,
+   "test_id": "B106",
+   "test_name": "hardcoded_password_funcarg",
+   "issue_severity": "LOW",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/correlate.py",
+   "line_number": 80,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/correlate.py",
+   "line_number": 84,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/routes/invest.py",
+   "line_number": 102,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/routes/invest.py",
+   "line_number": 294,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/routes/ops.py",
+   "line_number": 43,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/routes/respond.py",
+   "line_number": 65,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/routes/system.py",
+   "line_number": 122,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 87,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 123,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 137,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 150,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 163,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 174,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 182,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 187,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "MEDIUM"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 269,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 282,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 290,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/store.py",
+   "line_number": 336,
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "LOW"
+  },
+  {
+   "filename": "soc/webcore.py",
+   "line_number": 245,
+   "test_id": "B704",
+   "test_name": "markupsafe_markup_xss",
+   "issue_severity": "MEDIUM",
+   "issue_confidence": "HIGH"
+  }
+ ]
+}
