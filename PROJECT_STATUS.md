@@ -2,6 +2,12 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
+## 단계 순서 (2026-12-14 사용자 결정)
+지시서 16절의 STEP 02(개발·검증 도구 정리)와 STEP 03(Enterprise UI/UX Redesign)은 수행한 적이 없다. 아래 "STEP 02", "STEP 03"은 사용자가 따로 준 지시였다. 남은 순서: **STEP 05(보안 검사·Trust Center) → 지시서 STEP 03(UI/UX 재설계) → STEP 06(릴리스)**. 지시서 STEP 02는 STEP 06 전에 필요한 것만 같이 정리한다.
+
+## STEP 05 — Security Assurance & Trust Center (2026-12-14 시작, **진행 중**)
+범위는 사용자 승인: `docs/superpowers/specs/2026-12-14-step05-security-assurance-design.md`. 제약은 STEP 03과 같다(8시간 실행 안 함, push 안 함, 비밀값 출력 금지, 서브에이전트는 꼭 필요할 때만).
+
 ## STEP 04 — Deep Functional Audit & Remediation (2026-12-14, **끝. 다음 지시 대기**)
 지시서 16절의 단계표 기준(기능 인벤토리 기반 실검증·수정). 지시서에는 한 줄뿐이라 범위를 이렇게 잡았다: `docs/FEATURE_INVENTORY.md`에서 VERIFIED가 아닌 23행을 실제 엔진·실제 로그로 확인하고, 나온 결함을 고치고, 회귀를 본다. STEP 03의 제약(8시간 실행 안 함, push 안 함, 비밀값 출력 금지)은 그대로 지켰다. 상세: `docs/STEP04_REPORT.md`, 증거: `evidence/step04/`.
 
