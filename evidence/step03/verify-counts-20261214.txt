@@ -1,11 +1,25 @@
-# 12-14 09:37 원본 대조. VM 부팅: 2026-12-13 22:32:12. 12-12·12-13 파일이 없다(VM이 꺼져 있었음) → '반입기가 켜진 채 자정 회전'은 여전히 미검증
-# 원본 줄 수 vs DB 건수 2026-12-14 09:37:35 +0900
+# 12-14 반입기가 켜진 채 겪은 로그 회전 — 원본 대조
+
+상황: 12-11 17:57 이후 이벤트가 없다가 12-14 09:28에 다시 들어온다(VM이 일시 중단됐다가 재개된 것으로 보인다.
+wazuh-manager는 12-11 17:49부터 같은 프로세스다). 재개되며 날짜가 바뀌어 Wazuh가 11일 파일을 gz로 돌리고 14일 파일을 새로 열었다.
+반입기는 12-11 17:50:21에 시작한 같은 프로세스(pid 136748)가 그 회전을 감지해 이어 읽었다. 아래는 그 로그다.
+
+12월 11 17:50:21 dev-linux-01 python[136748]: 2026-12-11 17:50:21,614 hnsoc.ingest INFO ingest started: ['/var/ossec/logs/alerts/alerts.json', '/var/ossec/logs/archives/archives.json']
+12월 14 09:28:18 dev-linux-01 python[136748]: 2026-12-14 09:28:18,460 hnsoc.ingest INFO rotation detected on /var/ossec/logs/alerts/alerts.json (inode 2149321), reopening
+12월 14 09:28:18 dev-linux-01 python[136748]: 2026-12-14 09:28:18,468 hnsoc.ingest INFO rotation detected on /var/ossec/logs/archives/archives.json (inode 2148488), reopening
+
+- 새 파일의 이벤트 가운데 283건은 오늘 09:36:34의 재시작(코드 배포) **전에** 반입됐다. 첫 이벤트 09:28:16 → 반입 09:28:18.
+- 그 뒤 원본 대조(아래): 줄 수 = DB 건수, 중복 0.
+
+한계: 자정을 실제로 넘기며 생긴 회전이 아니라 재개 시점의 날짜 변경으로 생긴 회전이다. 회전 순간에 쓰이던 로그는 거의 없었다(부하 중 회전은 아님).
+
+# 원본 줄 수 vs DB 건수 2026-12-14 09:38:28 +0900
   /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz: 541줄
   /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json.gz: 7771줄
-  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.json: 44줄
-alerts: 원본 8356줄, DB alert 8356건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 46572 inode 2149432 → 일치
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.json: 53줄
+alerts: 원본 8365줄, DB alert 8365건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 55921 inode 2149432 → 일치
   /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz: 7388줄
   /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json.gz: 476541줄
-  /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json: 286줄
-archives: 원본 484215줄, DB event 484215건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 151151 inode 2149319 → 일치
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json: 295줄
+archives: 원본 484224줄, DB event 484224건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 160500 inode 2149319 → 일치
 RESULT PASS
