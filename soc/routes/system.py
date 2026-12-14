@@ -76,6 +76,12 @@ def user_save(ctx: Ctx = Depends(need("admin"))):
                 raise HTTPException(400, "자기 자신이나 마지막 관리자는 비활성화할 수 없습니다")
             c.execute("UPDATE users SET disabled=1-disabled WHERE id=?", (u["id"],))
             c.execute("DELETE FROM sessions WHERE user_id=?", (u["id"],))
+        elif op == "delete":
+            # 감사 기록·사건은 이름을 글자로 담고 있어 계정을 지워도 남는다. 실수로 쓰던 계정을 지우지 않게 비활성 계정만.
+            if not u["disabled"] or u["id"] == ctx.user["id"]:
+                raise HTTPException(400, "비활성화한 계정만 삭제할 수 있습니다")
+            c.execute("DELETE FROM sessions WHERE user_id=?", (u["id"],))
+            c.execute("DELETE FROM users WHERE id=?", (u["id"],))
         elif op == "reset":
             new_pw = secrets.token_urlsafe(10) + "!1"
             auth.set_password(c, u["id"], new_pw, must_change=1)
@@ -87,7 +93,7 @@ def user_save(ctx: Ctx = Depends(need("admin"))):
         return render(ctx, "settings.html", users=c.execute("SELECT * FROM users ORDER BY id").fetchall(),
                       retention={**cfg["retention"], **auth.setting(c, "retention", {})}, cfg=cfg, backups=backups,
                       w=state["wazuh"], totals=store.totals(c), new_pw=(username, new_pw))
-    return go("/settings", "사용자 정보를 저장했습니다")
+    return go("/settings", "사용자를 삭제했습니다" if op == "delete" else "사용자 정보를 저장했습니다")
 
 
 @router.post("/settings/retention")

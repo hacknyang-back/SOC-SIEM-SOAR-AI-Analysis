@@ -78,6 +78,7 @@ sudo ufw enable
 | 명령 | 설명 |
 |---|---|
 | `soc-ctl status` | 서비스·포트·메모리·디스크 |
+| `sudo soc-ctl passwd <아이디>` | 콘솔 계정의 비밀번호를 서버에서 다시 정함(관리자 비밀번호를 잃었을 때). 값은 화면에 보이지 않고 감사 기록에 남음 |
 | `soc-ctl backup [--with-events]` / `soc-ctl restore <파일>` | SQLite 온라인 백업과 복구(복구 전 상태는 보관) |
 | `scripts/verify_slice.sh` | 실제 로그 한 줄이 이벤트·경보로 들어오는지 확인 |
 | `sudo python3 scripts/verify_counts.py` | Wazuh가 쓴 줄 수(회전·압축본 포함)와 DB 건수 대조 |

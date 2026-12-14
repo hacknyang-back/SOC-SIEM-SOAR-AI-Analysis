@@ -43,6 +43,16 @@ def set_password(c, user_id, password, must_change=0):
     c.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
 
 
+def reset_password(c, username, password):
+    """서버에서 하는 재설정(soc-ctl passwd). 콘솔에 들어갈 수 없을 때의 유일한 복구 경로라 root만 부를 수 있게 둔다."""
+    u = c.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
+    err = "사용자가 없습니다." if not u else check_password_policy(password)
+    if err:
+        raise ValueError(err)
+    set_password(c, u["id"], password)
+    audit(c, "soc-ctl", "user.password_reset", username, {"via": "server"}, actor_type="system")
+
+
 def locked(key):
     f = _fails.get(key)
     return bool(f and f[0] >= MAX_FAILS and time.time() - f[1] < LOCK_SECONDS)
@@ -114,3 +124,13 @@ def setting(c, key, default=None):
 
 def set_setting(c, key, value):
     c.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (key, json.dumps(value, ensure_ascii=False)))
+
+
+if __name__ == "__main__":      # soc-ctl passwd <아이디>: 새 비밀번호는 표준 입력으로만 받는다(명령 인자·환경에 남지 않게)
+    import sys
+    from . import config, db
+    try:
+        reset_password(db.open_soc(config.load()["soc_db"]), sys.argv[2], sys.stdin.readline().rstrip("\n"))
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"{sys.argv[2]}: 비밀번호를 바꿨습니다. 열려 있던 세션은 모두 종료됐습니다.")

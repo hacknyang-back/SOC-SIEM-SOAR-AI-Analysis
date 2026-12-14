@@ -390,3 +390,21 @@ def test_trust_shows_security_checks(site, tmp_path):
     assert "보안 검사" in page and "docs/SECURITY_CHECKS.md" in page and "FEATURE_INVENTORY.md" in page
     assert f'<b>{real["PASS"]}</b>' in page and f'<b>{real["미확인"]}</b>' in page
 
+
+
+def test_admin_deletes_only_disabled_accounts(site):
+    """시험 계정을 지울 길이 없어 비활성 계정이 쌓였다. 비활성화한 계정만, 자기 자신이 아닐 때만 지운다."""
+    from soc import auth
+    a, c = site["admin"], site["db"]
+    auth.create_user(c, "temp1", PW, "viewer")
+    uid = c.execute("SELECT id FROM users WHERE username='temp1'").fetchone()[0]
+    post = lambda cl, **d: cl.post("/settings/users", data={"_csrf": cl.csrf, **d})
+    assert post(site["analyst"], op="delete", id=uid).status_code == 403
+    assert post(a, op="delete", id=uid).status_code == 400                      # 아직 활성: 거부
+    assert post(a, op="delete", id=1).status_code == 400                        # 자기 자신
+    assert post(a, op="disable", id=uid).status_code == 303
+    assert post(a, op="delete", id=uid).status_code == 303
+    assert not c.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone()
+    assert not c.execute("SELECT 1 FROM sessions WHERE user_id=?", (uid,)).fetchone()
+    assert c.execute("SELECT target FROM audit WHERE action='user.delete'").fetchone()[0] == "temp1"
+    assert "temp1" not in a.get("/settings").text

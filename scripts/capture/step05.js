@@ -3,7 +3,7 @@
 //   authz 역할별 경로 권한 / sess 세션 / csrf / tls 헤더·TLS / body 큰 요청 본문 / login 로그인 제한(잠금 해제까지 5분 대기, S5_WAIT_UNLOCK=0이면 생략)
 //   inj 검색·필터 주입 / path 경로·YAML·CSV / ssrf 바깥 주소 등록 / xss 로그·입력에 심은 HTML(브라우저, 시험 사건은 test로 종료)
 //   data 원본 열람·내보내기 감사 / soar 보호 대상·승인 고정(차단은 실행하지 않음) / ai 로그에 심은 지시문(실제 AI 요청 1회)
-// 바꾸는 것: 시험 계정 s5-viewer·s5-analyst·s5-responder(끝에 비활성화, 'off' 단계). 비밀번호·토큰 값은 찍지 않는다.
+// 바꾸는 것: 시험 계정 s5-viewer·s5-analyst·s5-responder(어떤 단계를 돌리든 끝에 삭제). 비밀번호·토큰 값은 찍지 않는다.
 const fs = require('fs');
 const tls = require('tls');
 const https = require('https');
@@ -610,6 +610,8 @@ const steps = {
     // 호스트 점검(sudo -u nobody …)이 만든 사건: 제목으로만 고른다
     const mine = db('soc', "SELECT id FROM incidents WHERE status!='closed' AND (title LIKE '%000/nobody%' OR title LIKE '%000/rule:40101%')").map(r => r.id);
     for (const id of mine) await post(S.analyst, `/incidents/${id}/update`, { op: 'status', status: 'closed', classification: 'test', reason: 'S5점검: 호스트 점검(nobody 계정으로 읽기 시도)이 만든 사건' });
+    // 그 사건에 묶인 경보(rule 40101, 이 VM)는 사건을 닫아도 '신규'로 남아 경보 센터에 쌓인다. 최근 1시간 것만 닫는다.
+    await post(S.analyst, '/alerts/bulk', { op: 'closed', group: '40101|000', range: '1h' });
     note('화면', '정리: 호스트 점검이 만든 사건을 test로 종료', db('soc', "SELECT id FROM incidents WHERE status!='closed' AND (title LIKE '%000/nobody%' OR title LIKE '%000/rule:40101%')").length === 0, mine.join(',') || '없음');
   },
 
@@ -619,10 +621,11 @@ const steps = {
     for (const name of Object.keys(ACCTS)) {
       const u = one('SELECT id, disabled FROM users WHERE username=?', name);
       if (u.id && !u.disabled) await post(S.admin, '/settings/users', { op: 'disable', id: u.id });
+      if (u.id) await post(S.admin, '/settings/users', { op: 'delete', id: u.id });
     }
-    const left = db('soc', "SELECT username FROM users WHERE username LIKE 's5-%' AND disabled=0").length
+    const left = db('soc', "SELECT username FROM users WHERE username LIKE 's5-%'").length
       + db('soc', "SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.username LIKE 's5-%'").length;
-    note('정리', '시험 계정 3개 비활성화, 남은 세션 0', left === 0, left);
+    note('정리', '시험 계정 3개 삭제, 남은 세션 0', left === 0, left);
   },
 };
 
@@ -642,6 +645,8 @@ const steps = {
       await steps[k](S, pws);
     }
   } finally {
+    // 일부 단계만 돌리거나 중간에 멈춰도 시험 계정을 남기지 않는다
+    if (!only.includes('off')) try { await steps.off(S); } catch (e) { console.error('정리 실패:', e.message); }
     fs.appendFileSync(`${out}/step05-results.tsv`, results.map(r => r.join('\t')).join('\n') + (results.length ? '\n' : ''));
     const fail = results.filter(r => r[0] === 'FAIL').length;
     console.log(`\n확인 ${results.length}건: 통과 ${results.length - fail}, 실패 ${fail}`);

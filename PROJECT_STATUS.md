@@ -42,6 +42,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 - **이 VM에 남긴 것**: systemd 유닛의 격리 지시어, soc.db의 감사 트리거 3개. 검증 계정 비밀번호가 바뀌었다(`/etc/hacknyang-soc/verify-account.pass`).
 - **점검 다시 돌리기**: 보고서 7절. `scripts/capture/run.sh`는 더 이상 sudo의 환경으로 비밀번호를 넘기지 않는다(넘기면 로그에 남는다).
 - **다음 첫 작업**: 지시서 STEP 03(Enterprise UI/UX Redesign). 끝나면 화면 회귀 207건과 `step05.js xss,trust`를 다시 돌린다. 그다음 STEP 02 보완(06 전에 필요한 것만: 의존성 버전 고정 포함) → STEP 06.
+- **12-14 추가**: (1) 경보 센터의 Lv12 "System user successfully logged to the system" 109건은 보안 점검(`host_checks.py`가 `sudo -u nobody cat`으로 비밀 파일 9개를 읽어 보는 확인, 12회 실행)이 만든 것이다. sudo 기록 109줄(호출자 root, 명령 `/usr/bin/cat`, 실행 시각)이 경보와 일치한다. 묶인 사건 5개는 이미 `test`로 종료돼 있었고 경보 109건을 종료로 바꿨다. `step05.js`의 정리가 이제 이 경보도 닫는다. (2) 점검을 일부 단계만 돌리면 `s5-*` 계정이 다시 생겨 활성 상태로 남던 것을 고쳤다: 콘솔에 비활성 계정 삭제를 추가했고(설정 → 사용자, 감사 기록 `user.delete`) 점검은 어떤 단계를 돌리든 끝에 계정을 지운다. (3) 관리자 비밀번호를 잃었을 때의 복구 명령 `sudo soc-ctl passwd <아이디>`를 추가했다(값은 화면·인자·환경에 남지 않음).
 - **12-14 사용자 결정 반영**: ufw 켬(22·8443·1514·1515는 실습망, 514는 db2만. 증거 `evidence/step05/ufw.txt`), 시험 사건 #26~#29 `test`로 종료, 시험 계정 `s5-*` 3개 삭제(감사 기록에 `user.delete`), SOC VM의 `~/.ssh/hnsoc_step03` 키와 known_hosts 항목 삭제, Syslog 514 유지, db-03은 사용자가 VM째 삭제, winuser 정리 블록은 보류. 사건 #3(12-11, contained)은 열린 채로 있다.
 
 ## STEP 04 — Deep Functional Audit & Remediation (2026-12-14, **끝. 다음 지시 대기**)

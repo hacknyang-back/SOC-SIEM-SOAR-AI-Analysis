@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>}
+# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>|passwd <아이디>}
 # update는 배포 직전 백업(…-deploy.tar.gz)을 만들고 최근 5개만 남긴다. 개수 변경: sudo HNSOC_DEPLOY_BACKUPS=3 soc-ctl update <소스>
 set -euo pipefail
 APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
@@ -70,5 +70,12 @@ PY
     bash "$src/scripts/install.sh" --no-start
     systemctl restart $UNITS; sleep 4; "$0" status
     ;;
-  *) echo "사용: soc-ctl {start|stop|restart|status|backup [--with-events]|restore <파일>|update <소스 디렉터리>}"; exit 1;;
+  passwd)
+    # 콘솔 계정의 비밀번호를 서버에서 다시 정한다(관리자 비밀번호를 잃었을 때). 값은 화면·명령 인자·환경에 남지 않는다.
+    need_root "$@"; user="${2:?사용: soc-ctl passwd <아이디>}"
+    read -rsp "새 비밀번호(10자 이상, 문자와 숫자/기호): " p1; echo; read -rsp "한 번 더: " p2; echo
+    [ "$p1" = "$p2" ] || { echo "두 값이 다릅니다. 바꾸지 않았습니다." >&2; exit 1; }
+    printf '%s\n' "$p1" | (cd "$APP" && py -m soc.auth passwd "$user")
+    ;;
+  *) echo "사용: soc-ctl {start|stop|restart|status|backup [--with-events]|restore <파일>|update <소스 디렉터리>|passwd <아이디>}"; exit 1;;
 esac

@@ -119,3 +119,22 @@ def test_login_failure_counter_does_not_grow_without_bound(tmp_path, monkeypatch
     auth.login(c, "nobody-later", "x", "203.0.113.10")
     assert len(auth._fails) == 2 and not auth.locked("ip:203.0.113.9")   # 기한이 지난 항목은 지워졌다
 
+
+
+def test_operator_can_reset_a_password_from_the_server(tmp_path, monkeypatch):
+    """관리자 비밀번호를 잃으면 콘솔로는 복구할 길이 없다. 서버에서 soc-ctl passwd로 다시 정한다."""
+    import pytest
+    from soc import auth
+    c = db.open_soc(str(tmp_path / "soc.db"))
+    monkeypatch.setattr(auth, "_fails", {})
+    auth.create_user(c, "admin", "Old-password-1", "admin")
+    assert auth.login(c, "admin", "Old-password-1", "10.0.0.1")[0]
+    for name, pw in (("admin", "short1!"), ("admin", "onlyletterslong"), ("nobody", "New-password-22")):
+        with pytest.raises(ValueError):
+            auth.reset_password(c, name, pw)
+    auth.reset_password(c, "admin", "New-password-22")
+    assert c.execute("SELECT count(*) FROM sessions").fetchone()[0] == 0          # 열려 있던 세션은 끝난다
+    assert auth.login(c, "admin", "Old-password-1", "10.0.0.1")[0] is None
+    assert auth.login(c, "admin", "New-password-22", "10.0.0.1")[0]
+    row = c.execute("SELECT actor, target, detail FROM audit WHERE action='user.password_reset'").fetchone()
+    assert row["target"] == "admin" and "New-password" not in (row["detail"] or "")
