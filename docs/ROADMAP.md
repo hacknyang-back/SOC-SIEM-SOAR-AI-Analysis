@@ -1,0 +1,69 @@
+HackNyang SOC 개발 로드맵 (STEP 01 ~ 13)
+작성: 2026-12-14 · 기준: 지시서 v1.3 16절 단계표 + FAC Aegis·LAC 로드맵 + STEP 04 보고의 남은 항목
+
+SOC는 다른 HackNyang 제품의 로그와 경보를 모으는 허브입니다. 그래서 FAC와 달리 AI를 붙이기 전에 **제품군 연동(STEP 08)**이 먼저입니다.
+
+진행 현황
+STEP	단계	상태
+01	Core Product Development	✅ 완료
+02	Development Environment	⚠️ 부분 완료 (실제로는 화면 동작 검증을 수행. 도구 정리는 06 전에 보완)
+03	Enterprise UI/UX Redesign	❌ 미수행 (실제로는 Windows·Syslog 수집 확장, 새 설치 검증, 3노드 측정을 수행) → 05 다음에 진행
+04	Deep Functional Audit & Remediation	✅ 완료 (기능 55/66 VERIFIED, 결함 4건 수정, 커밋 ef5092f)
+05	Security Assurance & Trust Center	⏭ 다음
+06	Stable Baseline Release (v1.0.0)	예정
+07	GitHub 공개 & README 꾸미기	예정
+08	HackNyang 제품군 연동	예정
+09	Detection Engineering	예정
+10	AI Agent Boarding (+10-A AI 보안 회귀)	예정
+11	Soak & Scale (운영 내구성)	예정
+12	Red Team / Blue Team 통합 실증	예정
+13	Final Security & Regression → AI-Integrated Release (v2.0)	예정
+진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13
+
+STEP별 범위
+01 · Core Product Development ✅
+Wazuh Manager 탐지 엔진, SQLite + FTS5 저장·검색, 한 줄 문장 해석, 사건·위험 점수, SOAR(승인·자동 해제), AI 분석, RAM 4 GiB 검증.
+
+02 · Development Environment ⚠️
+수행한 것: 기존 기능이 화면에서 실제로 동작하는지 검증, 화면 원칙(키보드, 1366×768, 자동 갱신)
+보완할 것: 개발·검증 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차) — 06 전에 필요한 것만
+03 · Enterprise UI/UX Redesign ❌ → 05 다음
+SOC 사용성·디자인 집중 개선, 화면 감사(경로 × 한/영 × Light/Dark × 화면 폭)
+재설계 뒤 화면 회귀 207건 재실행
+참고: STEP 03 이름으로 수행한 수집 확장 작업(Windows 에이전트, Syslog·JSON, 새 설치, 3노드 측정)은 완료
+04 · Deep Functional Audit & Remediation ✅
+66행 중 55행 VERIFIED, 결함 4건 수정, 실검증 57건 + 화면 회귀 207건 + 자동 테스트 55건 통과
+남은 11행: 외부 Connector, FAC Aegis 연동, AI Provider(Anthropic·OpenAI 호환), Scenario 02 실제 센서 / 한 줄 문장·위험 점수 일부 / PLANNED 4개
+05 · Security Assurance & Trust Center ⏭
+공통 검사: 경로 약 70개 역할별 호출, 세션·CSRF·로그인 제한·헤더·입력 검증·SSRF·비밀값·의존성 (FAC처럼 SAST/SCA/비밀/DAST/악성코드/네트워크/행위/무결성/입력/접근 10개 분야)
+SOC 특화: 승인·요청 분리, 마스킹·원본 열람 감사, AI 프롬프트 인젝션이 대응을 일으키지 못하는지, SOAR 보호 대상·승인 뒤 파라미터 고정
+Trust Center: 기존 /trust 화면에 결과·증거 추가
+산출물: docs/STEP05_REPORT.md
+06 · Stable Baseline Release (v1.0.0)
+설치본, SHA-256 무결성, 업그레이드·롤백, README, GitHub Release, AI 연동 이전으로 돌아올 수 있는 기준 태그.
+
+07 · GitHub 공개 & README 꾸미기
+FAC·LAC 형식: 공식 마스코트·브랜드, 화면 갤러리(실제 화면), 무엇이 다른가, 아키텍처, 검증 기록, Security & Trust, 개발 여정, 로드맵, 빠른 시작, NOTICE(Wazuh GPLv2 등 서드파티 라이선스, 상표 고지).
+
+08 · HackNyang 제품군 연동
+FAC Aegis: Suricata EVE·nftables 차단 로그 수집, SOC → FAC 차단 요청 SOAR Action
+LAC: 감사 이력 수집
+KSC Scout 등 나머지 제품 Connector 구현 (지시서의 6개 보안 솔루션 Connector 계약 → 실구현)
+04의 "대상 없음" 미검증 항목 해소
+09 · Detection Engineering
+PLANNED 구현: Sigma 변환, 위협 인텔 피드, 취약점 탐지, 플레이북 드래그 편집기
+한 줄 문장 커버리지 확대, 위험 점수(자산 중요도·취약점 가점) 실증
+Linux 에이전트 설치 스크립트의 비밀번호 인자·authd.pass 문제 수정
+방화벽이 꺼진 Windows에서 차단 오판 방지 경고 문구를 실제 로그로 확인
+10 · AI Agent Boarding
+실제 Anthropic·OpenAI 호환 Provider 연결
+Claude Code·Codex 에이전트가 SOC API를 도구로 사용: 조회 자유, 대응은 승인 후, 모든 행동 감사 기록
+10-A AI 보안 회귀: 로그 속 프롬프트 인젝션, 권한 상승, 마스킹 우회
+11 · Soak & Scale
+8시간 연속 실행, 7일 보존 실삭제, 노드 5~10대·부하 한계 재측정(4 GiB), 재부팅 후 복원, 백업·복원.
+
+12 · Red Team / Blue Team 통합 실증
+KSC Scout 공격 → FAC 차단 → SOC 탐지·사건화·AI 분석 → LAC 복구. 제품군 전체가 한 시나리오로 동작함을 증명.
+
+13 · Final Security & Regression → AI-Integrated Release (v2.0)
+전체 보안 검사·회귀 재실행, Private GitHub 백업, AI 통합 릴리스.

@@ -2,11 +2,29 @@
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 
-## 단계 순서 (2026-12-14 사용자 결정)
-지시서 16절의 STEP 02(개발·검증 도구 정리)와 STEP 03(Enterprise UI/UX Redesign)은 수행한 적이 없다. 아래 "STEP 02", "STEP 03"은 사용자가 따로 준 지시였다. 남은 순서: **STEP 05(보안 검사·Trust Center) → 지시서 STEP 03(UI/UX 재설계) → STEP 06(릴리스)**. 지시서 STEP 02는 STEP 06 전에 필요한 것만 같이 정리한다.
+## 로드맵 (2026-12-14 사용자 작성, `docs/ROADMAP.md`가 원본)
+STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13.**
+
+| STEP | 단계 | 상태 |
+|---|---|---|
+| 01 | Core Product Development | 완료 |
+| 02 | Development Environment | 부분 완료 — "STEP 02" 이름으로 한 일은 화면 동작 검증. 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차)는 06 전에 필요한 것만 |
+| 03 | Enterprise UI/UX Redesign | 미수행 — "STEP 03" 이름으로 한 일은 수집 확장·새 설치·3노드 측정(완료). 05 다음에 진행, 재설계 뒤 화면 회귀 207건 재실행 |
+| 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
+| 05 | Security Assurance & Trust Center | **진행 중** |
+| 06 | Stable Baseline Release (v1.0.0) | 예정 — 설치본, SHA-256 무결성, 업그레이드·롤백, GitHub Release, 기준 태그 |
+| 07 | GitHub 공개 & README | 예정 |
+| 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | 예정 — 04의 "대상 없음" 항목 해소 |
+| 09 | Detection Engineering | 예정 — PLANNED 4개, 위험 점수 실증, Linux 에이전트 설치 스크립트의 비밀번호 인자, 방화벽 꺼진 Windows의 차단 오판 |
+| 10 | AI Agent Boarding (+10-A AI 보안 회귀) | 예정 — 실제 Anthropic·OpenAI 호환 Provider |
+| 11 | Soak & Scale | 예정 — 8시간 연속 실행, 7일 보존 실삭제, 노드 5~10대 |
+| 12 | Red Team / Blue Team 통합 실증 | 예정 |
+| 13 | Final Security & Regression → v2.0 | 예정 |
 
 ## STEP 05 — Security Assurance & Trust Center (2026-12-14 시작, **진행 중**)
-범위는 사용자 승인: `docs/superpowers/specs/2026-12-14-step05-security-assurance-design.md`. 제약은 STEP 03과 같다(8시간 실행 안 함, push 안 함, 비밀값 출력 금지, 서브에이전트는 꼭 필요할 때만).
+범위는 로드맵의 STEP 05: 공통 검사 10개 분야(SAST·SCA·비밀·DAST·악성코드·네트워크·행위·무결성·입력·접근) + SOC 특화(승인·요청 분리, 마스킹·원본 열람 감사, AI 프롬프트 인젝션, SOAR 보호 대상·승인 뒤 파라미터 고정) + `/trust` 화면에 결과·증거 + `docs/STEP05_REPORT.md`. 설계: `docs/superpowers/specs/2026-12-14-step05-security-assurance-design.md`, 계획: `docs/superpowers/plans/2026-12-14-step05-security-assurance.md`. 제약은 STEP 03과 같다(8시간 실행 안 함, push 안 함, 비밀값 출력 금지, 서브에이전트는 꼭 필요할 때만).
+
+- Task 1 끝(커밋 7e99d7e): 경로 71개 × 역할 실호출 17건 통과, 경로 권한 누락 방지 테스트.
 
 ## STEP 04 — Deep Functional Audit & Remediation (2026-12-14, **끝. 다음 지시 대기**)
 지시서 16절의 단계표 기준(기능 인벤토리 기반 실검증·수정). 지시서에는 한 줄뿐이라 범위를 이렇게 잡았다: `docs/FEATURE_INVENTORY.md`에서 VERIFIED가 아닌 23행을 실제 엔진·실제 로그로 확인하고, 나온 결함을 고치고, 회귀를 본다. STEP 03의 제약(8시간 실행 안 함, push 안 함, 비밀값 출력 금지)은 그대로 지켰다. 상세: `docs/STEP04_REPORT.md`, 증거: `evidence/step04/`.

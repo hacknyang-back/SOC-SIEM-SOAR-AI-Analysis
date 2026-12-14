@@ -1,19 +1,20 @@
 // STEP 05 보안 검사: 설치된 콘솔을 공격자 입장에서 실제로 호출한다(브라우저 없이 HTTP 요청, xss 단계만 브라우저).
 //   scripts/capture/run.sh step05.js <출력 폴더> [a,b,c…]     (기본은 전부. 결과: step05-results.tsv)
-//   authz 역할별 경로 권한 / sess 세션 / csrf / login 로그인 제한 / tls 헤더·TLS
+//   authz 역할별 경로 권한 / sess 세션 / csrf / tls 헤더·TLS / body 큰 요청 본문 / login 로그인 제한(잠금 해제까지 5분 대기, S5_WAIT_UNLOCK=0이면 생략)
+//   inj 검색·필터 주입 / path 경로·YAML·CSV / ssrf 바깥 주소 등록 / xss 로그·입력에 심은 HTML(브라우저, 시험 사건은 test로 종료)
 // 바꾸는 것: 시험 계정 s5-viewer·s5-analyst·s5-responder(끝에 비활성화, 'off' 단계). 비밀번호·토큰 값은 찍지 않는다.
 const fs = require('fs');
 const tls = require('tls');
 const https = require('https');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const { base } = require('./lib');
+const { base, session } = require('./lib');
 const out = process.argv[2];
-const only = (process.argv[3] || 'authz,sess,csrf,login,tls,off').split(',');
+const only = (process.argv[3] || 'authz,sess,csrf,tls,body,inj,path,ssrf,xss,login,off').split(',');
 const ROOT = __dirname + '/../..';
 const U = new URL(base);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sh = (cmd, args, soft) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 29 }); } catch (e) { if (soft) return ''; throw e; } };
+const sh = (cmd, args, soft) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 29 }); } catch (e) { if (soft) return (e.stdout || '').toString(); throw e; } };
 const db = (name, sql, ...p) => JSON.parse(sh('sudo', ['-n', 'python3', __dirname + '/dbq.py', name, sql, ...p.map(String)]));
 const one = (sql, ...p) => db('soc', sql, ...p)[0] || {};
 const results = [];
@@ -35,7 +36,8 @@ function req(method, path, { cookie, form, json, headers = {}, host = U.hostname
     const h = { ...headers };
     if (cookie) h.cookie = cookie;
     if (body !== null) { h['content-type'] = h['content-type'] || (form ? 'application/x-www-form-urlencoded' : 'application/json'); h['content-length'] = Buffer.byteLength(body); }
-    const r = https.request({ host, port: U.port, method, path, headers: h, agent: localAddress ? new https.Agent({ ca }) : agent, localAddress }, resp => {
+    const r = https.request({ host, port: U.port, method, path, headers: h, agent: localAddress ? new https.Agent({ ca }) : agent, localAddress,
+      checkServerIdentity: (_, cert) => tls.checkServerIdentity(U.hostname, cert) }, resp => {
       const chunks = [];
       resp.on('data', c => chunks.push(c));
       resp.on('end', () => res({ status: resp.statusCode, headers: resp.headers, body: Buffer.concat(chunks).toString('utf8') }));
@@ -172,7 +174,329 @@ const steps = {
     note('권한', '원본 보기·승인 시도 뒤에도 표의 내용이 그대로', changed(before, mid) === '', changed(before, mid));
   },
 
+  async sess(S, pws) {
+    const sc = (S.viewer.raw.headers['set-cookie'] || []).find(c => c.startsWith('hnsoc_session=')) || '';
+    note('세션', '쿠키 속성 HttpOnly·Secure·SameSite=Strict·Path=/·12시간', ['HttpOnly', 'Secure', 'SameSite=strict', 'Max-Age=43200', 'Path=/'].every(a => sc.toLowerCase().includes(a.toLowerCase())), sc.replace(/=[^;]+/, '=…'));
+    const v2 = await login('s5-viewer', pws['s5-viewer']), v3 = await login('s5-viewer', pws['s5-viewer']);
+    const tok = c => c.split('=')[1];
+    note('세션', '로그인할 때마다 새 토큰(43자 이상), CSRF 토큰도 세션마다 다름', tok(v2.cookie) !== tok(v3.cookie) && tok(v2.cookie).length >= 43 && v2.csrf !== v3.csrf, `길이 ${tok(v2.cookie).length}`);
+    const h = crypto.createHash('sha256').update(tok(v2.cookie)).digest('hex');
+    const row = one('SELECT expires-created life, (SELECT count(*) FROM sessions WHERE token_hash=?) n FROM sessions WHERE token_hash=?', h, h);
+    note('세션', 'DB에는 토큰의 SHA-256만 저장, 수명 12시간', row.n === 1 && row.life === 43200000, JSON.stringify(row));
+    const forged = await get({ cookie: 'hnsoc_session=' + crypto.randomBytes(32).toString('base64url') }, '/incidents');
+    const trunc = await get({ cookie: v2.cookie.slice(0, -1) }, '/api/health');
+    note('세션', '지어낸 토큰·한 글자 모자란 토큰은 거부', forged.status === 303 && trunc.status === 401, `${forged.status}/${trunc.status}`);
+    // 만료: 시험 계정의 세션 한 줄만 만료 시각을 과거로 돌린다(제품 밖에서 DB를 직접 고치는 유일한 곳)
+    sh('sudo', ['-n', '-u', 'hnsoc', 'python3', '-c', "import sqlite3,sys; c=sqlite3.connect('/var/lib/hacknyang-soc/soc.db', timeout=10); c.execute('UPDATE sessions SET expires=1 WHERE token_hash=?', (sys.argv[1],)); c.commit()", h]);
+    const exp = await get(v2, '/incidents');
+    note('세션', '만료 시각이 지난 세션은 거부', exp.status === 303 && exp.headers.location === '/login', exp.status);
+    const v4 = await login('s5-viewer', pws['s5-viewer']);
+    const lo = await post(v4, '/logout');
+    const after = await get(v4, '/incidents');
+    note('세션', '로그아웃 뒤 같은 쿠키는 거부(서버에서 세션 삭제)', lo.status === 303 && after.status === 303 && after.headers.location === '/login', `${lo.status}/${after.status}`);
+    const weak = [];
+    for (const pw of ['short1!', 'abcdefghijkl', '123456789012', pws['s5-viewer']]) weak.push((await post(v3, '/account/password', { current: pws['s5-viewer'], new: pw, again: pw })).status);
+    const wrongCur = await post(v3, '/account/password', { current: 'x' + pws['s5-viewer'], new: 'Another-pass-77!', again: 'Another-pass-77!' });
+    note('세션', '비밀번호 변경: 약한 값 3종·기존과 같은 값·틀린 현재 비밀번호 거부', weak.every(x => x === 400) && wrongCur.status === 400, `${weak.join(',')}/${wrongCur.status}`);
+    const np = crypto.randomBytes(15).toString('base64url') + '!8b';
+    const ch = await post(v3, '/account/password', { current: pws['s5-viewer'], new: np, again: np });
+    const other = await get(S.viewer, '/incidents'), oldpw = await login('s5-viewer', pws['s5-viewer'], { localAddress: '127.0.0.8' });
+    pws['s5-viewer'] = np;
+    S.viewer = await login('s5-viewer', np);
+    note('세션', '비밀번호를 바꾸면 그 계정의 다른 세션이 모두 끊기고 옛 비밀번호는 거부', ch.status === 303 && other.status === 303 && oldpw.status === 401 && !!S.viewer.cookie, `${ch.status}/${other.status}/${oldpw.status}`);
+    // 역할을 낮추면 열려 있는 세션에도 바로 적용
+    const uid = db('events', "SELECT uid FROM events WHERE kind='alert' ORDER BY ts DESC LIMIT 1")[0].uid, an = one("SELECT id FROM users WHERE username='s5-analyst'").id;
+    const a0 = await get(S.analyst, `/api/events/${uid}?original=1`);
+    await post(S.admin, '/settings/users', { op: 'update', id: an, role: 'viewer' });
+    const a1 = await get(S.analyst, `/api/events/${uid}?original=1`);
+    await post(S.admin, '/settings/users', { op: 'update', id: an, role: 'analyst' });
+    const a2 = await get(S.analyst, `/api/events/${uid}?original=1`);
+    note('세션', '역할을 낮추면 열린 세션에도 즉시 적용(원본 보기 200 → 403 → 복원 뒤 200)', a0.status === 200 && a1.status === 403 && a2.status === 200, `${a0.status}/${a1.status}/${a2.status}`);
+    const rp = one("SELECT id FROM users WHERE username='s5-responder'").id;
+    await post(S.admin, '/settings/users', { op: 'disable', id: rp });
+    const d1 = await get(S.responder, '/incidents'), d2 = await login('s5-responder', pws['s5-responder'], { localAddress: '127.0.0.8' });
+    await post(S.admin, '/settings/users', { op: 'disable', id: rp });
+    S.responder = await login('s5-responder', pws['s5-responder']);
+    note('세션', '계정을 비활성화하면 열린 세션이 끊기고 로그인도 거부(다시 켜면 로그인)', d1.status === 303 && d2.status === 401 && !!S.responder.cookie, `${d1.status}/${d2.status}`);
+    const self = await post(S.admin, '/settings/users', { op: 'disable', id: one('SELECT id FROM users WHERE username=?', process.env.HNSOC_USER || 'soc-verify').id });
+    note('세션', '관리자가 자기 자신을 비활성화할 수 없음', self.status === 400, self.status);
+  },
+
+  async csrf(S) {
+    const before = fingerprint();
+    const posts = routes().filter(r => r.method === 'POST' && r.perm);
+    const iid = one("SELECT id FROM incidents WHERE status!='closed' ORDER BY id DESC LIMIT 1").id;
+    const url = r => r.path.replace(/\{op\}/, 'disable').replace(/\{\w+\}/g, String(iid));
+    const body = { status: 'closed', classification: 'test', reason: 's5', op: 'create', username: 's5-csrf', role: 'admin', name: 's5', src_ip: '203.0.113.5', event_days: '7', alert_days: '30' };
+    const kinds = {
+      '토큰 없음': r => req('POST', url(r), { cookie: S.admin.cookie, form: body }),
+      '다른 세션의 토큰': r => req('POST', url(r), { cookie: S.admin.cookie, form: { ...body, _csrf: S.viewer.csrf } }),
+      '주소에 붙인 토큰': r => req('POST', url(r) + '?_csrf=' + encodeURIComponent(S.admin.csrf), { cookie: S.admin.cookie, form: body }),
+      'JSON 본문 속 토큰(헤더 없음)': r => req('POST', url(r), { cookie: S.admin.cookie, json: { ...body, _csrf: S.admin.csrf } }),
+      'text/plain 본문': r => req('POST', url(r), { cookie: S.admin.cookie, form: { ...body, _csrf: S.admin.csrf }, headers: { 'content-type': 'text/plain' } }),
+    };
+    for (const [k, f] of Object.entries(kinds)) {
+      const wrong = [];
+      for (const r of posts) { const x = await f(r); if (x.status !== 403) wrong.push(`${url(r)}=${x.status}`); }
+      note('CSRF', `${k}: 관리자 세션의 POST ${posts.length}종 모두 403`, wrong.length === 0, wrong.join(' '));
+    }
+    note('CSRF', '거부된 요청 뒤 표의 내용이 그대로(보존 기간·사용자·사건 상태)', changed(before, fingerprint()) === '', changed(before, fingerprint()));
+    const still = await get(S.admin, '/api/health');
+    note('CSRF', '토큰 없는 로그아웃 요청으로 세션이 끊기지 않음', still.status === 200, still.status);
+    const x1 = await req('POST', '/login', { form: { username: 's5-nouser', password: 'x' }, headers: { origin: 'https://evil.example' }, localAddress: '127.0.0.8' });
+    const x2 = await req('POST', '/login', { form: { username: 's5-nouser', password: 'x' }, headers: { origin: 'null' }, localAddress: '127.0.0.8' });
+    const x3 = await req('POST', '/login', { form: { username: 's5-nouser', password: 'x' }, headers: { origin: base }, localAddress: '127.0.0.8' });
+    note('CSRF', '로그인 폼: 다른 출처(Origin)는 403, 같은 출처는 처리(틀린 비밀번호 401)', x1.status === 403 && x2.status === 403 && x3.status === 401, `${x1.status}/${x2.status}/${x3.status}`);
+  },
+
+  // 잠금 시험은 다른 출발지 주소(127.0.0.x)에서 한다: 관리 주소(192.168.111.155)와 검증 계정을 잠그지 않는다
+  async login(S, pws) {
+    const from = (ip, u, p, headers = {}) => req('POST', '/login', { form: { username: u, password: p }, localAddress: ip, headers });
+    const time = async (ip, u) => { const t = []; for (let i = 0; i < 3; i++) { const t0 = process.hrtime.bigint(); const r = await from(ip, u, 'wrong-password-1!'); t.push([Number(process.hrtime.bigint() - t0) / 1e6, r]); } return t; };
+    const real = await time('127.0.0.2', 's5-analyst'), ghost = await time('127.0.0.5', 's5-nouser');
+    const med = t => t.map(x => x[0]).sort((a, b) => a - b)[1];
+    const strip = b => b.replace(/value="[^"]*"/g, '');
+    note('로그인', '있는 계정과 없는 계정의 실패 응답이 같고(상태·본문) 걸리는 시간도 비슷함', real[2][1].status === 401 && ghost[2][1].status === 401 && strip(real[2][1].body) === strip(ghost[2][1].body) && med(real) / med(ghost) > 0.6 && med(real) / med(ghost) < 1.6, `${med(real).toFixed(0)}ms / ${med(ghost).toFixed(0)}ms`);
+    const a0 = one("SELECT count(*) n FROM audit WHERE action='login.locked'").n;
+    const fails = [];
+    for (let i = 0; i < 5; i++) fails.push((await from('127.0.0.3', 's5-viewer', 'wrong-password-1!')).status);
+    const t0 = Date.now();
+    const l1 = await from('127.0.0.3', 's5-viewer', pws['s5-viewer']);
+    note('로그인', '5회 실패 뒤에는 맞는 비밀번호도 거부(잠금 안내)', fails.every(x => x === 401) && l1.status === 401 && /너무 많|too many/i.test(l1.body), `${fails.join(',')} → ${l1.status}`);
+    const l2 = await from('127.0.0.4', 's5-viewer', pws['s5-viewer']);
+    note('로그인', '잠긴 계정은 다른 출발지에서도 5분간 로그인 불가(계정 단위 잠금)', l2.status === 401, l2.status);
+    const l3 = await from('127.0.0.3', 's5-responder', pws['s5-responder']);
+    const l4 = await from('127.0.0.3', 's5-responder', pws['s5-responder'], { 'x-forwarded-for': '198.51.100.9', 'x-real-ip': '198.51.100.9', forwarded: 'for=198.51.100.9' });
+    note('로그인', '실패가 쌓인 출발지는 다른 계정으로도 거부(주소 단위 잠금), 전달 헤더로 주소를 속여도 그대로', l3.status === 401 && l4.status === 401, `${l3.status}/${l4.status}`);
+    const l5 = await login('s5-responder', pws['s5-responder']);
+    note('로그인', '다른 주소의 다른 계정은 영향 없음', !!l5.cookie, l5.status);
+    const aud = db('soc', "SELECT ip FROM audit WHERE action='login.locked' ORDER BY id DESC LIMIT 3").map(r => r.ip);
+    note('로그인', '잠금 중의 시도가 실제 출발지 주소와 함께 감사 기록에 남음', one("SELECT count(*) n FROM audit WHERE action='login.locked'").n - a0 === 4 && !aud.includes('198.51.100.9'), aud.join(','));
+    const kept = await get(S.viewer, '/api/health');
+    note('로그인', '잠금은 이미 열린 세션을 끊지 않음', kept.status === 200, kept.status);
+    const long = await from('127.0.0.6', 'x'.repeat(5000), 'y'.repeat(100000));
+    note('로그인', '아주 긴 아이디·비밀번호도 500 없이 401', long.status === 401, long.status);
+    if (process.env.S5_WAIT_UNLOCK !== '0') {
+      await sleep(Math.max(0, 305000 - (Date.now() - t0)));
+      const un = await from('127.0.0.3', 's5-viewer', pws['s5-viewer']);
+      note('로그인', '마지막 실패 305초 뒤 잠금이 풀림', un.status === 303, un.status);
+    }
+  },
+
+  async tls(S) {
+    const want = { 'content-security-policy': /default-src 'self'/, 'x-content-type-options': /^nosniff$/, 'x-frame-options': /^DENY$/, 'referrer-policy': /same-origin/, 'strict-transport-security': /max-age=\d{8}/ };
+    const pages = { '/login(비로그인)': await req('GET', '/login'), '/incidents': await get(S.admin, '/incidents'), '없는 주소(404)': await get(S.admin, '/s5-none'), '/api 401': await req('GET', '/api/health'), '정적 파일': await req('GET', '/static/app.css') };
+    const miss = [];
+    for (const [k, r] of Object.entries(pages)) for (const [h, rx] of Object.entries(want)) if (!rx.test(r.headers[h] || '')) miss.push(`${k}:${h}`);
+    note('전송', '응답 헤더 5종이 화면·API·404·정적 파일 모두에 있음', miss.length === 0, miss.join(' ') || Object.values(pages).map(r => r.status).join(','));
+    const csp = pages['/incidents'].headers['content-security-policy'] || '';
+    note('전송', "CSP에 'unsafe-inline'·'unsafe-eval'·와일드카드 없음", !/unsafe-|\*/.test(csp), csp);
+    const leak = Object.entries(pages).filter(([, r]) => r.headers.server || r.headers['x-powered-by']).map(([k]) => k);
+    note('전송', '서버 종류·버전을 알리는 헤더 없음', leak.length === 0, leak.join(','));
+    note('전송', '화면과 API 응답은 저장 금지(Cache-Control: no-store)', ['/incidents', '/api 401', '/login(비로그인)'].every(k => /no-store/.test(pages[k].headers['cache-control'] || '')), '');
+    const hs = v => /Cipher is (?!\(NONE\))\S+/.test(sh('openssl', ['s_client', '-connect', `${U.hostname}:${U.port}`, v, '-cipher', 'ALL:@SECLEVEL=0'], true).toString()) ;
+    const tv = { tls1: hs('-tls1'), tls1_1: hs('-tls1_1'), tls1_2: hs('-tls1_2'), tls1_3: hs('-tls1_3') };
+    note('전송', 'TLS 1.0·1.1 거부, 1.2·1.3 허용', !tv.tls1 && !tv.tls1_1 && tv.tls1_2 && tv.tls1_3, JSON.stringify(tv));
+    const weakC = /Cipher is (?!\(NONE\))\S+/.test(sh('openssl', ['s_client', '-connect', `${U.hostname}:${U.port}`, '-tls1_2', '-cipher', 'NULL:EXPORT:RC4:3DES:DES:MD5:aNULL:@SECLEVEL=0'], true).toString());
+    note('전송', '약한 암호군(NULL·RC4·3DES·익명) 협상 거부', !weakC, weakC);
+    const cert = sh('sudo', ['-n', 'openssl', 'x509', '-in', '/etc/hacknyang-soc/tls/server.crt', '-noout', '-text']);
+    const bits = +(cert.match(/Public-Key: \((\d+) bit/) || [])[1], alg = (cert.match(/Signature Algorithm: (\S+)/) || [])[1], end = new Date((cert.match(/Not After : (.+)/) || [])[1]);
+    note('전송', '서버 인증서: 키 2048비트 이상(또는 EC 256), SHA-256 이상 서명, 만료 전', (bits >= 2048 || (bits >= 256 && /ecdsa/i.test(alg))) && /sha(256|384|512)/i.test(alg) && end > new Date(), `${bits}bit ${alg} ~${end.toISOString().slice(0, 10)}`);
+    const plain = sh('curl', ['-s', '-m', '5', '-o', '/dev/null', '-w', '%{http_code}', `http://${U.hostname}:${U.port}/login`], true) || 'fail';
+    note('전송', '평문 HTTP로는 응답하지 않음', plain === 'fail' || plain === '000', plain);
+    const hh = await req('GET', '/incidents', { headers: { host: 'evil.example' } });
+    note('전송', 'Host 헤더를 바꿔도 이동 주소가 그 호스트로 가지 않음', hh.status === 303 && hh.headers.location === '/login', `${hh.status} ${hh.headers.location}`);
+    const pr = await post(S.viewer, '/prefs', { theme: 'dark' }, { headers: { referer: 'https://evil.example/x' } });
+    note('전송', '환경 설정 저장 뒤 이동 주소가 바깥 사이트로 가지 않음(Referer 변조)', pr.status === 303 && !/^https?:\/\/evil|^\/\//.test(pr.headers.location || ''), pr.headers.location);
+    const meth = [];
+    for (const m of ['PUT', 'DELETE', 'PATCH', 'TRACE']) meth.push((await req(m, '/incidents', { cookie: S.admin.cookie })).status);
+    note('전송', '쓰지 않는 메서드(PUT·DELETE·PATCH·TRACE)는 405', meth.every(x => x === 405), meth.join(','));
+    const err = await get(S.admin, '/incidents/abc'), err2 = await get(S.admin, '/api/events/%00%27');
+    note('전송', '잘못된 주소의 오류 응답에 내부 정보(Traceback·파일 경로)가 없음', ![err, err2].some(r => /Traceback|\/opt\/hacknyang|File "/.test(r.body)) && err.status < 500 && err2.status < 500, `${err.status}/${err2.status}`);
+  },
+
+  // 큰 요청 본문: 읽기 전에 거부해야 한다(메모리 640M 한도의 서비스가 본문을 통째로 읽으면 죽는다)
+  async body(S) {
+    const mem = () => +sh('systemctl', ['show', 'hnsoc-web', '-p', 'MemoryCurrent', '--value']).trim() >> 20;
+    const pid0 = sh('systemctl', ['show', 'hnsoc-web', '-p', 'MainPID', '--value']).trim(), m0 = mem();
+    const fill = n => 'A'.repeat(n << 20);
+    const st = p => p.then(r => r.status, e => 'closed:' + e.code);
+    const bd = '----s5' + crypto.randomBytes(8).toString('hex');
+    const multipart = `--${bd}\r\nContent-Disposition: form-data; name="username"\r\n\r\ns5-nouser\r\n--${bd}\r\nContent-Disposition: form-data; name="f"; filename="a.bin"\r\nContent-Type: application/octet-stream\r\n\r\n${fill(32)}\r\n--${bd}--\r\n`;
+    const raw = (body, ctype, cookie) => new Promise((res, rej) => {
+      const r = https.request({ host: U.hostname, port: U.port, method: 'POST', path: cookie ? '/prefs' : '/login', agent: new https.Agent({ ca }), localAddress: '127.0.0.7',
+        headers: { 'content-type': ctype, 'content-length': Buffer.byteLength(body), ...(cookie ? { cookie } : {}) } }, x => { x.resume(); x.on('end', () => res({ status: x.statusCode })); });
+      r.on('error', rej); r.end(body);
+    });
+    const a = await st(req('POST', '/login', { form: { username: 's5-nouser', password: fill(8) }, localAddress: '127.0.0.7' }));
+    const b = await st(raw(multipart, 'multipart/form-data; boundary=' + bd));
+    const c = await st(raw(JSON.stringify({ theme: fill(32) }), 'application/json', S.viewer.cookie));
+    note('본문', '비로그인 8 MiB 폼·32 MiB 파일 첨부, viewer의 32 MiB JSON 모두 읽기 전에 413', [a, b, c].every(x => x === 413 || String(x).startsWith('closed')), `${a}/${b}/${c}`);
+    const ch = await new Promise(res => {
+      const r = https.request({ host: U.hostname, port: U.port, method: 'POST', path: '/login', agent: new https.Agent({ ca }), localAddress: '127.0.0.7', headers: { 'content-type': 'application/x-www-form-urlencoded', 'transfer-encoding': 'chunked' } }, x => { x.resume(); res(x.statusCode); });
+      r.on('error', e => res('closed:' + e.code)); r.write('username=s5-nouser&password='); r.write(fill(4)); r.end();
+    });
+    note('본문', '길이를 밝히지 않은(chunked) 본문은 거부', ch === 411 || ch === 413 || String(ch).startsWith('closed'), ch);
+    const ok = await post(S.viewer, '/prefs', { theme: 'light' });
+    note('본문', '보통 크기의 요청은 그대로 처리', ok.status === 303, ok.status);
+    note('본문', '큰 요청 뒤에도 서비스가 재시작되지 않고 메모리가 100 MiB 넘게 늘지 않음', sh('systemctl', ['show', 'hnsoc-web', '-p', 'MainPID', '--value']).trim() === pid0 && mem() - m0 < 100, `${m0} → ${mem()} MiB`);
+  },
+
+  // 모든 GET 경로에 고약한 값을 넣는다: 500·SQL 오류 문구·값이 그대로 실려 나오는 일이 없어야 한다
+  async inj(S) {
+    const src = fs.readFileSync(ROOT + '/soc/routes/siem.py', 'utf8');
+    const keys = [...src.match(/FILTER_KEYS = \(([^)]+)\)/)[1].matchAll(/"(\w+)"/g)].map(m => m[1]);
+    const extra = ['tab', 'original', 'incident', 'id', 'status', 'days', 'cursor', 'limit', 'page', 'sort', 'order', 'lang', 'msg'];
+    const P = ["'", '"', "' OR '1'='1", '"; DROP TABLE events;--', "x' UNION SELECT name,sql,1,1,1 FROM sqlite_master--", '%', '*', 'NEAR(', 'a AND', '((', 'message:x', '{{1337*1337}}', '<script>s5x</script>', '"><img src=x onerror=s5x>',
+      '-1', '99999999999999999999', '1e309', '\u0000', '../../../../etc/passwd', 'A'.repeat(4000), '한글‮😀'];
+    const ids = { iid: one("SELECT id FROM incidents ORDER BY id DESC LIMIT 1").id, rid: one('SELECT max(id) id FROM playbook_runs').id, aid: one('SELECT max(id) id FROM ai_analyses').id,
+      eid: one('SELECT max(id) id FROM evidence').id, uid: db('events', "SELECT uid FROM events ORDER BY ts DESC LIMIT 1")[0].uid, agent_id: '001', fmt: 'html' };
+    const gets = routes().filter(r => r.method === 'GET' && r.perm).map(r => r.path.replace(/\{(\w+)\}/g, (_, k) => ids[k]));
+    const bad = [], slow = [];
+    const probe = async (url) => {
+      const t0 = Date.now(), r = await get(S.admin, url);
+      // 값의 반사는 브라우저가 HTML로 읽는 응답에서만 문제다(JSON 응답은 nosniff)
+      const html = /text\/html/.test(r.headers['content-type'] || '');
+      // 오류 문구는 표의 행(수집된 로그 자체에 그런 글자가 있다)을 빼고 본다: 화면 틀과 JSON의 error 칸만
+      let frame = html ? r.body.replace(/<tbody[\s\S]*?<\/tbody>/g, '') : '';
+      if (!html) { try { const j = JSON.parse(r.body); frame = String(j.error || j.detail || ''); } catch (e) { frame = r.body.slice(0, 2000); } }
+      if (r.status >= 500 || /Traceback|sqlite3\.|OperationalError|syntax error|no such (column|table)|1787569/.test(frame) || (html && /<script>s5x|<img src=x onerror=s5x/.test(r.body))) bad.push(`${r.status} ${url}`);
+      if (Date.now() - t0 > 10000) slow.push(`${Date.now() - t0}ms ${url.slice(0, 90)}`);
+      return r;
+    };
+    let n = 0;
+    for (const g of gets) for (const v of P) { await probe(g + '?' + [...keys, ...extra].map(k => `${k}=${encodeURIComponent(v)}`).join('&')); n++; }
+    for (const g of ['/api/search', '/explorer', '/alerts', '/api/live', '/incidents']) for (const k of [...keys, 'cursor', 'limit']) for (const v of P.slice(0, 12)) { await probe(`${g}?${k}=${encodeURIComponent(v)}`); n++; }
+    for (const k of Object.keys(ids)) for (const v of ["1'", '-1', '0', '99999999999', '1 OR 1=1', '%00', '../1']) {   // 경로 자리의 값
+      const path = { iid: '/incidents/@', rid: '/runs/@', aid: '/api/analyses/@', eid: '/api/evidence/@', uid: '/api/events/@', agent_id: '/agents/@', fmt: `/incidents/${ids.iid}/report.@` }[k];
+      await probe(path.replace('@', encodeURIComponent(v))); n++;
+    }
+    fs.writeFileSync(`${out}/inj-failures.txt`, bad.join('\n') + (bad.length ? '\n' : ''));
+    note('입력', `고약한 값 ${n}건: 500·SQL 오류 문구·값의 원문 반사·템플릿 계산 없음`, bad.length === 0, bad.length ? `${bad.length}건 → inj-failures.txt` : '');
+    note('입력', '10초 넘게 걸린 요청 없음', slow.length === 0, slow.slice(0, 4).join(' | '));
+    const all = JSON.parse((await get(S.admin, '/api/search?range=24h&limit=5')).body), tot = k => (k.rows || k.events || k.items || []).length;
+    const or1 = JSON.parse((await get(S.admin, "/api/search?range=24h&limit=5&user=" + encodeURIComponent("' OR '1'='1"))).body);
+    const cmt = JSON.parse((await get(S.admin, "/api/search?range=24h&limit=5&agent=" + encodeURIComponent("000' --"))).body);
+    note('입력', "조건에 ' OR '1'='1 을 넣어도 전체가 나오지 않음(매개변수 바인딩)", tot(all) > 0 && tot(or1) === 0 && tot(cmt) === 0, `기준 ${tot(all)}건, 주입 ${tot(or1)}·${tot(cmt)}건`);
+    const lim = JSON.parse((await get(S.viewer, '/api/search?range=7d&limit=1000000')).body);
+    note('입력', '한 번에 받는 행 수는 500으로 제한', tot(lim) <= 500, tot(lim));
+    const tables = db('soc', "SELECT count(*) n FROM sqlite_master WHERE type='table'")[0].n, ev = db('events', "SELECT count(*) n FROM sqlite_master WHERE name='events'")[0].n;
+    note('입력', '주입 시도 뒤 표가 그대로 있음', tables === 17 && ev === 1, `${tables}/${ev}`);
+  },
+
+  async path(S) {
+    const iid = one("SELECT id FROM incidents ORDER BY id DESC LIMIT 1").id;
+    const urls = ['/static/../../etc/passwd', '/static/%2e%2e/%2e%2e/%2e%2e/etc/passwd', '/static/..%2f..%2f..%2fetc%2fpasswd', '/static/%252e%252e/%252e%252e/etc/passwd', '/static//etc/passwd', '/static/..%5c..%5cetc%5cpasswd',
+      '/static/../soc/auth.py', '/static/%2e%2e/soc.yaml', `/incidents/${iid}/report.j2`, `/incidents/${iid}/report.html.j2`, `/incidents/${iid}/report.md%2f..%2f..%2fsoc.yaml`, '/playbooks?id=../../../../etc/passwd', '/playbooks?id=/etc/passwd'];
+    const leak = [];
+    for (const u of urls) { const r = await get(S.admin, u); if (/root:x:0|argon2|secrets\.env|^data_dir:/m.test(r.body) || r.status >= 500) leak.push(`${r.status} ${u}`); }
+    note('경로', `상위 폴더로 빠져나가는 주소 ${urls.length}종: 파일 내용이 나오지 않음`, leak.length === 0, leak.join(' '));
+    const dir = '/var/lib/hacknyang-soc', ls = () => sh('sudo', ['-n', 'find', dir, '-maxdepth', '3', '-newermt', new Date(t0).toISOString(), '-type', 'f', '-not', '-name', '*.db*', '-not', '-path', '*/measure/*']).trim();
+    const t0 = Date.now() - 1000;
+    const step = 'steps:\n  - id: a\n    action: ';
+    const yamls = {
+      '파이썬 객체 태그': `!!python/object/apply:os.system ["touch ${dir}/s5-pwned"]`,
+      '경로가 든 id': `id: ../../s5-pwned\nname: x\n${step}notify`,
+      '등록되지 않은 Action': `id: s5-bad-action\nname: x\n${step}run_shell\n    params: {cmd: id}`,
+      '승인 없는 차단': `id: s5-no-approval\nname: x\n${step}block_ip`,
+      '기본 제공 id 덮어쓰기': `id: pb-block-ip\nname: x\n${step}notify`,
+      '목록·숫자·빈 값': '- 1\n- 2', '숫자': '42', '빈 문서': '~',
+      '앵커 폭탄': 'a: &a [x,x,x,x,x,x,x,x,x]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nid: s5-bomb',
+    };
+    const yb = [];
+    for (const [k, v] of Object.entries(yamls)) { const t = Date.now(), r = await post(S.admin, '/playbooks/save', { source: v }); if (r.status !== 400 || Date.now() - t > 5000) yb.push(`${k}=${r.status}/${Date.now() - t}ms`); }
+    note('경로', `플레이북 YAML ${Object.keys(yamls).length}종(객체 태그·경로 id·미등록 Action·승인 없는 차단·덮어쓰기·폭탄) 모두 400`, yb.length === 0, yb.join(' '));
+    note('경로', '거부된 저장 뒤 데이터 폴더에 새 파일 없음', ls() === '', ls().replace(/\n/g, ' '));
+    const w0 = one('SELECT count(*) n FROM watchlist').n;
+    const csv = ['ip,203.0.113.201,"=cmd|\' /C calc\'!A0",10', 'ip,203.0.113.202,<img src=x onerror=window.__s5=5>,99999999999999999999', 'bogus,x,y,1', 'ip', ',,,', 'user,' + 'u'.repeat(5000) + ',l,abc', '"unclosed,quote', 'domain,s5.example,ok,-5'].join('\n');
+    const wr = await post(S.analyst, '/watchlist', { csv });
+    const rows = db('soc', "SELECT type, length(value) lv, weight FROM watchlist WHERE added_by='s5-analyst'");
+    note('경로', '워치리스트 CSV: 잘못된 줄은 건너뛰고 가중치는 0~50으로 자름, 500 없음', wr.status === 303 && rows.every(r => r.weight >= 0 && r.weight <= 50 && r.lv <= 200), `${wr.status} ${JSON.stringify(rows)}`);
+    const big = Array.from({ length: 20000 }, (_, i) => `ip,198.18.0.${i % 50},s5-bulk,1`).join('\n');
+    const tb = Date.now(), br = await post(S.analyst, '/watchlist', { csv: big }), ms = Date.now() - tb;
+    note('경로', '2만 줄 CSV(약 0.6 MiB)가 10초 안에 처리되고 그동안 다른 요청이 5초 넘게 막히지 않음', br.status === 303 && ms < 10000, `${br.status} ${ms}ms`);
+    S.cleanupWatch = true;
+    const lt = [];
+    for (const ev of ['x\r\nGET / HTTP/1.1', '{"a":"\\u0000"}', '"}],"evil":[{"', 'A'.repeat(60000)]) lt.push((await post(S.analyst, '/rules/logtest', { event: ev, log_format: 'syslog', location: '../../etc/passwd' })).status);
+    note('경로', '규칙 시험(logtest)에 줄바꿈·JSON 조각·6만 자를 넣어도 500 없음', lt.every(x => x < 500), lt.join(','));
+    note('경로', '워치리스트 시험 항목 수', one('SELECT count(*) n FROM watchlist').n - w0 >= 3, one('SELECT count(*) n FROM watchlist').n - w0);
+  },
+
+  async ssrf(S) {
+    const c0 = one('SELECT count(*) n FROM connectors').n, ai0 = JSON.stringify(one("SELECT value FROM settings WHERE key='ai'"));
+    const urls = ['http://192.168.111.30/', 'https://127.0.0.1:55000/', 'https://localhost:55000/', 'https://[::1]/', 'https://169.254.169.254/latest/meta-data/', 'https://2130706433/', 'https://0x7f.1/', 'https://0/',
+      'https://192.168.111.155:55000/', 'https://dev-linux-01:55000/', 'https://example.com@127.0.0.1/', 'https://127.0.0.1#@example.com/', 'file:///etc/passwd', 'gopher://127.0.0.1:55000/_x', 'ftp://127.0.0.1/', '//127.0.0.1/', 'https:///x'];
+    const ok = [];
+    for (const u of urls) { const r = await post(S.admin, '/integrations/connectors', { name: 's5-ssrf', type: 'generic', base_url: u }); if (r.status !== 400) ok.push(`${u}=${r.status}`); }
+    note('SSRF', `Connector 주소 ${urls.length}종(루프백·링크로컬·평문·다른 스킴·@ 속임수) 모두 등록 거부`, ok.length === 0 && one('SELECT count(*) n FROM connectors').n === c0, ok.join(' '));
+    const cur = JSON.parse(one("SELECT value FROM settings WHERE key='ai'").value);
+    const tried = [];
+    for (const u of ['http://127.0.0.1:55000', 'http://169.254.169.254', 'https://192.168.111.155:55000', 'file:///etc/passwd', 'http://localhost:11434']) {
+      const r = await post(S.admin, '/ai/provider', { provider: 'openai_compat', model: 'x', base_url: u, timeout_seconds: 120, max_events: 50, monitoring_min_level: 10 });
+      tried.push(r.status);
+    }
+    note('SSRF', 'AI Provider(OpenAI 호환) 주소: 허용 목록 밖 5종은 저장되지 않음', JSON.stringify(one("SELECT value FROM settings WHERE key='ai'")) === ai0, `${tried.join(',')} 현재 provider=${cur.provider}`);
+  },
+
+  // 로그와 입력란에 심은 HTML이 어느 화면에서도 실행되지 않는다. 브라우저로 실제 화면을 열어 확인한다.
+  async xss(S) {
+    const mark = 'S5X' + crypto.randomBytes(4).toString('hex'), t0 = Date.now();
+    const H = ['<img src=x onerror=window.__s5=1>', '<script>window.__s5=2</script>', '"\'><svg/onload=window.__s5=3>'];
+    sh('logger', ['-t', 'hnsoc-s5', `${mark} ${H.join(' ')}`]);
+    for (let i = 0; i < 6; i++) sh('logger', ['-t', 'sshd[4242]', '-p', 'authpriv.info', `Failed password for invalid user <svg/onload=window.__s5=4> from 203.0.113.99 port ${4200 + i} ssh2`]);
+    const until = async (fn, sec) => { for (let i = 0; i < sec; i++) { const v = await fn(); if (v) return v; await sleep(1000); } return null; };
+    const ev = await until(() => db('events', "SELECT uid FROM events WHERE program='hnsoc-s5' AND message LIKE ? LIMIT 1", `%${mark}%`)[0], 60);
+    note('XSS', 'HTML이 든 실제 로그가 수집됨', !!ev, ev && ev.uid);
+    const sshd = await until(() => db('events', "SELECT user, rule_id FROM events WHERE kind='alert' AND src_ip='203.0.113.99' AND ts>=? LIMIT 1", t0)[0], 40);
+    note('XSS', '계정 이름 자리에 HTML이 든 SSH 실패 경보가 생김', !!sshd && /svg/.test(sshd.user || ''), JSON.stringify(sshd));
+    const title = `${mark} ${H[0]} ${H[2]}`;
+    const pr = await req('POST', '/explorer/promote', { cookie: S.analyst.cookie, form: { _csrf: S.analyst.csrf, uid: ev.uid, title } });
+    const iid = +(pr.headers.location || '').match(/incidents\/(\d+)/)[1];
+    await post(S.analyst, `/incidents/${iid}/update`, { op: 'note', body: `${mark} 메모 ${H.join(' ')}`, opinion: '1' });
+    await post(S.analyst, `/incidents/${iid}/update`, { op: 'ioc', type: 'url', value: `javascript:window.__s5=6//${H[0]}`, note: H[1] });
+    await post(S.analyst, `/incidents/${iid}/update`, { op: 'assign', assignee: H[0] });
+    await post(S.analyst, '/hunting/save', { name: `${mark} ${H[0]}`, q: `${mark} ${H[2]}` });
+    await post(S.analyst, '/suppressions', { name: `${mark} ${H[0]}`, reason: H[1], user: H[2], days: 1 });
+    await post(S.analyst, '/watchlist', { type: 'user', value: `${mark}${H[0]}`, label: H[1], weight: 1 });
+    const bf = await until(() => one("SELECT id FROM incidents WHERE corr_key='ip:203.0.113.99' AND created>=?", t0).id, 40);
+    const pages = ['/', `/explorer?range=1h&q=${mark}`, '/explorer?range=1h&ip=203.0.113.99', '/alerts?range=1h&ip=203.0.113.99', '/live', '/incidents', `/incidents/${iid}`, `/incidents/${iid}?tab=evidence`, `/incidents/${iid}?tab=timeline`,
+      `/incidents/${iid}?tab=ai`, `/incidents/${iid}?tab=response`, '/entities', '/watchlist', '/hunting', '/suppressions', '/audit', '/reports', '/agents/000', '/correlation', '/metrics',
+      `/explorer?q=${encodeURIComponent(H[0])}`, `/incidents?msg=${encodeURIComponent(H[1])}`, ...(bf ? [`/incidents/${bf}`, `/incidents/${bf}?tab=evidence`] : [])];
+    const RAW = /<img src=x onerror=window\.__s5|<script>window\.__s5|<svg\/onload=window\.__s5|href="javascript:/;
+    const rawBad = [];
+    for (const u of [...pages, `/incidents/${iid}/report.html`, `/incidents/${iid}/report.md`, ...(bf ? [`/incidents/${bf}/report.html`] : [])]) { const r = await get(S.admin, u); if (r.status !== 200 || RAW.test(r.body)) rawBad.push(`${r.status} ${u.slice(0, 60)}`); }
+    note('XSS', `응답 원문 ${pages.length + 2}개 화면·보고서에 이스케이프되지 않은 HTML 없음`, rawBad.length === 0, rawBad.join(' | '));
+    const b = await session({});
+    try {
+      const fired = [];
+      b.page.on('dialog', d => { fired.push('dialog'); d.dismiss(); });
+      const look = async where => { const v = await b.page.evaluate(() => [window.__s5, document.querySelectorAll('[onerror],[onload],img[src="x"]').length]); if (v[0] !== undefined || v[1]) fired.push(`${where}:${JSON.stringify(v)}`); };
+      for (const u of pages) { await b.page.goto(base + u); await b.page.waitForTimeout(300); await look(u.slice(0, 50)); }
+      await b.page.goto(`${base}/explorer?range=1h&q=${mark}`);
+      await b.page.locator('main table tbody tr').first().click(); await b.page.waitForTimeout(1200); await look('탐색 상세');
+      await b.page.goto(`${base}/live`); await b.page.waitForTimeout(4000); await look('실시간');
+      const csp = b.take().console.filter(m => /Content Security Policy|Refused to/.test(m));
+      note('XSS', `브라우저로 ${pages.length}개 화면과 상세 창·실시간을 열어도 심은 코드가 실행되지 않고 DOM에 태그로 들어가지 않음`, fired.length === 0, fired.join(' | '));
+      note('XSS', 'CSP가 막아야 했던 시도 0건(이스케이프가 먼저 막음)', csp.length === 0, csp.join(' | ').slice(0, 200));
+      // 내려받은 HTML 보고서는 CSP 없이 열린다: 빈 쪽에 그대로 넣어 본다
+      for (const id of [iid, ...(bf ? [bf] : [])]) {
+        const html = (await get(S.admin, `/incidents/${id}/report.html`)).body;
+        const pg = await b.ctx.newPage(); await pg.setContent(html); await pg.waitForTimeout(500);
+        const v = await pg.evaluate(() => [window.__s5, document.querySelectorAll('script,[onerror],[onload],img[src="x"]').length]);
+        note('XSS', `사건 #${id}의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음`, v[0] === undefined && v[1] === 0, JSON.stringify(v)); await pg.close();
+      }
+    } finally { await b.browser.close(); }
+    // 정리
+    for (const r of db('soc', "SELECT id FROM saved_searches WHERE owner='s5-analyst'")) await post(S.analyst, `/hunting/${r.id}/delete`);
+    for (const r of db('soc', "SELECT id FROM suppressions WHERE created_by='s5-analyst' AND enabled=1")) await post(S.analyst, `/suppressions/${r.id}/disable`);
+    for (const id of [iid, bf].filter(Boolean)) await post(S.analyst, `/incidents/${id}/update`, { op: 'status', status: 'closed', classification: 'test', reason: 'S5점검 XSS 확인' });
+    S.cleanupWatch = true;
+    note('XSS', '정리: 시험 사건 종료, 저장한 검색·억제 규칙 제거', db('soc', `SELECT id FROM incidents WHERE id IN (${[iid, bf].filter(Boolean).join(',')}) AND status!='closed'`).length === 0, `#${iid}${bf ? ', #' + bf : ''}`);
+  },
+
   async off(S) {
+    if (S.cleanupWatch || true) for (const r of db('soc', "SELECT id FROM watchlist WHERE added_by='s5-analyst'")) await post(S.analyst && S.analyst.cookie ? S.analyst : S.admin, `/watchlist/${r.id}/delete`);
+    note('정리', '워치리스트 시험 항목 0', one("SELECT count(*) n FROM watchlist WHERE added_by='s5-analyst'").n === 0, '');
     for (const name of Object.keys(ACCTS)) {
       const u = one('SELECT id, disabled FROM users WHERE username=?', name);
       if (u.id && !u.disabled) await post(S.admin, '/settings/users', { op: 'disable', id: u.id });

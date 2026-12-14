@@ -15,3 +15,69 @@ PASS	권한	responder 플래그 없는 analyst의 대응 승인은 403	run 75: 4
 PASS	권한	responder 플래그 없는 analyst의 억제 규칙 승인은 403	403
 PASS	권한	원본 보기·승인 시도 뒤에도 표의 내용이 그대로	
 PASS	정리	시험 계정 3개 비활성화, 남은 세션 0	0
+PASS	세션	쿠키 속성 HttpOnly·Secure·SameSite=Strict·Path=/·12시간	hnsoc_session=…; HttpOnly; Max-Age=43200; Path=/; SameSite=strict; Secure
+PASS	세션	로그인할 때마다 새 토큰(43자 이상), CSRF 토큰도 세션마다 다름	길이 43
+PASS	세션	DB에는 토큰의 SHA-256만 저장, 수명 12시간	{"life":43200000,"n":1}
+PASS	세션	지어낸 토큰·한 글자 모자란 토큰은 거부	303/401
+PASS	세션	만료 시각이 지난 세션은 거부	303
+PASS	세션	로그아웃 뒤 같은 쿠키는 거부(서버에서 세션 삭제)	303/303
+PASS	세션	비밀번호 변경: 약한 값 3종·기존과 같은 값·틀린 현재 비밀번호 거부	400,400,400,400/400
+PASS	세션	비밀번호를 바꾸면 그 계정의 다른 세션이 모두 끊기고 옛 비밀번호는 거부	303/303/401
+PASS	세션	역할을 낮추면 열린 세션에도 즉시 적용(원본 보기 200 → 403 → 복원 뒤 200)	200/403/200
+PASS	세션	계정을 비활성화하면 열린 세션이 끊기고 로그인도 거부(다시 켜면 로그인)	303/401
+PASS	세션	관리자가 자기 자신을 비활성화할 수 없음	400
+PASS	CSRF	토큰 없음: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	다른 세션의 토큰: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	주소에 붙인 토큰: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	JSON 본문 속 토큰(헤더 없음): 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	text/plain 본문: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	거부된 요청 뒤 표의 내용이 그대로(보존 기간·사용자·사건 상태)	
+PASS	CSRF	토큰 없는 로그아웃 요청으로 세션이 끊기지 않음	200
+PASS	CSRF	로그인 폼: 다른 출처(Origin)는 403, 같은 출처는 처리(틀린 비밀번호 401)	403/403/401
+PASS	전송	응답 헤더 5종이 화면·API·404·정적 파일 모두에 있음	200,200,404,401,200
+PASS	전송	CSP에 'unsafe-inline'·'unsafe-eval'·와일드카드 없음	default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+PASS	전송	서버 종류·버전을 알리는 헤더 없음	
+PASS	전송	화면과 API 응답은 저장 금지(Cache-Control: no-store)	
+PASS	전송	TLS 1.0·1.1 거부, 1.2·1.3 허용	{"tls1":false,"tls1_1":false,"tls1_2":true,"tls1_3":true}
+PASS	전송	약한 암호군(NULL·RC4·3DES·익명) 협상 거부	false
+PASS	전송	서버 인증서: 키 2048비트 이상(또는 EC 256), SHA-256 이상 서명, 만료 전	2048bit sha256WithRSAEncryption ~2029-03-14
+PASS	전송	평문 HTTP로는 응답하지 않음	000
+PASS	전송	Host 헤더를 바꿔도 이동 주소가 그 호스트로 가지 않음	303 /login
+FAIL	전송	환경 설정 저장 뒤 이동 주소가 바깥 사이트로 가지 않음(Referer 변조)	https://evil.example/x
+PASS	전송	쓰지 않는 메서드(PUT·DELETE·PATCH·TRACE)는 405	405,405,405,405
+PASS	전송	잘못된 주소의 오류 응답에 내부 정보(Traceback·파일 경로)가 없음	422/404
+FAIL	본문	비로그인 8 MiB 폼·32 MiB 파일 첨부, viewer의 32 MiB JSON 모두 읽기 전에 413	400/401/403
+FAIL	본문	길이를 밝히지 않은(chunked) 본문은 거부	400
+PASS	본문	보통 크기의 요청은 그대로 처리	303
+PASS	본문	큰 요청 뒤에도 서비스가 재시작되지 않고 메모리가 100 MiB 넘게 늘지 않음	146 → 156 MiB
+PASS	로그인	있는 계정과 없는 계정의 실패 응답이 같고(상태·본문) 걸리는 시간도 비슷함	46ms / 46ms
+PASS	로그인	5회 실패 뒤에는 맞는 비밀번호도 거부(잠금 안내)	401,401,401,401,401 → 401
+PASS	로그인	잠긴 계정은 다른 출발지에서도 5분간 로그인 불가(계정 단위 잠금)	401
+PASS	로그인	실패가 쌓인 출발지는 다른 계정으로도 거부(주소 단위 잠금), 전달 헤더로 주소를 속여도 그대로	401/401
+PASS	로그인	다른 주소의 다른 계정은 영향 없음	303
+PASS	로그인	잠금 중의 시도가 실제 출발지 주소와 함께 감사 기록에 남음	127.0.0.3,127.0.0.3,127.0.0.4
+PASS	로그인	잠금은 이미 열린 세션을 끊지 않음	200
+PASS	로그인	아주 긴 아이디·비밀번호도 500 없이 401	401
+PASS	로그인	마지막 실패 305초 뒤 잠금이 풀림	303
+PASS	경로	상위 폴더로 빠져나가는 주소 13종: 파일 내용이 나오지 않음	
+PASS	경로	플레이북 YAML 9종(객체 태그·경로 id·미등록 Action·승인 없는 차단·덮어쓰기·폭탄) 모두 400	
+PASS	경로	거부된 저장 뒤 데이터 폴더에 새 파일 없음	
+PASS	경로	워치리스트 CSV: 잘못된 줄은 건너뛰고 가중치는 0~50으로 자름, 500 없음	303 [{"type":"ip","lv":13,"weight":10},{"type":"ip","lv":13,"weight":50}]
+PASS	경로	2만 줄 CSV(약 0.6 MiB)가 10초 안에 처리되고 그동안 다른 요청이 5초 넘게 막히지 않음	303 2602ms
+PASS	경로	규칙 시험(logtest)에 줄바꿈·JSON 조각·6만 자를 넣어도 500 없음	200,200,200,200
+PASS	경로	워치리스트 시험 항목 수	52
+PASS	SSRF	Connector 주소 17종(루프백·링크로컬·평문·다른 스킴·@ 속임수) 모두 등록 거부	
+PASS	SSRF	AI Provider(OpenAI 호환) 주소: 허용 목록 밖 5종은 저장되지 않음	303,303,303,303,303 현재 provider=claude_cli
+FAIL	입력	고약한 값 1930건: 500·SQL 오류 문구·값의 원문 반사·템플릿 계산 없음	273건 → inj-failures.txt
+PASS	입력	10초 넘게 걸린 요청 없음	
+PASS	입력	조건에 ' OR '1'='1 을 넣어도 전체가 나오지 않음(매개변수 바인딩)	기준 5건, 주입 0·0건
+PASS	입력	한 번에 받는 행 수는 500으로 제한	500
+PASS	입력	주입 시도 뒤 표가 그대로 있음	17/1
+PASS	XSS	HTML이 든 실제 로그가 수집됨	e:60ec3a3397a4d6f96d98b2ca3c8dceb0:33f063cef43b5bf3:12593020
+PASS	XSS	계정 이름 자리에 HTML이 든 SSH 실패 경보가 생김	{"user":"<svg/onload=window.__s5=4>","rule_id":"5710"}
+PASS	XSS	응답 원문 26개 화면·보고서에 이스케이프되지 않은 HTML 없음	
+PASS	XSS	브라우저로 24개 화면과 상세 창·실시간을 열어도 심은 코드가 실행되지 않고 DOM에 태그로 들어가지 않음	
+PASS	XSS	CSP가 막아야 했던 시도 0건(이스케이프가 먼저 막음)	
+PASS	XSS	사건 #45의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음	[null,0]
+PASS	XSS	사건 #44의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음	[null,0]
+PASS	XSS	정리: 시험 사건 종료, 저장한 검색·억제 규칙 제거	#45, #44
