@@ -3,7 +3,7 @@ import json
 import secrets
 import threading
 from datetime import datetime, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, Request
@@ -77,6 +77,20 @@ class Ctx:
     def f(self, key, default=""):
         v = self.form.get(key, default)
         return v.strip() if isinstance(v, str) else v
+
+    def back(self, default="/"):
+        """저장 뒤 돌아갈 주소: Referer가 이 콘솔의 화면일 때만 그 경로로, 아니면 default(바깥 주소로 보내지 않는다)."""
+        u = urlsplit(self.request.headers.get("referer") or "")
+        if u.scheme != "https" or u.netloc != self.request.headers.get("host") or not u.path.startswith("/") or u.path.startswith("//"):
+            return default
+        return u.path + ("?" + u.query if u.query else "")
+
+    def qint(self, key, default, lo, hi):
+        """주소의 숫자 값. 숫자가 아니면 기본값, 범위 밖이면 가장 가까운 끝."""
+        try:
+            return max(lo, min(int(self.request.query_params.get(key, default)), hi))
+        except ValueError:
+            return default
 
 
 def need(perm="read"):

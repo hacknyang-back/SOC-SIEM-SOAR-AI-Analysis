@@ -118,7 +118,7 @@ def audit_log(ctx: Ctx = Depends(need("admin"))):
     if q.get("action"):
         w.append("action LIKE ?"); p.append(q["action"] + "%")
     if q.get("before"):
-        w.append("id<?"); p.append(int(q["before"]))
+        w.append("id<?"); p.append(ctx.qint("before", 0, 0, 1 << 62))
     rows = ctx.db.execute(f"SELECT * FROM audit WHERE {' AND '.join(w)} ORDER BY id DESC LIMIT 200", p).fetchall()
     return render(ctx, "audit.html", rows=rows, q=q)
 
@@ -127,8 +127,12 @@ def audit_log(ctx: Ctx = Depends(need("admin"))):
 LABELS = ("VERIFIED", "IMPLEMENTED", "PARTIAL", "BLOCKED", "NOT TESTED", "PLANNED", "NOT CONNECTED")
 
 
-def feature_inventory():
-    path = config.ROOT / "docs" / "FEATURE_INVENTORY.md"
+SEC_LABELS = ("PASS", "수정함", "FAIL", "미확인")  # docs/SECURITY_CHECKS.md의 결과 열: 통과 / 결함을 찾아 고치고 다시 통과 / 지금도 실패 / 확인하지 못함
+
+
+def feature_inventory(path=None):
+    """'## 제목' 아래의 표를 읽는다(기능 목록과 보안 검사 문서가 같은 모양)."""
+    path = path or config.ROOT / "docs" / "FEATURE_INVENTORY.md"
     sections, cur = [], None
     if not path.exists():
         return sections
@@ -136,22 +140,28 @@ def feature_inventory():
         if line.startswith("## "):
             cur = {"title": line[3:].strip(), "rows": []}
             sections.append(cur)
-        elif cur is not None and line.startswith("|") and not re.match(r"^\|\s*(-|기능)", line):
+        elif cur is not None and line.startswith("|") and not re.match(r"^\|\s*(-|기능|항목)", line):
             cells = [x.strip() for x in line.strip("|").split("|")]
             if len(cells) >= 4:
                 cur["rows"].append(cells)
     return [s for s in sections if s["rows"]]
 
 
-@router.get("/trust")
-def trust(ctx: Ctx = Depends(need())):
-    inv = feature_inventory()
+def tally(inv, labels, col):
+    """라벨별 행 수. 라벨로 시작하지 않는 칸은 그 글자 그대로 따로 센다(통과에 섞이지 않게)."""
     counts = {}
     for s in inv:
         for r in s["rows"]:
-            lab = next((l for l in LABELS if r[2].startswith(l)), r[2])
+            lab = next((l for l in labels if r[col].startswith(l)), r[col])
             counts[lab] = counts.get(lab, 0) + 1
-    return render(ctx, "trust.html", inv=inv, counts=counts, labels=LABELS)
+    return counts
+
+
+@router.get("/trust")
+def trust(ctx: Ctx = Depends(need())):
+    inv, sec = feature_inventory(), feature_inventory(config.ROOT / "docs" / "SECURITY_CHECKS.md")
+    return render(ctx, "trust.html", inv=inv, counts=tally(inv, LABELS, 2), labels=LABELS,
+                  sec=sec, sec_counts=tally(sec, SEC_LABELS, 1), sec_labels=SEC_LABELS)
 
 
 # ---- 학습 센터·실습 랩·보고서 ----------------------------------------------

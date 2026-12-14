@@ -62,6 +62,11 @@ CREATE TABLE IF NOT EXISTS audit(
   id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, actor TEXT NOT NULL,
   actor_type TEXT NOT NULL DEFAULT 'human',   -- human | ai | automation | system
   action TEXT NOT NULL, target TEXT, detail TEXT, ip TEXT);
+-- 감사 기록은 추가만 된다(STEP 05). 제품 코드의 실수·SQL 주입을 막는 것이지, 파일을 직접 고치는 것까지 막지는 못한다
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_replace BEFORE INSERT ON audit WHEN EXISTS(SELECT 1 FROM audit WHERE id=NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alert_state(
   uid TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'new',  -- new|ack|closed|false_positive

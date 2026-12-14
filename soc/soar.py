@@ -32,19 +32,29 @@ class ActionError(Exception):
 
 # ---- 보호 목록: 관리 경로는 서버 측에서 차단 --------------------------------
 def protected_reason(cfg, agent_id=None, ip=None, wazuh=None):
+    """대응 대상이 될 수 없는 이유(없으면 None). 요청할 때와 실행 직전에 같은 검사를 한다.
+    표기를 바꿔 검사를 피하지 못하게 형식부터 본다(STEP 05 실데이터: '0'·'all'·'001,000'·'::ffff:관리주소'가 통과했다)."""
     p = cfg["protected"]
-    if agent_id is not None and (agent_id in p["agents"] or agent_id == "000"):
-        return f"에이전트 {agent_id}는 보호 대상입니다(Manager 자신·관리 경로)."
+    if agent_id is not None:
+        if not re.fullmatch(r"[0-9]{3,}", agent_id):
+            return f"에이전트 번호는 3자리 이상의 숫자 하나여야 합니다: {agent_id!r}"
+        if int(agent_id) == 0 or any(agent_id == a or (a.isdigit() and int(agent_id) == int(a)) for a in p["agents"]):
+            return f"에이전트 {agent_id}는 보호 대상입니다(Manager 자신·관리 경로)."
+        if wazuh and wazuh.agents and not any(a.get("id") == agent_id for a in wazuh.agents):
+            return f"등록되지 않은 에이전트입니다: {agent_id}"
     if ip is not None:
         try:
             addr = ipaddress.ip_address(ip)
         except ValueError:
             return f"IP 형식이 아닙니다: {ip}"
+        if getattr(addr, "ipv4_mapped", None):
+            return f"{ip}는 IPv4 주소를 IPv6로 감싼 표기입니다. IPv4 주소 그대로 적어 주세요."
         if addr.is_loopback or addr.is_unspecified or addr.is_multicast or addr.is_link_local:
             return f"{ip}는 차단할 수 없는 주소입니다."
-        if ip in p["ips"] or any(addr in ipaddress.ip_network(n, strict=False) for n in p["cidrs"]):
+        nets = [ipaddress.ip_network(n, strict=False) for n in p["cidrs"]]
+        if str(addr) in p["ips"] or any(addr.version == n.version and addr in n for n in nets):
             return f"{ip}는 보호 목록(관리 경로)에 있습니다."
-        if wazuh and any(a.get("ip") == ip for a in wazuh.agents):
+        if wazuh and any(a.get("ip") == str(addr) for a in wazuh.agents):
             return f"{ip}는 등록된 에이전트의 주소입니다(관제 경로 보호)."
     return None
 

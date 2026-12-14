@@ -97,6 +97,10 @@ def history():
     tracked = git("ls-files").splitlines()
     risky = [f for f in tracked if re.search(r"(^|/)(\.env|secrets\.env|.*\.pem|.*\.key|.*\.p12|.*\.pfx|id_rsa|id_ed25519|authd\.pass|.*\.pass)$", f)]
     note("비밀", "저장소에 비밀값 파일(.env·키·.pass)이 올라가 있지 않음", not risky, risky or "")
+    # sudo는 --preserve-env로 넘긴 변수의 값을 로그(ENV=…)에 남긴다. 비밀값을 그렇게 넘기는 스크립트가 없어야 한다
+    env = [h for h in grep(r"preserve-env", ("scripts", "deploy"), (".sh", ".py", ".js", ".ps1", "soc-ctl", "measure")) if not h.startswith("scripts/security/static_checks.py")
+           and "넘기지" not in open(os.path.join(REPO, h.split(":")[0]), encoding="utf-8").read().splitlines()[int(h.split(":")[1]) - 1]]
+    note("비밀", "비밀값을 sudo --preserve-env로 넘기는 스크립트가 없음(sudo 로그에 값이 남는다)", not env, env or "")
     ign = open(os.path.join(REPO, ".gitignore"), encoding="utf-8").read()
     note("비밀", ".gitignore가 비밀값·가상환경·작업 폴더를 막음", all(x in ign for x in (".env", ".venv")), "")
 

@@ -7,7 +7,7 @@ import secrets
 import threading
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, config, db, i18n, routes
@@ -16,6 +16,22 @@ from .webcore import COOKIE, ROUTES, Ctx, Redirect, cfg, get_db, need, render, s
 log = logging.getLogger("hnsoc.web")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC Nexus")
 app.mount("/static", StaticFiles(directory=str(config.ROOT / "web" / "static")), name="static")
+
+
+MAX_BODY = 2 << 20  # 가장 큰 정상 요청은 워치리스트 CSV 파일(1 MB에서 자른다)이다
+
+
+@app.middleware("http")
+async def body_limit(request: Request, call_next):
+    """본문을 읽기 전에 크기로 거른다(STEP 05 실데이터: 로그인 전에도 32 MiB 첨부를 끝까지 읽었다).
+    길이를 밝히지 않은(chunked) 본문은 얼마나 올지 알 수 없어 받지 않는다. 밝힌 길이를 넘는 본문은 서버(h11)가 끊는다."""
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        n = request.headers.get("content-length")
+        if n is None:
+            return PlainTextResponse("Length Required", 411)
+        if not n.isdigit() or int(n) > MAX_BODY:
+            return PlainTextResponse("Payload Too Large", 413)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -52,6 +68,12 @@ async def on_http_error(request: Request, exc: HTTPException):
     if not user:
         return login_form(request, str(exc.detail), exc.status_code)
     return render(Ctx(request, user, {}), "error.html", exc.status_code, code=exc.status_code, detail=exc.detail)
+
+
+@app.exception_handler(OverflowError)
+async def on_overflow(request: Request, exc: OverflowError):
+    # SQLite 정수(64비트)에 담지 못하는 수가 주소에 들어온 경우다(STEP 05 실데이터: 500이 났다)
+    return await on_http_error(request, HTTPException(400, "숫자가 너무 큽니다"))
 
 
 # ---- 로그인·계정 ----------------------------------------------------------
@@ -104,6 +126,7 @@ def password_post(ctx: Ctx = Depends(need())):
         return render(ctx, "password.html", 400, error=err)
     auth.set_password(ctx.db, ctx.user["id"], new)
     ctx.audit("password.change")
+    forget_initial_admin(ctx.db)
     resp = RedirectResponse("/login", 303)
     resp.delete_cookie(COOKIE)
     return resp
@@ -111,7 +134,7 @@ def password_post(ctx: Ctx = Depends(need())):
 
 @app.post("/prefs")
 def prefs(ctx: Ctx = Depends(need())):
-    resp = RedirectResponse(ctx.request.headers.get("referer") or "/", 303)
+    resp = RedirectResponse(ctx.back("/"), 303)
     if ctx.f("lang") in ("ko", "en"):
         resp.set_cookie("lang", ctx.f("lang"), max_age=31536000, samesite="strict", secure=True)
     if ctx.f("theme") in ("light", "dark"):
@@ -140,6 +163,16 @@ def bootstrap_admin(c):
     log.warning("initial admin created; password written to %s", path)
 
 
+def forget_initial_admin(c):
+    """초기 관리자가 비밀번호를 바꿨으면 초기 비밀번호 파일을 지운다(값은 이미 무효지만 남길 이유가 없다)."""
+    r = c.execute("SELECT must_change FROM users WHERE username='admin'").fetchone()
+    if r and not r[0]:
+        try:
+            os.unlink(os.environ.get("HNSOC_INITIAL_ADMIN_FILE", os.path.join(cfg["data_dir"], "initial-admin-password")))
+        except FileNotFoundError:
+            pass
+
+
 @app.on_event("startup")
 def startup():
     import anyio.to_thread
@@ -149,6 +182,7 @@ def startup():
         db.init_events(cfg["events_db"], cfg["ingest"]["fts_tokenizer"]).close()
     c = get_db()
     bootstrap_admin(c)
+    forget_initial_admin(c)
     for name in ("wazuh", "correlate", "soar", "ai"):  # 있는 구성요소만 시작
         try:
             mod = importlib.import_module(f"soc.{name}")

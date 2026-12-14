@@ -122,6 +122,7 @@ def secrets():
     streams = {
         "journald(hnsoc-web·hnsoc-ingest, 전체 기간)": cmd_chunks("journalctl", "-u", "hnsoc-web", "-u", "hnsoc-ingest", "--no-pager", "-o", "cat"),
         "journald(모든 유닛, 7일)": cmd_chunks("journalctl", "--since", "-7d", "--no-pager", "-o", "cat"),
+        "git 이력 전체(모든 커밋의 내용)": cmd_chunks("git", "-c", "safe.directory=*", "-C", REPO, "log", "--all", "-p", "--no-color"),
         "events.db(+WAL), 오늘의 alerts.json·archives.json": file_chunks(glob.glob(f"{VAR}/events.db*") + glob.glob("/var/ossec/logs/alerts/alerts.json") + glob.glob("/var/ossec/logs/archives/archives.json")),
     }
     for where, chunks in streams.items():
@@ -230,7 +231,7 @@ def behavior():
            if subprocess.run(["sudo", "-n", "-u", "hnsoc", "cat", p], capture_output=True).returncode == 0]
     note("행위", "서비스 계정은 등록 비밀번호·검증 계정·Wazuh 관리자 비밀번호·CA 개인키를 읽지 못함", not can, can or "")
     sudoers = sh("sudo", "-n", "-l", "-U", "hnsoc")
-    note("행위", "서비스 계정에 sudo 권한이 없음", "not allowed" in sudoers or "허용되지" in sudoers or "may not run" in sudoers or "할 수 없습니다" in sudoers, sudoers.strip().splitlines()[-1][:120] if sudoers.strip() else "")
+    note("행위", "서비스 계정에 sudo 권한이 없음", "not allowed" in sudoers or "허용되지" in sudoers or "허가받지" in sudoers or "may not run" in sudoers or "할 수 없습니다" in sudoers, sudoers.strip().splitlines()[-1][:120] if sudoers.strip() else "")
     shell = pwd.getpwnam("hnsoc").pw_shell
     note("행위", "서비스 계정은 로그인 셸이 없음", shell.endswith(("nologin", "false")), shell)
     for unit in ("hnsoc-web", "hnsoc-ingest"):
@@ -277,9 +278,17 @@ def integrity():
         ok = b.execute("PRAGMA integrity_check").fetchone()[0]
         counts = {t: b.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("users", "incidents", "audit")}
     note("무결성", "가장 최근 백업 묶음을 임시 폴더에 풀어 열 수 있고 내용이 온전함", ok == "ok" and counts["users"] > 0, f"{os.path.basename(latest)} {counts}")
-    cols = [r[1] for r in c.execute("PRAGMA table_info(audit)")]
-    trig = c.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND tbl_name='audit'").fetchone()[0]
-    note("무결성", "감사 기록을 DB에서 직접 고치거나 지우면 감지됨(해시 사슬 또는 차단 트리거)", "hash" in " ".join(cols) or trig > 0, f"열: {','.join(cols)} / 트리거 {trig}")
+    # 실제 DB의 사본(메모리)에 대고 고치기·지우기를 시도한다. 실제 DB는 건드리지 않는다
+    m = sqlite3.connect(":memory:")
+    c.backup(m)
+    refused = 0
+    for sql in ("UPDATE audit SET actor='x' WHERE id=(SELECT max(id) FROM audit)", "DELETE FROM audit WHERE id=(SELECT max(id) FROM audit)",
+                "INSERT OR REPLACE INTO audit(id,ts,actor,action) VALUES ((SELECT max(id) FROM audit),0,'x','y')"):
+        try:
+            m.execute(sql)
+        except sqlite3.DatabaseError:
+            refused += 1
+    note("무결성", "감사 기록은 추가만 됨: DB가 고치기·지우기·덮어쓰기를 거부(한계: DB 파일을 직접 고쳐 트리거를 없애는 것은 감지하지 못함)", refused == 3, f"거부 {refused}/3")
 
 
 if __name__ == "__main__":

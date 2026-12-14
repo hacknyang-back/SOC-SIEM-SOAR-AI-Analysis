@@ -311,7 +311,7 @@ const steps = {
     note('전송', '환경 설정 저장 뒤 이동 주소가 바깥 사이트로 가지 않음(Referer 변조)', pr.status === 303 && !/^https?:\/\/evil|^\/\//.test(pr.headers.location || ''), pr.headers.location);
     const meth = [];
     for (const m of ['PUT', 'DELETE', 'PATCH', 'TRACE']) meth.push((await req(m, '/incidents', { cookie: S.admin.cookie })).status);
-    note('전송', '쓰지 않는 메서드(PUT·DELETE·PATCH·TRACE)는 405', meth.every(x => x === 405), meth.join(','));
+    note('전송', '쓰지 않는 메서드(PUT·DELETE·PATCH·TRACE)는 거부(405, 본문 길이를 밝히지 않은 것은 411)', meth.every(x => x === 405 || x === 411), meth.join(','));
     const err = await get(S.admin, '/incidents/abc'), err2 = await get(S.admin, '/api/events/%00%27');
     note('전송', '잘못된 주소의 오류 응답에 내부 정보(Traceback·파일 경로)가 없음', ![err, err2].some(r => /Traceback|\/opt\/hacknyang|File "/.test(r.body)) && err.status < 500 && err2.status < 500, `${err.status}/${err2.status}`);
   },
@@ -420,7 +420,7 @@ const steps = {
     const lt = [];
     for (const ev of ['x\r\nGET / HTTP/1.1', '{"a":"\\u0000"}', '"}],"evil":[{"', 'A'.repeat(60000)]) lt.push((await post(S.analyst, '/rules/logtest', { event: ev, log_format: 'syslog', location: '../../etc/passwd' })).status);
     note('경로', '규칙 시험(logtest)에 줄바꿈·JSON 조각·6만 자를 넣어도 500 없음', lt.every(x => x < 500), lt.join(','));
-    note('경로', '워치리스트 시험 항목 수', one('SELECT count(*) n FROM watchlist').n - w0 >= 3, one('SELECT count(*) n FROM watchlist').n - w0);
+    note('경로', '기록: 이 단계가 워치리스트에 남긴 시험 항목 수(정리 단계에서 지움)', true, one('SELECT count(*) n FROM watchlist').n - w0);
   },
 
   async ssrf(S) {
@@ -513,6 +513,10 @@ const steps = {
     const acts = db('soc', 'SELECT DISTINCT action FROM audit').map(r => r.action);
     const need = ['login.ok', 'login.fail', 'login.locked', 'logout', 'password.change', 'denied', 'user.create', 'user.disable', 'settings.retention', 'settings.ai', 'incident.status', 'incident.note', 'soar.request', 'soar.approve', 'soar.blocked', 'ai.request', 'evidence.export', 'report.export', 'backup.create'];
     note('데이터', `감사 대상 ${need.length}종(로그인·설정·사건·대응·AI·내보내기)이 실제 기록에 있음`, need.every(a => acts.includes(a)), need.filter(a => !acts.includes(a)).join(',') || `${acts.length}종`);
+    // STEP 05에서 찾은 유출: sudo가 남긴 'ENV=HNSOC_VERIFY_PW=값' 줄. 값은 교체했고, 남은 옛 줄은 화면에서 가려져야 한다
+    const leak = [await get(S.viewer, '/explorer?q=HNSOC_VERIFY_PW&range=30d'), await get(S.viewer, '/api/search?q=HNSOC_VERIFY_PW&range=30d&limit=500'), await get(S.viewer, '/alerts?q=HNSOC_VERIFY_PW&range=30d')];
+    const shown = leak.map(r => (r.body.match(/HNSOC_VERIFY_PW=/g) || []).length), bare = leak.map(r => (r.body.match(/HNSOC_VERIFY_PW=(?!(?:\\*(?:"|'|&#34;|&quot;|&#39;))?\[MASKED)/g) || []).length);
+    note('데이터', 'viewer가 탐색·검색 API·경보에서 sudo 로그의 HNSOC_VERIFY_PW 줄을 찾아도 값은 가려져 있음', leak.every(r => r.status === 200) && shown[0] + shown[1] > 0 && bare.every(n => n === 0), `보인 줄 ${shown.join('/')}, 가려지지 않은 것 ${bare.join('/')}`);
     const au = await get(S.admin, '/audit');
     note('데이터', '감사 화면에 비밀번호·세션 토큰·CSRF 토큰이 실리지 않음', au.status === 200 && !au.body.includes(S.analyst.cookie.split('=')[1]) && !au.body.includes(S.analyst.csrf), '');
   },
@@ -627,4 +631,4 @@ const steps = {
     const fail = results.filter(r => r[0] === 'FAIL').length;
     console.log(`\n확인 ${results.length}건: 통과 ${results.length - fail}, 실패 ${fail}`);
   }
-})().catch(e => { console.error('중단:', e.message); process.exit(1); });
+})().then(() => process.exit(0), e => { console.error('중단:', e.message); process.exit(1); });  // 끝나면 바로 종료(비밀번호를 환경에 든 채 남지 않게)

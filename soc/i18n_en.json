@@ -1126,5 +1126,15 @@
 "활성": "Active",
 "활성화": "Enable",
 "효과": "Effect",
-"후속 계약 대상": "Follow-up contract target"
+"후속 계약 대상": "Follow-up contract target",
+"보안 검사": "Security checks",
+"기능 검증": "Feature verification",
+"항목": "Item",
+"확인한 날": "Checked on",
+"수정함": "Fixed",
+"미확인": "Not checked",
+"설치된 콘솔에 실제로 보낸 요청과 호스트 점검의 결과": "Results of real requests to the installed console and host checks",
+"찾은 결함과 고친 내용": "Defects found and how they were fixed",
+"PASS는 실제로 확인해 통과한 것, 수정함은 결함을 찾아 고친 뒤 다시 통과한 것, FAIL은 지금도 통과하지 못한 것, 미확인은 확인하지 못한 것입니다. 수정함·FAIL·미확인은 통과로 세지 않습니다.": "PASS means checked for real and passed. Fixed means a defect was found, fixed, and passed on rerun. FAIL means it still does not pass. Not checked means it could not be checked. Fixed, FAIL and Not checked are never counted as a pass.",
+"보안 검사 문서가 없습니다": "The security checks document is missing"
 }

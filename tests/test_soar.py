@@ -121,6 +121,22 @@ def test_protected_targets_and_duplicate_lock(env):
         soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst2")
 
 
+@pytest.mark.parametrize("target", [
+    {"agent_id": "0", "src_ip": IP}, {"agent_id": "00", "src_ip": IP}, {"agent_id": "0000", "src_ip": IP},   # Manager(000)의 다른 표기
+    {"agent_id": "all", "src_ip": IP}, {"agent_id": "001,000", "src_ip": IP}, {"agent_id": " 001", "src_ip": IP},
+    {"agent_id": "999", "src_ip": IP},                 # 등록되지 않은 에이전트
+    {"src_ip": IP}, {"agent_id": "001"},               # 대상 누락
+    {"agent_id": "001", "src_ip": "::ffff:127.0.0.1"}, {"agent_id": "001", "src_ip": "::ffff:192.168.111.161"},  # 보호 주소의 IPv6 표기
+    {"agent_id": "001", "src_ip": "::ffff:c0a8:6fa1"}, {"agent_id": "001", "src_ip": "203.0.113.0/24"},
+])
+def test_block_request_refuses_disguised_and_unknown_targets(env, target):
+    """실데이터(STEP 05): 이 값들이 요청 검사를 지나 승인 대기까지 갔다. 보호 대상 검사는 표기를 바꿔도 같아야 한다."""
+    c, cfg, w, iid = env
+    with pytest.raises(soar.ActionError):
+        soar.request_run(c, cfg, "pb-block-ip", iid, target, "analyst1")
+    assert c.execute("SELECT count(*) FROM playbook_runs").fetchone()[0] == 0
+
+
 def test_restart_marks_running_as_interrupted_not_rerun(env):
     c, cfg, w, iid = env
     rid = soar.request_run(c, cfg, "pb-block-ip", iid, {"agent_id": "001", "src_ip": IP}, "analyst1")

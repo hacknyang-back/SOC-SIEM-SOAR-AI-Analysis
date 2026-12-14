@@ -49,8 +49,11 @@ def locked(key):
 
 
 def _fail(key):
+    now = time.time()
+    for k in [k for k, (_, t) in _fails.items() if now - t > LOCK_SECONDS]:  # 기한이 지난 것을 지워 사전이 끝없이 늘지 않게
+        del _fails[k]
     n, t = _fails.get(key, (0, 0))
-    _fails[key] = (1 if time.time() - t > LOCK_SECONDS else n + 1, time.time())
+    _fails[key] = (n + 1, now)
 
 
 def login(c, username, password, ip):

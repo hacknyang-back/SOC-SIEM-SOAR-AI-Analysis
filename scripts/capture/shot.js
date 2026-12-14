@@ -6,9 +6,7 @@
 //   HNSOC_SPKI(콘솔 인증서 공개키의 sha256 base64). 자체 서명 인증서라 이 값으로 공개키를 고정한다.
 //   값이 없으면 인증서를 정상 검증하고(자체 서명이면 실패), 검증 생략은 127.0.0.1·localhost에서만 한다.
 // 설치된 콘솔의 검증 계정으로 찍을 때(비밀번호가 화면·명령 인자에 나오지 않게):
-//   sudo sh -c 'export HNSOC_VERIFY_PW="$(cat /etc/hacknyang-soc/verify-account.pass)" \
-//     HNSOC_SPKI="$(openssl x509 -in /etc/hacknyang-soc/tls/server.crt -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"; \
-//     exec sudo -u "$SUDO_USER" --preserve-env=HNSOC_VERIFY_PW,HNSOC_SPKI node shot.js <출력 폴더> light /'
+//   scripts/capture/run.sh shot.js <출력 폴더> light /      (비밀번호를 sudo --preserve-env로 넘기지 말 것: sudo 로그에 값이 남는다)
 const { chromium } = require('playwright-core');
 (async () => {
   const [out, theme, ...paths] = process.argv.slice(2);

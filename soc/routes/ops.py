@@ -143,7 +143,7 @@ def agent_detail(agent_id: str, ctx: Ctx = Depends(need())):
 
 @router.get("/metrics")
 def metrics(ctx: Ctx = Depends(need())):
-    days = int(ctx.request.query_params.get("days", 30))
+    days = ctx.qint("days", 30, 1, 3650)
     m, by = incidents.metrics(ctx.db, now_ms() - days * DAY)
     daily = ctx.db.execute("SELECT strftime('%Y-%m-%d', created/1000, 'unixepoch', 'localtime') d, count(*) n,"
                            " sum(status='closed') closed FROM incidents WHERE created>=? AND is_test=0 GROUP BY d ORDER BY d",

@@ -320,3 +320,72 @@ def test_every_route_requires_a_session(site):
     unguarded = sorted(f"{sorted(r.methods)[0]} {r.path}" for r in web.app.routes if isinstance(r, APIRoute)
                        and not any(d.call.__qualname__.startswith("need.") for d in r.dependant.dependencies))
     assert unguarded == ["GET /login", "POST /login"]
+
+
+def test_oversized_request_body_is_refused_before_reading(site):
+    """실데이터(STEP 05): 로그인 전에도 32 MiB 첨부를 끝까지 읽었고, viewer의 큰 JSON을 CSRF 검사 전에 통째로 해석했다."""
+    anon, v = site["anon"], site["viewer"]
+    big = "A" * (3 << 20)
+    assert anon.post("/login", data={"username": "x", "password": big}).status_code == 413
+    assert v.post("/prefs", content=b'{"theme":"' + big.encode() + b'"}', headers={"content-type": "application/json"}).status_code == 413
+    # 길이를 밝히지 않은(chunked) 본문은 얼마나 올지 알 수 없으므로 받지 않는다
+    assert anon.post("/login", content=iter([b"username=x&password=y"]), headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 411
+    assert v.post("/prefs", data={"theme": "dark"}, headers={"x-csrf-token": v.csrf}).status_code == 303   # 보통 크기는 그대로
+    assert anon.post("/login", data={"username": "x", "password": "y"}, headers={"origin": "https://evil.example"}).status_code == 403
+
+
+def test_redirect_back_stays_inside_the_console(site):
+    """실데이터(STEP 05): Referer에 바깥 주소를 넣으면 저장 뒤 그 주소로 이동했다."""
+    v, a = site["viewer"], site["analyst"]
+    go = lambda cl, url, data, ref: cl.post(url, data=data, headers={"x-csrf-token": cl.csrf, "referer": ref}).headers["location"]
+    assert go(v, "/prefs", {"theme": "dark"}, "https://evil.example/x") == "/"
+    assert go(v, "/prefs", {"theme": "dark"}, "//evil.example/x") == "/"
+    assert go(v, "/prefs", {"theme": "dark"}, "https://testserver.evil.example/x") == "/"
+    assert go(v, "/prefs", {"theme": "light"}, "https://testserver/incidents?status=new") == "/incidents?status=new"
+    assert go(a, "/incidents/1/update", {"op": "rescore"}, "https://evil.example/x") == "/incidents/1"
+    assert go(a, "/incidents/1/update", {"op": "rescore"}, "https://testserver/incidents/1?tab=timeline") == "/incidents/1?tab=timeline"
+    uid = site["db"].execute("SELECT uid FROM ev.events WHERE kind='alert' LIMIT 1").fetchone()[0]
+    assert go(a, "/alerts/bulk", {"op": "ack", "uid": uid}, "https://evil.example/x").startswith("/alerts?")
+
+
+def test_bad_numbers_in_the_address_are_not_server_errors(site):
+    """실데이터(STEP 05): 숫자 자리에 글자나 SQLite가 담지 못하는 큰 수를 넣으면 500이 났다."""
+    ad = site["admin"]
+    huge = "9" * 20
+    for url in ("/metrics?days=abc", "/mitre?days=abc", f"/metrics?days={huge}", f"/mitre?days=-{huge}", f"/api/live?from={huge}", f"/explorer?to={huge}",
+                f"/api/search?cursor={huge},1", "/api/search?limit=abc", f"/incidents/{huge}", f"/runs/{huge}", "/audit?before=abc", f"/audit?before={huge}"):
+        assert ad.get(url).status_code in (200, 400, 404), url
+    assert ad.get("/metrics?days=7").status_code == 200 and ad.get("/mitre?days=30").status_code == 200
+
+
+def test_initial_admin_password_file_is_removed_once_the_password_changes(site, tmp_path, monkeypatch):
+    """STEP 05: 초기 관리자 비밀번호 파일이 비밀번호를 바꾼 뒤에도 남아 있었다(값은 무효지만 남길 이유가 없다)."""
+    from soc import auth, db, web
+    f = tmp_path / "initial-admin-password"
+    monkeypatch.setenv("HNSOC_INITIAL_ADMIN_FILE", str(f))
+    c = db.open_soc(str(tmp_path / "soc.db"))
+    web.bootstrap_admin(c)
+    assert f.exists() and oct(os.stat(f).st_mode & 0o777) == "0o600"
+    uid = c.execute("SELECT id FROM users WHERE username='admin'").fetchone()[0]
+    auth.set_password(c, uid, "New-passw0rd-for-test!")
+    web.forget_initial_admin(c)
+    assert not f.exists()
+    web.forget_initial_admin(c)                            # 파일이 없어도 오류가 아니다
+
+
+def test_trust_shows_security_checks(site, tmp_path):
+    """보안 검사 결과는 문서를 그대로 읽어 보여 주고, 고친 항목·확인하지 못한 항목은 통과 수에 섞이지 않는다."""
+    from soc import config
+    from soc.routes import system
+    f = tmp_path / "SECURITY_CHECKS.md"
+    f.write_text("# x\n\n## 접근\n| 항목 | 결과 | 확인한 날 | 근거 |\n|---|---|---|---|\n| 가 | PASS | 2026-12-14 | e1 |\n| 나 | 수정함 — 재실행 통과 | 2026-12-14 | e2 |\n"
+                 "| 다 | 미확인(도구 없음) | - | - |\n\n## 입력\n| 항목 | 결과 | 확인한 날 | 근거 |\n|---|---|---|---|\n| 라 | PASS | 2026-12-14 | e3 |\n", encoding="utf-8")
+    inv = system.feature_inventory(f)
+    assert [s["title"] for s in inv] == ["접근", "입력"] and len(inv[0]["rows"]) == 3
+    assert system.tally(inv, system.SEC_LABELS, 1) == {"PASS": 2, "수정함": 1, "미확인": 1}
+    real = system.tally(system.feature_inventory(config.ROOT / "docs" / "SECURITY_CHECKS.md"), system.SEC_LABELS, 1)
+    assert sum(real.values()) >= 60 and set(real) <= set(system.SEC_LABELS) and real.get("미확인", 0) >= 1   # 모든 행이 세 라벨 중 하나, 못 한 것도 적혀 있다
+    page = site["viewer"].get("/trust").text
+    assert "보안 검사" in page and "docs/SECURITY_CHECKS.md" in page and "FEATURE_INVENTORY.md" in page
+    assert f'<b>{real["PASS"]}</b>' in page and f'<b>{real["미확인"]}</b>' in page
+

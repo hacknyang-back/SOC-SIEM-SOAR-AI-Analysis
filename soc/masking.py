@@ -3,7 +3,9 @@ import re
 
 # 비밀 이름: 본문(kv_secret)과 JSON 키(_SECRET_KEY)가 같은 목록을 쓴다. passed·bypass 같은 단어는 제외.
 _KW = (r"pass(?:word|wd|phrase|code|key)|pass(?![a-z])|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key"
-       r"|auth[_-]?(?:key|code|pass|string|data)|(?<![a-z])auth(?:orization)?(?![a-z])")
+       r"|auth[_-]?(?:key|code|pass|string|data)|(?<![a-z])auth(?:orization)?(?![a-z])"
+       # _PW로 끝나는 이름(sudo의 ENV=…_PW=값, STEP 05 실데이터)과 credential(s). 앞뒤가 글자면 다른 단어다(pwn, incredible)
+       r"|(?<![a-z])pw(?![a-z])|(?<![a-z])cred(?:ential)?s?(?![a-z])")
 
 RULES = [
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|$)", re.S)),

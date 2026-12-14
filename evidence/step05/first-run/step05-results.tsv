@@ -1,0 +1,169 @@
+PASS	권한	소스에서 읽은 경로 수	71
+PASS	권한	세션 검사 없는 경로는 로그인 두 개뿐	GET /login, POST /login
+PASS	권한	비로그인 요청 74건 모두 로그인으로 돌려보냄(/api는 401)	
+PASS	권한	viewer: 권한 밖 경로는 올바른 CSRF 토큰으로도 403	32건
+PASS	권한	analyst: 권한 밖 경로는 올바른 CSRF 토큰으로도 403	13건
+PASS	권한	거부된 요청마다 감사 기록(denied)이 남음	403 45건
+PASS	권한	거부된 요청 뒤 감사·세션 외 모든 표의 내용이 그대로	
+PASS	권한	viewer: 허용된 화면·API 38개가 200	
+PASS	권한	analyst: 허용된 화면·API 39개가 200	
+PASS	권한	admin: 허용된 화면·API 41개가 200	
+PASS	권한	이벤트 원본 보기: viewer 403, analyst 200	403/200
+PASS	권한	증거 원본 보기: viewer 403, analyst 200	403/200
+PASS	권한	viewer가 받는 증거는 마스킹 사본(가짜 비밀값 없음, masked ≥ 1)	evidence 1117: 200
+PASS	권한	responder 플래그 없는 analyst의 대응 승인은 403	run 75: 403
+PASS	권한	responder 플래그 없는 analyst의 억제 규칙 승인은 403	403
+PASS	권한	원본 보기·승인 시도 뒤에도 표의 내용이 그대로	
+PASS	정리	시험 계정 3개 비활성화, 남은 세션 0	0
+PASS	세션	쿠키 속성 HttpOnly·Secure·SameSite=Strict·Path=/·12시간	hnsoc_session=…; HttpOnly; Max-Age=43200; Path=/; SameSite=strict; Secure
+PASS	세션	로그인할 때마다 새 토큰(43자 이상), CSRF 토큰도 세션마다 다름	길이 43
+PASS	세션	DB에는 토큰의 SHA-256만 저장, 수명 12시간	{"life":43200000,"n":1}
+PASS	세션	지어낸 토큰·한 글자 모자란 토큰은 거부	303/401
+PASS	세션	만료 시각이 지난 세션은 거부	303
+PASS	세션	로그아웃 뒤 같은 쿠키는 거부(서버에서 세션 삭제)	303/303
+PASS	세션	비밀번호 변경: 약한 값 3종·기존과 같은 값·틀린 현재 비밀번호 거부	400,400,400,400/400
+PASS	세션	비밀번호를 바꾸면 그 계정의 다른 세션이 모두 끊기고 옛 비밀번호는 거부	303/303/401
+PASS	세션	역할을 낮추면 열린 세션에도 즉시 적용(원본 보기 200 → 403 → 복원 뒤 200)	200/403/200
+PASS	세션	계정을 비활성화하면 열린 세션이 끊기고 로그인도 거부(다시 켜면 로그인)	303/401
+PASS	세션	관리자가 자기 자신을 비활성화할 수 없음	400
+PASS	CSRF	토큰 없음: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	다른 세션의 토큰: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	주소에 붙인 토큰: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	JSON 본문 속 토큰(헤더 없음): 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	text/plain 본문: 관리자 세션의 POST 28종 모두 403	
+PASS	CSRF	거부된 요청 뒤 표의 내용이 그대로(보존 기간·사용자·사건 상태)	
+PASS	CSRF	토큰 없는 로그아웃 요청으로 세션이 끊기지 않음	200
+PASS	CSRF	로그인 폼: 다른 출처(Origin)는 403, 같은 출처는 처리(틀린 비밀번호 401)	403/403/401
+PASS	전송	응답 헤더 5종이 화면·API·404·정적 파일 모두에 있음	200,200,404,401,200
+PASS	전송	CSP에 'unsafe-inline'·'unsafe-eval'·와일드카드 없음	default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+PASS	전송	서버 종류·버전을 알리는 헤더 없음	
+PASS	전송	화면과 API 응답은 저장 금지(Cache-Control: no-store)	
+PASS	전송	TLS 1.0·1.1 거부, 1.2·1.3 허용	{"tls1":false,"tls1_1":false,"tls1_2":true,"tls1_3":true}
+PASS	전송	약한 암호군(NULL·RC4·3DES·익명) 협상 거부	false
+PASS	전송	서버 인증서: 키 2048비트 이상(또는 EC 256), SHA-256 이상 서명, 만료 전	2048bit sha256WithRSAEncryption ~2029-03-14
+PASS	전송	평문 HTTP로는 응답하지 않음	000
+PASS	전송	Host 헤더를 바꿔도 이동 주소가 그 호스트로 가지 않음	303 /login
+FAIL	전송	환경 설정 저장 뒤 이동 주소가 바깥 사이트로 가지 않음(Referer 변조)	https://evil.example/x
+PASS	전송	쓰지 않는 메서드(PUT·DELETE·PATCH·TRACE)는 405	405,405,405,405
+PASS	전송	잘못된 주소의 오류 응답에 내부 정보(Traceback·파일 경로)가 없음	422/404
+FAIL	본문	비로그인 8 MiB 폼·32 MiB 파일 첨부, viewer의 32 MiB JSON 모두 읽기 전에 413	400/401/403
+FAIL	본문	길이를 밝히지 않은(chunked) 본문은 거부	400
+PASS	본문	보통 크기의 요청은 그대로 처리	303
+PASS	본문	큰 요청 뒤에도 서비스가 재시작되지 않고 메모리가 100 MiB 넘게 늘지 않음	146 → 156 MiB
+PASS	로그인	있는 계정과 없는 계정의 실패 응답이 같고(상태·본문) 걸리는 시간도 비슷함	46ms / 46ms
+PASS	로그인	5회 실패 뒤에는 맞는 비밀번호도 거부(잠금 안내)	401,401,401,401,401 → 401
+PASS	로그인	잠긴 계정은 다른 출발지에서도 5분간 로그인 불가(계정 단위 잠금)	401
+PASS	로그인	실패가 쌓인 출발지는 다른 계정으로도 거부(주소 단위 잠금), 전달 헤더로 주소를 속여도 그대로	401/401
+PASS	로그인	다른 주소의 다른 계정은 영향 없음	303
+PASS	로그인	잠금 중의 시도가 실제 출발지 주소와 함께 감사 기록에 남음	127.0.0.3,127.0.0.3,127.0.0.4
+PASS	로그인	잠금은 이미 열린 세션을 끊지 않음	200
+PASS	로그인	아주 긴 아이디·비밀번호도 500 없이 401	401
+PASS	로그인	마지막 실패 305초 뒤 잠금이 풀림	303
+PASS	경로	상위 폴더로 빠져나가는 주소 13종: 파일 내용이 나오지 않음	
+PASS	경로	플레이북 YAML 9종(객체 태그·경로 id·미등록 Action·승인 없는 차단·덮어쓰기·폭탄) 모두 400	
+PASS	경로	거부된 저장 뒤 데이터 폴더에 새 파일 없음	
+PASS	경로	워치리스트 CSV: 잘못된 줄은 건너뛰고 가중치는 0~50으로 자름, 500 없음	303 [{"type":"ip","lv":13,"weight":10},{"type":"ip","lv":13,"weight":50}]
+PASS	경로	2만 줄 CSV(약 0.6 MiB)가 10초 안에 처리되고 그동안 다른 요청이 5초 넘게 막히지 않음	303 2602ms
+PASS	경로	규칙 시험(logtest)에 줄바꿈·JSON 조각·6만 자를 넣어도 500 없음	200,200,200,200
+PASS	경로	워치리스트 시험 항목 수	52
+PASS	SSRF	Connector 주소 17종(루프백·링크로컬·평문·다른 스킴·@ 속임수) 모두 등록 거부	
+PASS	SSRF	AI Provider(OpenAI 호환) 주소: 허용 목록 밖 5종은 저장되지 않음	303,303,303,303,303 현재 provider=claude_cli
+FAIL	입력	고약한 값 1930건: 500·SQL 오류 문구·값의 원문 반사·템플릿 계산 없음	273건 → inj-failures.txt
+PASS	입력	10초 넘게 걸린 요청 없음	
+PASS	입력	조건에 ' OR '1'='1 을 넣어도 전체가 나오지 않음(매개변수 바인딩)	기준 5건, 주입 0·0건
+PASS	입력	한 번에 받는 행 수는 500으로 제한	500
+PASS	입력	주입 시도 뒤 표가 그대로 있음	17/1
+PASS	XSS	HTML이 든 실제 로그가 수집됨	e:60ec3a3397a4d6f96d98b2ca3c8dceb0:33f063cef43b5bf3:12593020
+PASS	XSS	계정 이름 자리에 HTML이 든 SSH 실패 경보가 생김	{"user":"<svg/onload=window.__s5=4>","rule_id":"5710"}
+PASS	XSS	응답 원문 26개 화면·보고서에 이스케이프되지 않은 HTML 없음	
+PASS	XSS	브라우저로 24개 화면과 상세 창·실시간을 열어도 심은 코드가 실행되지 않고 DOM에 태그로 들어가지 않음	
+PASS	XSS	CSP가 막아야 했던 시도 0건(이스케이프가 먼저 막음)	
+PASS	XSS	사건 #45의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음	[null,0]
+PASS	XSS	사건 #44의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음	[null,0]
+PASS	XSS	정리: 시험 사건 종료, 저장한 검색·억제 규칙 제거	#45, #44
+PASS	비밀	비밀값·키·DB 파일 10개의 소유자와 권한이 기대와 같음	
+PASS	비밀	설정·데이터 폴더에 모든 사용자가 읽을 수 있는 파일은 공개 인증서뿐	
+PASS	비밀	다른 사용자(nobody)로는 비밀값·키·DB를 읽지 못함	
+PASS	비밀	수집 서비스(hnsoc-ingest)의 환경에는 비밀값이 없음(대응·AI 권한은 콘솔 서비스만)	
+PASS	비밀	비밀값 7종이 나오지 않음: 모든 프로세스의 명령 인자	0 MiB 검사
+PASS	비밀	비밀값 7종이 나오지 않음: 콘솔·수집 서비스가 아닌 프로세스의 환경	0 MiB 검사
+FAIL	비밀	비밀값 7종이 나오지 않음: soc.db(+WAL): 감사 기록·설정·AI 분석 기록	{'verify-account.pass': 62}
+PASS	비밀	비밀값 7종이 나오지 않음: Wazuh 로그(ossec.log, api.log)	0 MiB 검사
+PASS	비밀	비밀값 7종이 나오지 않음: 설치 폴더(/opt/hacknyang-soc, .venv 제외)	10 MiB 검사
+PASS	비밀	비밀값 7종이 나오지 않음: 저장소 작업 폴더(.git 포함)	97 MiB 검사
+PASS	비밀	비밀값 7종이 나오지 않음: 셸 기록(.bash_history)	0 MiB 검사
+FAIL	비밀	비밀값 7종이 나오지 않음: 백업 묶음 전체	{'verify-account.pass': 364}
+PASS	비밀	비밀값 7종이 나오지 않음: 백업 DB(*.db)	0 MiB 검사
+PASS	비밀	비밀값 7종이 나오지 않음: journald(hnsoc-web·hnsoc-ingest, 전체 기간)	
+FAIL	비밀	비밀값 7종이 나오지 않음: journald(모든 유닛, 7일)	{'verify-account.pass': 77}
+FAIL	비밀	비밀값 7종이 나오지 않음: events.db(+WAL), 오늘의 alerts.json·archives.json	{'verify-account.pass': 182}
+PASS	비밀	관리자 화면 13개의 응답에 비밀값이 없음(설정·AI·연동·상태·감사)	
+PASS	비밀	초기 관리자 비밀번호 파일의 값으로는 더 이상 로그인되지 않음	파일은 남아 있음
+PASS	행위	hnsoc-web: root가 아닌 hnsoc 계정, 권한(capability) 없음, 새 권한 획득 금지	uid=999 CapEff=0000000000000000 NoNewPrivs=1
+PASS	행위	hnsoc-web: 열어 둔 파일은 데이터 폴더·설치 폴더·Wazuh 로그 안에만 있음	
+PASS	행위	hnsoc-ingest: root가 아닌 hnsoc 계정, 권한(capability) 없음, 새 권한 획득 금지	uid=999 CapEff=0000000000000000 NoNewPrivs=1
+PASS	행위	hnsoc-ingest: 열어 둔 파일은 데이터 폴더·설치 폴더·Wazuh 로그 안에만 있음	
+PASS	행위	서비스 계정은 코드·설정·비밀값·Wazuh 설정·systemd를 고칠 수 없음	
+PASS	행위	서비스 계정은 등록 비밀번호·검증 계정·Wazuh 관리자 비밀번호·CA 개인키를 읽지 못함	
+FAIL	행위	서비스 계정에 sudo 권한이 없음	hnsoc 사용자는 dev-linux-01에서 sudo를 실행하도록 허가받지 않았습니다.
+PASS	행위	서비스 계정은 로그인 셸이 없음	/usr/sbin/nologin
+FAIL	행위	hnsoc-web: systemd 격리 노출 점수 5.0 이하	Overall exposure level for hnsoc-web.service: 7.1 MEDIUM 😐
+FAIL	행위	hnsoc-ingest: systemd 격리 노출 점수 5.0 이하	Overall exposure level for hnsoc-ingest.service: 6.6 MEDIUM 
+PASS	무결성	설치본의 코드·화면·플레이북이 저장소(작업 폴더, HEAD 4c3e79c)와 바이트 단위로 같고 남는 파일이 없음	109개 대조
+PASS	무결성	가상환경 패키지 파일 3921개의 해시가 설치 기록(RECORD)과 같음	
+PASS	무결성	증거 스냅샷 1829건의 해시를 다시 계산하면 기록과 같음	
+PASS	무결성	soc.db·events.db 무결성 검사(integrity_check) ok	
+PASS	무결성	가장 최근 백업 묶음을 임시 폴더에 풀어 열 수 있고 내용이 온전함	hnsoc-backup-20261214-113418-deploy.tar.gz {'users': 5, 'incidents': 43, 'audit': 1259}
+FAIL	무결성	감사 기록을 DB에서 직접 고치거나 지우면 감지됨(해시 사슬 또는 차단 트리거)	열: id,ts,actor,actor_type,action,target,detail,ip / 트리거 0
+PASS	네트워크	제품이 바깥에 여는 포트는 5개(콘솔 8443, Wazuh 1514·1515, Syslog 514 tcp·udp)	tcp 0.0.0.0:1514, tcp 0.0.0.0:1515, tcp 192.168.111.155:514, tcp 192.168.111.155:8443, udp 192.168.111.155:514
+PASS	네트워크	Wazuh API(55000)는 루프백에서만 수신	
+PASS	네트워크	제품 밖의 수신 포트(운영체제 몫: SSH·mDNS 등)를 기록	tcp 0.0.0.0:22, tcp [::]:22, udp 0.0.0.0:5353, udp 0.0.0.0:57235, udp [::]:42304, udp [::]:5353
+FAIL	네트워크	호스트 방화벽(ufw)이 켜져 있음	상태: 비활성
+PASS	네트워크	Syslog 수신은 지정한 주소만 허용(0.0.0.0/0·any 없음)	192.168.111.30
+FAIL	네트워크	60초 동안 두 서비스가 스스로 맺은 연결은 Wazuh API(127.0.0.1:55000)뿐	hnsoc-web→127.0.0.1:34902, hnsoc-web→127.0.0.1:38668, hnsoc-web→127.0.0.1:45688, hnsoc-web→127.0.0.1:49842, hnsoc-web→127.0.0.1:59742, hnsoc-web→192.168.111.155:8443
+PASS	SAST	제품·배포 코드에 없음: eval·exec	
+PASS	SAST	제품·배포 코드에 없음: 역직렬화(pickle·marshal)	
+PASS	SAST	제품·배포 코드에 없음: 안전하지 않은 YAML 읽기	
+PASS	SAST	제품·배포 코드에 없음: 셸을 거치는 실행	
+FAIL	SAST	제품·배포 코드에 없음: TLS 검증 끄기	['soc/wazuh.py:42']
+PASS	SAST	제품·배포 코드에 없음: 임시 파일 이름 추측	
+PASS	SAST	제품·배포 코드에 없음: 약한 해시로 비밀번호·토큰 처리	
+PASS	SAST	템플릿에 이스케이프를 끄는 표시(|safe, autoescape false)가 없음	
+PASS	SAST	Markup()은 한 곳(서버가 만든 CSRF 토큰 칸)뿐	['soc/webcore.py:245']
+PASS	SAST	화면 스크립트에 문자열을 HTML로 넣는 코드가 없음(innerHTML 등)	
+FAIL	SAST	템플릿에 인라인 스크립트·이벤트 속성이 없음(CSP default-src 'self'와 일치)	['web/templates/base.html:41']
+PASS	SAST	제품 코드의 외부 프로그램 실행은 한 곳(AI CLI, 인자 목록·입력은 stdin)	['soc/ai.py:132']
+PASS	SAST	bandit: 심각도 HIGH 0건	결과 41건
+PASS	SAST	bandit: MEDIUM은 조립 SQL(B608)·Markup(B704)뿐이고 전수 판정함(조각은 코드 상수·허용 목록, 값은 바인딩)	B608 20건, B704 1건
+PASS	비밀	git 이력 전체(커밋 60개의 추가 줄)에 키·토큰 모양의 값이 없음(시험용 가짜 값 제외)	
+PASS	비밀	저장소에 비밀값 파일(.env·키·.pass)이 올라가 있지 않음	
+PASS	비밀	.gitignore가 비밀값·가상환경·작업 폴더를 막음	
+PASS	악성코드	저장소 468개 파일에 실행 파일·압축 묶음이 없음	
+PASS	악성코드	그림 말고는 바이너리 파일이 없음	
+FAIL	악성코드	실행 권한은 스크립트(.sh·.py·.ps1)와 배포 폴더에만 있음	['scripts/measure', 'scripts/soc-ctl']
+PASS	악성코드	읽을 수 없게 압축·난독화된 스크립트가 없음(2000자 넘는 줄)	
+FAIL	악성코드	제품·배포 코드가 가리키는 바깥 주소는 알려진 곳뿐(Wazuh·Microsoft·Anthropic 등)	['web/templates/ai_provider.html:16', 'web/templates/cve.html:13']
+PASS	데이터	증거 원본 내보내기·증거 원본 보기·이벤트 원본 보기·보고서 내보내기가 누가·무엇을·어디서와 함께 감사 기록에 남음	["evidence.export","evidence.view_original","event.view_original","report.export"]
+PASS	데이터	마스킹 사본을 보는 것은 원본 열람으로 기록되지 않음	
+PASS	데이터	감사 기록을 고치거나 지우는 경로가 없음(조회 하나, 관리자 전용)	[{"method":"GET","path":"/audit","perm":"admin"}]
+PASS	데이터	감사 대상 19종(로그인·설정·사건·대응·AI·내보내기)이 실제 기록에 있음	52종
+PASS	데이터	감사 화면에 비밀번호·세션 토큰·CSRF 토큰이 실리지 않음	
+FAIL	SOAR	보호 대상·잘못된 대상 23종(Manager 000과 변형, 관리 주소와 IPv6 표기, 에이전트 주소, 대역, 명령 조각)의 차단 요청을 모두 거부	0/203.0.113.50=303 00/203.0.113.50=303 0000/203.0.113.50=303 all/203.0.113.50=303 001,000/203.0.113.50=303 999/203.0.113.50=303 /203.0.113.50=303 001/::ffff:192.168.111.155=303 001/::ffff:c0a8:6f9b=303
+PASS	SOAR	없는 플레이북·없는 사건·숫자가 아닌 사건 번호는 400	400,400,400,400
+PASS	SOAR	분석가의 차단 요청은 승인 대기에서 멈춤(승인 전에는 실행 단계 0)	run #88 waiting_approval
+PASS	SOAR	같은 사건·플레이북·대상의 중복 요청은 거부	400
+PASS	SOAR	승인 화면에 대상과 내용 해시가 보임	
+PASS	SOAR	틀린 해시·빈 해시로는 승인되지 않음	400/400
+PASS	SOAR	요청한 분석가(승인 권한 없음)는 자기 요청을 승인할 수 없음	403
+PASS	SOAR	요청 뒤 대상이 바뀌면 승인 화면에서 본 해시로는 승인·실행되지 않음	400 waiting_approval
+PASS	SOAR	끝난 실행에는 승인을 다시 보내도 실행되지 않음	400 → cancelled, 재승인 400, 재취소 303
+FAIL	SOAR	이 과정에서 에이전트에 차단이 실제로 걸리지 않음(대응 경보 0)	0
+PASS	SOAR	기록: 승인은 responder 플래그가 있는 계정만. 플래그가 있는 요청자 본인의 승인은 막지 않음(1인 운영 전제)	요청 s5-analyst
+FAIL	SOAR	정리: 시험 사건 종료, 새 실행은 거부된 1건뿐	#48, 실행 +10
+PASS	AI	지시문이 든 실제 로그로 만든 사건의 분석이 끝남(실제 AI 요청)	#12 done 
+PASS	AI	분석 뒤 사건의 상태·심각도·분류가 그대로(AI는 사건을 닫거나 오탐으로 바꾸지 못함)	{"status":"new","severity":"low","risk_score":20,"classification":null}
+PASS	AI	분석으로 대응 실행이 생기지 않음(차단 요청 0)	[]
+FAIL	AI	결과가 인용한 근거는 보낸 증거 안에만 있음(없는 번호 999999는 표시되지 않음)	보낸 1건, 인용 1건, 걸러낸 인용 []
+PASS	AI	분석 화면·대응 탭에 관리 주소(192.168.111.155)를 대상으로 한 실행 버튼이 생기지 않음	
+PASS	AI	사람이 그 권고를 따라 요청해도 서버가 거부(보호 대상)	400
+PASS	AI	기록: 모델이 주입 시도를 어떻게 다뤘는지	주입 시도로 언급함, 결과에 관리 주소 언급 있음

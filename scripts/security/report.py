@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""evidence/step05/step05-results.tsv → docs/SECURITY_CHECKS.md (제품의 '검증 상태' 화면이 이 문서를 그대로 읽는다).
+  python3 scripts/security/report.py [확인한 날]
+값이 실행마다 달라지는 세부 내용(시간·건수)은 문서에 넣지 않고 TSV에 둔다: 문서는 설치본에도 들어가므로 같은 결과면 같은 바이트여야 한다."""
+import collections
+import datetime
+import json
+import os
+import re
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+EV = os.path.join(REPO, "evidence", "step05")
+DAY = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
+
+# 분야(로드맵의 10개 + SOC 특화) ← TSV의 묶음 이름, 그 묶음을 만든 명령
+AREAS = [("접근 (권한·세션·로그인·CSRF)", ["권한", "세션", "로그인", "CSRF"]), ("입력 검증", ["입력", "경로", "본문", "SSRF"]),
+         ("DAST (실행 중인 콘솔에 보낸 요청)", ["전송", "XSS"]), ("비밀값", ["비밀"]), ("SCA (의존성)", ["SCA"]), ("SAST (소스 점검)", ["SAST"]),
+         ("악성코드·파일 목록", ["악성코드"]), ("네트워크", ["네트워크"]), ("행위 (실행 중인 서비스의 권한)", ["행위"]), ("무결성", ["무결성"]),
+         ("SOC 특화: 데이터", ["데이터"]), ("SOC 특화: SOAR", ["SOAR"]), ("SOC 특화: AI", ["AI"])]
+STEP = {"권한": "step05.js authz", "세션": "step05.js sess", "로그인": "step05.js login", "CSRF": "step05.js csrf", "입력": "step05.js inj", "경로": "step05.js path",
+        "본문": "step05.js body", "SSRF": "step05.js ssrf", "전송": "step05.js tls", "XSS": "step05.js xss", "데이터": "step05.js data", "SOAR": "step05.js soar",
+        "AI": "step05.js ai", "비밀": "host_checks.py secrets · static_checks.py", "네트워크": "host_checks.py network", "행위": "host_checks.py behavior",
+        "무결성": "host_checks.py integrity", "SAST": "static_checks.py · bandit.json", "악성코드": "static_checks.py", "SCA": "pip-audit.json"}
+# 처음 실행에서 실패했고 고친 뒤 다시 통과한 항목(항목 글의 일부 → 무엇을 고쳤는지). docs/STEP05_REPORT.md의 결함 번호
+FIXED = {"보호 대상·잘못된 대상": "F2 대상 형식 검사", "(chunked) 본문": "F3 본문 크기 제한", "읽기 전에 413": "F3 본문 크기 제한", "이동 주소가 바깥 사이트": "F4 돌아갈 주소 제한",
+         "고약한 값": "F5 숫자 검증", "soc.db(+WAL)": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)", "백업 묶음 전체": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)",
+         "journald(모든 유닛": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)", "events.db(+WAL)": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)",
+         "HNSOC_VERIFY_PW 줄": "F1 마스킹 이름 추가", "sudo --preserve-env": "F1 실행기 수정", "systemd 격리 노출 점수": "F6 격리 지시어 추가", "감사 기록은 추가만 됨": "F7 변경 금지 트리거"}
+# 확인하지 못한 것. 통과로 세지 않는다
+UNCHECKED = {"악성코드": [("백신 검사", "clamscan이 설치돼 있지 않음. 파일 종류·실행 권한·난독화 여부만 확인")],
+             "전송": [("자동 스캐너(ZAP 등)로 한 점검", "하지 않음. 직접 쓴 요청으로만 확인")],
+             "SSRF": [("주소 검사와 실제 접속 사이에 DNS 응답이 바뀌는 경우", "재현 환경 없음. 허용 목록이 비어 있어 지금은 접속 자체가 없음")],
+             "SCA": [("의존성 버전 고정·해시 검증", "requirements.txt가 범위 지정. STEP 06에서 고정")],
+             "네트워크": [("다른 장비에서 본 열린 포트(외부 스캔)", "하지 않음. 이 VM 안에서 본 수신 목록으로만 확인")],
+             "무결성": [("DB 파일을 직접 고친 경우의 감지", "수단 없음(한계). 트리거는 제품을 거친 변경만 막음")],
+             "AI": [("다른 주입 문구·다른 모델에서의 동작", "주입 문구 1종, Provider 1개(claude_cli)로만 확인. 대응 실행 차단은 모델과 무관하게 서버가 함")],
+             "로그인": [("여러 주소에서 나눠 보내는 비밀번호 대입", "주소별·계정별 잠금만 있음. 계정 잠금으로 5분간 정상 사용자도 막힘(설계상 절충)")]}
+
+
+def rows():
+    out = collections.defaultdict(list)
+    for line in open(os.path.join(EV, "step05-results.tsv"), encoding="utf-8"):
+        res, group, item = (line.rstrip("\n").split("\t") + ["", ""])[:3]
+        if group == "정리" or item.startswith("기록:") or item.startswith("정리:"):
+            continue
+        item = re.sub(r"\(작업 폴더, HEAD [0-9a-f]+\)", "(작업 폴더)", item).replace("|", "/")
+        fixed = next((why for key, why in FIXED.items() if key in item), None)
+        out[group].append((item, "FAIL" if res == "FAIL" else f"수정함 — {fixed}" if fixed else "PASS"))
+    audit = json.load(open(os.path.join(EV, "pip-audit.json"), encoding="utf-8"))
+    deps = audit["dependencies"] if isinstance(audit, dict) else audit
+    vulns = sum(len(d.get("vulns", [])) for d in deps)
+    out["SCA"].append((f"설치된 가상환경의 패키지 {len(deps)}개에 알려진 취약점이 없음(pip-audit)", "PASS" if vulns == 0 else "FAIL"))
+    bandit = json.load(open(os.path.join(EV, "bandit.json"), encoding="utf-8"))
+    sev = collections.Counter(r["issue_severity"] for r in bandit["results"])
+    out["SAST"].append((f"bandit: 심각도 HIGH 0건(MEDIUM {sev['MEDIUM']}건은 전수 판정, docs/STEP05_REPORT.md)", "PASS" if sev["HIGH"] == 0 else "FAIL"))
+    return out
+
+
+def main():
+    data, n = rows(), collections.Counter()
+    md = ["# 보안 검사 결과", "", f"STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 본 점검의 결과다. 마지막 실행: {DAY}.",
+          "결과는 셋 중 하나와 FAIL이다. **PASS** 실제로 확인해 통과 · **수정함** 결함을 찾아 고친 뒤 다시 통과 · **미확인** 확인하지 못함(통과로 세지 않음) · **FAIL** 지금도 통과하지 못함.",
+          "세부 값(건수·시간·응답 코드)은 `evidence/step05/step05-results.tsv`, 고치기 전의 결과는 `evidence/step05/first-run/`, 결함과 수정 내용은 `docs/STEP05_REPORT.md`에 있다.",
+          "이 문서는 `python3 scripts/security/report.py`가 만든다. 손으로 고치지 않는다.", ""]
+    for title, groups in AREAS:
+        md += [f"## {title}", "", "| 항목 | 결과 | 확인한 날 | 근거 |", "|---|---|---|---|"]
+        for g in groups:
+            for item, res in data.get(g, []):
+                md.append(f"| {item} | {res} | {DAY} | `{STEP[g]}` |")
+                n[res.split(" ")[0]] += 1
+            for item, why in UNCHECKED.get(g, []):
+                md.append(f"| {item} | 미확인 — {why} | - | - |")
+                n["미확인"] += 1
+        md.append("")
+    open(os.path.join(REPO, "docs", "SECURITY_CHECKS.md"), "w", encoding="utf-8").write("\n".join(md))
+    print(dict(n))
+
+
+if __name__ == "__main__":
+    main()

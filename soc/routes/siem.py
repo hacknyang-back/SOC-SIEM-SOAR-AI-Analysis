@@ -250,5 +250,5 @@ def suppression_op(sid: int, op: str, ctx: Ctx = Depends(need("triage"))):
 # ---- MITRE ATT&CK ----------------------------------------------------------
 @router.get("/mitre")
 def mitre(ctx: Ctx = Depends(need())):
-    days = int(ctx.request.query_params.get("days", 7))
+    days = ctx.qint("days", 7, 1, 3650)
     return render(ctx, "mitre.html", tactics=store.mitre_counts(ctx.db, now_ms() - days * DAY), days=days)

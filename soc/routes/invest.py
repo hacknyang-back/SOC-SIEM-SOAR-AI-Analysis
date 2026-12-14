@@ -76,7 +76,7 @@ async def alerts_bulk(ctx: Ctx = Depends(need("triage"))):
     else:
         raise HTTPException(400, "알 수 없는 작업")
     ctx.audit(f"alert.{op}", None, {"count": len(uids)})
-    return go(ctx.request.headers.get("referer") or "/alerts", f"경보 {len(uids)}건 처리: {op}")
+    return go(ctx.back("/alerts"), f"경보 {len(uids)}건 처리: {op}")
 
 
 # ---- 사건 센터 -------------------------------------------------------------
@@ -197,7 +197,7 @@ def incident_update(iid: int, ctx: Ctx = Depends(need("triage"))):
             raise ValueError("알 수 없는 작업")
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return go(ctx.request.headers.get("referer") or f"/incidents/{iid}")
+    return go(ctx.back(f"/incidents/{iid}"))
 
 
 @router.get("/api/evidence/{eid}")
