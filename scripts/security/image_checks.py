@@ -31,7 +31,9 @@ def ocr(path):
     if ImageStat.Stat(im).mean[0] < 110: im = ImageOps.invert(im)   # 다크 화면: tesseract 4는 어두운 바탕의 밝은 글자를 놓친다
     im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)   # 작은 UI 글자는 확대해야 읽힌다
     buf = io.BytesIO(); im.save(buf, "PNG")
-    r = subprocess.run(["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"], input=buf.getvalue(), capture_output=True)
+    # OMP_THREAD_LIMIT=1: tesseract 4는 프로세스마다 스레드 4개를 띄운다. 코어가 적은 VM에서는 서로 밀어내 장당 60초가 걸렸다(1개면 5~9초)
+    r = subprocess.run(["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"], input=buf.getvalue(), capture_output=True,
+                       env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     return r.stdout.decode("utf-8", "replace")
 
 
@@ -88,8 +90,9 @@ def main():
     sv = secrets()
     rows, info_total, chars = [], collections.Counter(), 0
     with concurrent.futures.ThreadPoolExecutor(2) as ex:
-        for f, text in zip(files, ex.map(ocr, files)):
+        for n, (f, text) in enumerate(zip(files, ex.map(ocr, files)), 1):
             chars += len(text)
+            if n % 25 == 0: print(f"… {n}/{len(files)}", flush=True)
             found, info = scan(f, text, sv); info_total.update(info)
             for kind, sample in sorted(set(found)): rows.append((f, kind, sample))
     with open(out, "w", encoding="utf-8") as fh:

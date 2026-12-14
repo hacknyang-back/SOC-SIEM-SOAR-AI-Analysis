@@ -28,7 +28,8 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 - **갤러리**: `scripts/capture/gallery.js`가 실제 콘솔을 찍되 화면 글자의 실습망 주소·호스트 이름·계정을 문서용 값으로 바꾼다(RFC 5737 주소, `soc-01`·`lab-01`·`lab-02`, `student`). 찍은 뒤 원래 값이 남으면 실패한다. 결과는 `docs/screenshots/readme/`.
 - **오래된 문구 수정**: 자산·에이전트 화면의 Windows 카드(`NOT TESTED · Windows VM 미제공`, 없는 `-Password` 인자), 실습 랩 Scenario 03 라벨, `docs/ARCHITECTURE.md`의 "실제 Wazuh 연동 검증 전" 문장들, `docs/ENVIRONMENT.md`의 Windows VM 줄, `docs/ROADMAP.md` 상태 열.
 - **evidence 공개 점검**(텍스트 125개 파일 자동 검색, 그림 239장 중 설정 화면 표본 확인): 비밀번호·토큰·개인키·세션 쿠키·비밀번호 해시·공인 IP·이메일 0건. 교체한 옛 검증 계정 비밀번호도 git 이력 889개 blob에 없다. 들어 있는 것: 사설 주소 192.168.111.0/24(7개), 호스트 이름(`dev-linux-01`·`db-02`·`db-03`·`DESKTOP-EV2DGOM`), OS 계정 이름 `guru`와 `/home/guru`(8개 파일), VMware NIC MAC 1개(UFW 차단 로그 줄), 시험 계정으로 만든 로그 발췌.
-- **사용자가 정할 것**: SOC 자체 라이선스(지금 LICENSE 없음), 위 식별 값을 그대로 둘지(지우려면 이력 재작성이 필요), 쓰지 않게 된 `assets/SOC-Nexus.png`(1.5 MB) 처리.
+- **그림 전수 검사(12-14 저녁)**: 추적 중인 PNG 253장을 OCR로 읽어(`scripts/security/image_checks.py`, 읽은 글자 약 37만 자) 이 서버의 실제 비밀값 8개, 토큰·개인키·비밀번호 해시 모양, 비밀 낱말 뒤의 값, 공인 IP, 이메일, MAC 주소를 찾았다. 지적 0건(`evidence/step07/image-check.tsv`). 그림에 찍힌 식별 값은 실습망 주소 463회, 호스트 이름 784회, OS 계정 105회. 한계: OCR이 틀리게 읽은 글자는 대조되지 않는다(검사기 자체 시험은 라이트·다크에 심은 6종을 모두 찾음).
+- **사용자 결정(12-14)**: 라이선스는 Apache-2.0(`LICENSE` 추가), 식별 값은 그대로 둔다, `assets/SOC-Nexus.png`는 삭제.
 
 ## 지시서 STEP 03 — Enterprise UI/UX Redesign (2026-12-14 시작, **진행 중**)
 로드맵 범위: SOC 사용성·디자인 집중 개선, 화면 감사(경로 × 한/영 × Light/Dark × 화면 폭), 재설계 뒤 화면 회귀 207건 재실행. 이름이 같은 아래의 "STEP 03 — 수집 범위 확장"과는 다른 단계다.
