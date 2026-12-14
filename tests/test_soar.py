@@ -29,7 +29,9 @@ class StubWazuh:
                 line = json.dumps({"timestamp": "2099-01-01T00:00:0%d.000+0000" % n, "id": f"ar.{rule}.{cmd}.{len(self.calls)}",
                                    "agent": {"id": agent_id, "name": "web-01"}, "rule": {"id": rule, "level": 3,
                                    "description": "Host Blocked/Unblocked by firewall-drop Active Response"},
-                                   "data": {"command": cmd, "parameters": {"alert": {"data": {"srcip": alert["data"]["srcip"]}}}},
+                                   "data": {"command": cmd, "parameters": {
+                                       "alert": {"data": {"srcip": alert["data"]["srcip"]}},
+                                       "program": "active-response/bin/" + ("netsh.exe" if rule == "657" else "firewall-drop")}},
                                    "full_log": f"active-response/bin/firewall-drop {alert['data']['srcip']}"},
                                   separators=(",", ":"))  # Wazuh의 JSON 출력처럼 공백 없이
                 self.ev.execute(INSERT_SQL, normalize(line, "alert", 1, n, db.now_ms()))
@@ -171,3 +173,19 @@ def test_windows_agent_uses_netsh_and_is_verified_by_rule_657(env):
     soar.execute(c, cfg, rid, sleep=nosleep)
     assert [call[1] for call in w.calls] == ["netsh180"]
     assert run_row(c, rid)["status"] == "succeeded" and steps(c, rid)["await-unblock"] == "succeeded"
+
+
+def test_verification_accepts_only_the_requested_program(env):
+    """netsh의 657 경보가 firewall-drop 요청의 근거가 되면 안 되고, 방화벽이 꺼졌다는 경고가 있으면 netsh는 실패다."""
+    c, cfg, w, iid = env
+    w.active_response("002", "netsh180", alert={"data": {"srcip": IP}})
+    ctx, p = {"db": c}, {"agent_id": "002", "src_ip": IP}
+    assert soar._ar_alert(ctx, p, {"requested_at": 0, "program": "netsh"}, "add")
+    assert soar._ar_alert(ctx, p, {"requested_at": 0, "program": "firewall-drop"}, "add") is None
+    assert soar._ar_alert(ctx, p, {"requested_at": 0}, "delete") is None      # program이 없던 옛 기록은 firewall-drop
+    assert not soar._netsh_no_effect(ctx, p, {"requested_at": 0, "program": "netsh"})
+    line = json.dumps({"timestamp": "2099-01-01T00:00:00.000+0000", "agent": {"id": "002"},
+                       "full_log": 'netsh.exe: {"message":"Active response may not have an effect"}'})
+    w.ev.execute(INSERT_SQL, normalize(line, "event", 1, 99, db.now_ms()))
+    assert soar._netsh_no_effect(ctx, p, {"requested_at": 0, "program": "netsh"})
+    assert soar._fw_verify(ctx, p, {"requested_at": 0, "program": "netsh"}) == (False, soar.NO_EFFECT)

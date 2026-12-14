@@ -100,26 +100,62 @@ def _fw_drop(ctx, p):
         raise ActionError(f"에이전트 {p['agent_id']}가 active 상태가 아닙니다.")
     t0 = now_ms()
     # Windows 에이전트는 firewall-drop이 없다 → netsh.exe(Windows 방화벽 인바운드 차단 규칙)
-    name, default = (("netsh_command", "netsh180") if (ag.get("os") or {}).get("platform") == "windows"
-                     else ("firewall_drop_command", "firewall-drop180"))
+    program = "netsh" if (ag.get("os") or {}).get("platform") == "windows" else "firewall-drop"
+    name, default = AR_PROGRAMS[program]["command"]
     data = w.active_response(p["agent_id"], ctx["cfg"].get("soar", {}).get(name, default),
                              alert={"data": {"srcip": p["src_ip"]},
                                     "rule": {"id": "100900", "description": f"HNSOC SOAR run {ctx['run_id']}"}})
-    return {"requested_at": t0, "api": data, "owner": "hnsoc-soar"}
+    return {"requested_at": t0, "api": data, "owner": "hnsoc-soar", "program": program}
+
+
+# 요청한 프로그램별로 받아들이는 관측 규칙. netsh.exe는 전용 규칙이 없어 657(add·delete 공용)로 온다.
+AR_PROGRAMS = {
+    "firewall-drop": {"command": ("firewall_drop_command", "firewall-drop180"), "add": "651", "delete": "652"},
+    "netsh": {"command": ("netsh_command", "netsh180"), "add": "657", "delete": "657"},
+}
+
+
+def _dig(d, *keys):
+    for k in keys:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
 
 
 def _ar_alert(ctx, p, resp, command):
     """대상 에이전트의 active-responses.log가 Wazuh를 거쳐 들어온 경보(독립 관측)로 효과를 확인.
-    Linux firewall-drop은 규칙 651(add)·652(delete), Windows netsh.exe는 전용 규칙이 없어 657(add·delete 공용)로 온다."""
-    r = ctx["db"].execute(
-        "SELECT uid, ts, rule_id FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id IN (?, '657') AND ts>=?"
-        " AND raw LIKE ? AND raw LIKE ? ORDER BY ts LIMIT 1",
-        (p["agent_id"], "651" if command == "add" else "652", resp["requested_at"] - 2000,
-         f'%"{p["src_ip"]}"%', f'%"command":"{command}"%')).fetchone()  # JSON 문자열 값 전체 일치
-    return r
+    요청한 프로그램의 규칙만 받고, 원문 JSON을 풀어 프로그램·명령·출발지가 모두 같은 경보만 근거로 삼는다."""
+    program = resp.get("program", "firewall-drop")  # 이 필드가 생기기 전의 실행 기록은 모두 firewall-drop이다
+    rows = ctx["db"].execute(
+        "SELECT uid, ts, rule_id, raw FROM ev.events WHERE kind='alert' AND agent_id=? AND rule_id=? AND ts>=?"
+        " AND raw LIKE ? ORDER BY ts LIMIT 50",
+        (p["agent_id"], AR_PROGRAMS[program][command], resp["requested_at"] - 2000, f'%"{p["src_ip"]}"%')).fetchall()
+    for r in rows:
+        try:
+            d = json.loads(r["raw"]).get("data")
+        except (ValueError, AttributeError):
+            continue
+        ran = str(_dig(d, "parameters", "program") or "").replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if (ran in (program, program + ".exe") and _dig(d, "command") == command
+                and _dig(d, "parameters", "alert", "data", "srcip") == p["src_ip"]):
+            return r
+    return None
+
+
+def _netsh_no_effect(ctx, p, resp):
+    """Windows 방화벽이 꺼져 있으면 netsh.exe는 규칙을 넣고도 효과가 없다. 에이전트가 그 경고를 남겼는지 본다.
+    shortcut: 경고 문구는 Wazuh 4.x 소스 기억에 따른 것이고 실제 Windows 에이전트 로그로 확인하지 못했다, winuser 연결 뒤 실제 줄로 맞출 것."""
+    if resp.get("program") != "netsh":
+        return False
+    return ctx["db"].execute("SELECT 1 FROM ev.events WHERE agent_id=? AND ts>=? AND raw LIKE '%may not have an effect%' LIMIT 1",
+                             (p["agent_id"], resp["requested_at"] - 2000)).fetchone() is not None
+
+
+NO_EFFECT = "Windows 방화벽이 꺼져 있어 차단이 적용되지 않았을 수 있습니다(에이전트 보고). 대상에서 방화벽 상태를 확인하세요."
 
 
 def _fw_verify(ctx, p, resp):
+    if _netsh_no_effect(ctx, p, resp):
+        return False, NO_EFFECT
     r = _ar_alert(ctx, p, resp, "add")
     if r:
         incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 적용 관측")
@@ -132,10 +168,13 @@ def _await_unblock(ctx, p):
                              " AND status='succeeded' ORDER BY idx DESC LIMIT 1", (ctx["run_id"],)).fetchone()
     if not step:
         raise ActionError("확인할 차단 단계가 없습니다.")
-    return {"requested_at": json.loads(step["response"])["requested_at"]}
+    prev = json.loads(step["response"])
+    return {"requested_at": prev["requested_at"], "program": prev.get("program", "firewall-drop")}
 
 
 def _unblock_verify(ctx, p, resp):
+    if _netsh_no_effect(ctx, p, resp):  # 경고가 적용 경보보다 늦게 반입된 경우를 여기서 한 번 더 거른다
+        return False, NO_EFFECT
     r = _ar_alert(ctx, p, resp, "delete")
     if r:
         incidents.add_evidence(ctx["db"], ctx["incident_id"], [r["uid"]], ctx["actor"], ctx["actor_type"], "차단 해제 관측")

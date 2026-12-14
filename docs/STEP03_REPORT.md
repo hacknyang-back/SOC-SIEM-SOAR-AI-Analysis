@@ -1,6 +1,6 @@
 # STEP 03 중간 보고 — 수집 범위 확장과 새 설치 검증 (2026-12-11)
 
-**상태: 준비까지 끝났고, 실증은 사용자 작업(붙여 넣기 3건, 새 VM)을 기다린다.** 아래에서 "확인"은 이 VM에서 실제로 실행해 본 것만 뜻한다.
+**상태(12-14 갱신): 준비까지 끝났고, 실증은 사용자 작업(붙여 넣기 3건, 새 VM)을 기다린다.** 12-11 커밋의 보안 점검 지적 3건은 12-14에 고쳤고 부록 A의 블록 ①은 고친 뒤의 것이다. 아래에서 "확인"은 이 VM에서 실제로 실행해 본 것만 뜻한다.
 
 ## 1. 한 것과 못 한 것
 
@@ -13,11 +13,11 @@
 
 ## 2. 바꾼 것
 
-- `deploy/agents/install-windows-agent.ps1`: 비밀번호를 인자로 받지 않고 숨김 입력으로 받는다. MSI 서명 확인, 등록 뒤 `authd.pass` 삭제, 감사 정책 3종(GUID로 지정해 한글 Windows에서도 동작하게).
+- `deploy/agents/install-windows-agent.ps1`: 비밀번호를 인자로 받지 않고 숨김 입력으로 받는다. MSI는 관리자·SYSTEM만 쓸 수 있는 새 폴더에 받아 서명을 확인하고 거기서 설치한다. `authd.pass`는 권한을 관리자·SYSTEM으로 좁힌 뒤에 쓰고 등록 뒤 지운다. 감사 정책 3종(GUID로 지정해 한글 Windows에서도 동작하게).
 - `deploy/agents/windows-scenario03.ps1`(새 파일): 시험 이벤트 생성과 정리.
 - `deploy/wazuh/apply-lab-config.sh`: `HNSOC_SYSLOG_FROM`으로 Syslog 수신을 켠다(기본은 꺼짐). Windows용 `netsh` Active Response 정의.
 - `deploy/wazuh/hacknyang_rules.xml`: UFW 차단 100200, 반복 차단 100201. Wazuh 기본 규칙은 `[UFW BLOCK]`을 디코딩만 하고 경보로 만들지 않는다.
-- `soc/soar.py`: 대상이 Windows 에이전트면 `netsh180`을 요청하고, 적용·해제를 규칙 657(명령 add·delete)로 확인한다.
+- `soc/soar.py`: 대상이 Windows 에이전트면 `netsh180`을 요청한다. 검증은 요청한 프로그램의 규칙만 받는다(firewall-drop은 651/652, netsh는 657). 경보 원문 JSON을 풀어 프로그램·명령·출발지가 모두 같아야 하고, 에이전트가 "방화벽이 꺼져 효과가 없을 수 있다"는 경고를 남기면 실패로 본다(경고 문구는 실제 Windows 로그로 확인 전).
 - `scripts/measure`: `cpu_pct`(전체 코어 대비)와 프로세스군별 CPU(코어 하나 대비) 열과 요약.
 - `README.md`, `docs/DATA_SOURCES.md`: 위 절차 반영.
 
@@ -56,8 +56,6 @@
 
 ## 부록 A. winuser 관리자 PowerShell
 
-> **블록 ①은 아직 붙여 넣지 않는다.** 커밋 뒤 보안 점검이 지적한 두 가지(비밀번호 파일 권한, MSI 내려받기 위치)를 고친 뒤 다시 만든다. `PROJECT_STATUS.md` 참고.
-
 블록 ① (설치·등록. 등록 비밀번호는 SOC VM에서 `sudo less /var/ossec/etc/authd.pass`):
 
 ```powershell
@@ -78,6 +76,11 @@ $keys = Join-Path $dir 'client.keys'
 $pass = Join-Path $dir 'authd.pass'
 $log = Join-Path $dir 'ossec.log'
 function Test-Enrolled { (Test-Path $keys) -and ((Get-Item $keys).Length -gt 0) }
+function Protect-Path([string]$path, [string]$rights) {
+  icacls.exe $path /inheritance:r /grant:r "*S-1-5-18:$rights" "*S-1-5-32-544:$rights" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Could not restrict permissions on $path" }
+}
+Remove-Item $pass -Force -ErrorAction SilentlyContinue
 foreach ($port in 1514, 1515) {
   $c = New-Object Net.Sockets.TcpClient
   try { $c.Connect($Manager, $port) } catch { throw "Cannot reach ${Manager}:$port from this machine." } finally { $c.Close() }
@@ -90,19 +93,28 @@ if (-not (Test-Enrolled)) {
 }
 if (-not (Get-Service WazuhSvc -ErrorAction SilentlyContinue)) {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  $msi = Join-Path $env:TEMP "wazuh-agent-$Version.msi"
-  Write-Host "Downloading wazuh-agent $Version (about 6 MB) ..."
-  Invoke-WebRequest -UseBasicParsing -Uri "https://packages.wazuh.com/4.x/windows/wazuh-agent-$Version.msi" -OutFile $msi
-  $sig = Get-AuthenticodeSignature $msi
-  if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Wazuh') { throw "MSI signature check failed: $($sig.Status)" }
-  Write-Host 'Installing ...'
-  $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/i `"$msi`" /qn WAZUH_MANAGER=$Manager"
-  if ($p.ExitCode -ne 0) { throw "msiexec failed with exit code $($p.ExitCode)" }
-  Remove-Item $msi -Force
+  $tmp = Join-Path $env:SystemRoot ('Temp\hnsoc-' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $tmp | Out-Null
+  try {
+    Protect-Path $tmp '(OI)(CI)F'
+    if (Get-ChildItem $tmp -Force) { throw 'Download folder is not empty.' }
+    $msi = Join-Path $tmp "wazuh-agent-$Version.msi"
+    Write-Host "Downloading wazuh-agent $Version (about 6 MB) ..."
+    Invoke-WebRequest -UseBasicParsing -Uri "https://packages.wazuh.com/4.x/windows/wazuh-agent-$Version.msi" -OutFile $msi
+    $sig = Get-AuthenticodeSignature $msi
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Wazuh') { throw "MSI signature check failed: $($sig.Status)" }
+    Write-Host 'Installing ...'
+    $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/i `"$msi`" /qn WAZUH_MANAGER=$Manager"
+    if ($p.ExitCode -ne 0) { throw "msiexec failed with exit code $($p.ExitCode)" }
+  } finally {
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }
 if (-not (Test-Enrolled)) {
   $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
   try {
+    [IO.File]::WriteAllText($pass, '')
+    Protect-Path $pass 'F'
     [IO.File]::WriteAllText($pass, [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b))
     Restart-Service WazuhSvc
     $until = (Get-Date).AddSeconds(90)
