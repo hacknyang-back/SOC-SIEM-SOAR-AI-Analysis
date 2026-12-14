@@ -214,13 +214,29 @@ details.raw{margin-top:var(--s4);border-top:1px solid var(--line);padding-top:va
 #drawer h2{margin-top:0;font-size:var(--fs-lg);line-height:1.4}.pivots{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
 
 /* 로그인 */
-body.login{display:grid;place-items:center;grid-template:none}
-.login-wrap{display:grid;grid-template-columns:minmax(0,35rem) minmax(0,25rem);gap:2rem;align-items:center;width:min(64rem,94vw)}
-.login-banner{width:100%;height:auto;border-radius:14px}
-@media (max-width:860px){.login-wrap{grid-template-columns:1fr;justify-items:center}.login-banner{max-width:25rem}}
-.login main{grid-area:auto;width:min(25rem,92vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s6)}
-.login h1 small{font-size:var(--fs-md);color:var(--muted);font-weight:600}.login .sub{color:var(--muted);margin:0 0 var(--s4)}
-.login form{display:grid;gap:var(--s3)}.login label{display:grid;gap:var(--s1);font-weight:600}.login input{padding:.55rem}.login button{padding:.6rem}
+/* 로그인: 왼쪽은 브랜드 면(배너의 남색과 청록), 오른쪽은 콘솔과 같은 토큰 */
+body.login{display:grid;grid-template:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh;background:var(--surface);word-break:keep-all}
+.login-brand{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s6);
+  padding:clamp(1.5rem,4vw,3.5rem);background:#040E1D;color:#E8EEF7}
+.login-id{display:flex;align-items:center;gap:var(--s3);margin:0;font-size:var(--fs-lg);font-weight:700;letter-spacing:-.01em}
+.login-id img{border-radius:10px}
+.login-lede{margin:0 0 var(--s5);font-size:clamp(1.9rem,3.1vw,2.7rem);font-weight:700;line-height:1.25;letter-spacing:-.03em}
+.login-caps{display:grid;max-width:31rem;margin:0}
+.login-caps div{display:grid;grid-template-columns:8.5rem 1fr;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid rgba(232,238,247,.14)}
+.login-caps dt{font-weight:700;color:#48EFF9}.login-caps dd{margin:0;color:#B4C2D6}
+.login-nexus{position:absolute;top:-6rem;right:-6rem;width:24rem;height:24rem;color:#48EFF9;opacity:.2;pointer-events:none}
+.login main{grid-area:auto;place-self:center;width:min(28rem,100%);padding:var(--s5)}
+.login h1{font-size:1.9rem;margin-bottom:var(--s5)}
+.login form{display:grid;gap:var(--s4)}.login label{display:grid;gap:var(--s2);font-weight:600}
+.login input{width:100%;padding:.7rem .8rem;font-size:var(--fs-lg);background:var(--bg)}.login input:focus{background:var(--surface)}
+.login button{padding:.75rem;font-size:var(--fs-md);margin-top:var(--s2)}
+.login .err{background:var(--sunken);margin:0 0 var(--s4)}
+.login .hint{margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line)}
+@media (max-width:860px){
+  body.login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .login-brand{padding:var(--s4) var(--s5)}.login-brand>div,.login-nexus{display:none}
+  .login main{align-self:start;padding-top:var(--s6)}
+}
 
 @media (max-width:900px){body{grid-template:auto auto 1fr/1fr;grid-template-areas:"top" "side" "main"}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:0 var(--s2);padding:var(--s1) var(--s2)}.side h2{display:none}.side ul{display:flex;flex-wrap:wrap}.split,.cols2{grid-template-columns:1fr}.top{flex-wrap:wrap;height:auto;padding:var(--s2)}.gsearch{order:9;flex-basis:100%}.grid th{position:static}main{padding:var(--s4)}}
 @media (prefers-reduced-motion:no-preference){#drawer:not([hidden]){animation:slide .12s ease-out}}

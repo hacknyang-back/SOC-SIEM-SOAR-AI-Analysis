@@ -48,7 +48,6 @@
 "DB 레코드": "DB record",
 "FIM 데이터가 없습니다.": "No FIM data.",
 "HNSOC-TEST 검색": "Search HNSOC-TEST",
-"HackNyang SOC Nexus(넥서스) — 통합 보안 오케스트레이션: SIEM(보안 이벤트 통합 관리), SOAR(보안 대응 자동화), AI Analysis(AI 기반 보안 분석), 통합 오케스트레이션(통합 운영·연계)": "HackNyang SOC Nexus — unified security orchestration: SIEM (security event management), SOAR (response automation), AI Analysis (AI-assisted analysis), unified orchestration (operations and integration)",
 "HackNyang SOC 검증 표식 이벤트": "HackNyang SOC verification marker event",
 "HackNyang 사용자 규칙 100000~120000": "HackNyang user rules 100000~120000",
 "HackNyang 제품 감사 이벤트 (JSONL)": "HackNyang product audit events (JSONL)",
@@ -675,7 +674,6 @@
 "실습 랩의 Scenario 01A를 따라 인증 실패 이벤트를 만들면 \"반복 인증 실패\" 규칙이 사건을 생성합니다.": "If you generate authentication failure events by following Scenario 01A in the practice lab, the \"Repeated authentication failures\" rule creates an incident.",
 "실습 전제 조건 (지금 상태)": "Lab prerequisites (current state)",
 "실시간 이벤트": "Live events",
-"실제 Wazuh 엔진 위의 통합 보안 관제 — SIEM, SOAR, AI 분석, 통합 오케스트레이션": "Unified security monitoring on a real Wazuh engine — SIEM, SOAR, AI analysis, unified orchestration",
 "실제 로그 발생": "Real log generation",
 "실제 사건·대응": "Real incident · response",
 "실제 엔진으로 테스트": "Test with the real engine",
@@ -1136,5 +1134,12 @@
 "설치된 콘솔에 실제로 보낸 요청과 호스트 점검의 결과": "Results of real requests to the installed console and host checks",
 "찾은 결함과 고친 내용": "Defects found and how they were fixed",
 "PASS는 실제로 확인해 통과한 것, 수정함은 결함을 찾아 고친 뒤 다시 통과한 것, FAIL은 지금도 통과하지 못한 것, 미확인은 확인하지 못한 것입니다. 수정함·FAIL·미확인은 통과로 세지 않습니다.": "PASS means checked for real and passed. Fixed means a defect was found, fixed, and passed on rerun. FAIL means it still does not pass. Not checked means it could not be checked. Fixed, FAIL and Not checked are never counted as a pass.",
-"보안 검사 문서가 없습니다": "The security checks document is missing"
+"보안 검사 문서가 없습니다": "The security checks document is missing",
+"로그 수집부터 대응까지,": "From log collection to response,",
+"한 콘솔에서": "in one console",
+"로그를 모아 검색하고 탐지합니다": "Collects, searches and detects on your logs",
+"차단 같은 대응은 사람이 승인해야 실행됩니다": "Responses such as blocking run only after a person approves",
+"근거를 붙여 사건을 설명합니다": "Explains each incident with its evidence",
+"오케스트레이션": "Orchestration",
+"Wazuh 엔진과 에이전트를 한 화면에서 운영합니다": "Runs the Wazuh engine and its agents from one screen"
 }

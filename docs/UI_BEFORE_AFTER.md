@@ -53,3 +53,18 @@
 
 `web/static/app.css` 맨 위에 색(중립 + 강조색 청록 하나 + 위험도 5단계), 간격, 모서리, 글자 크기를 CSS 변수로 정의했고 모든 화면이 이 값만 쓴다.
 손대지 않은 화면도 같은 토큰을 따른다: `evidence/ui/after/health.png`, `agents.png`, `sources.png`, `playbooks.png`, `explorer.png`.
+
+## 6. 로그인 — 지시서 STEP 03(UI/UX 재설계)의 첫 화면 (2026-12-14)
+
+| 전 | 후 |
+|---|---|
+| ![](../evidence/ui-redesign/login/before-light.png) | ![](../evidence/ui-redesign/login/after-light.png) |
+| ![](../evidence/ui-redesign/login/before-dark.png) | ![](../evidence/ui-redesign/login/after-dark.png) |
+
+- **고친 결함**: 입력칸이 카드 밖으로 나갔다(한글 글꼴에서는 `size=20`인 입력칸의 기본 폭이 칸보다 넓다 → `width:100%`). 제목이 "넥서/스"로 끊겼다. 다크 모드에서 배너 그림이 흰 테두리로 떠 보였다.
+- **바꾼 것**: 왼쪽은 브랜드 면(배너 그림의 남색 `#040E1D`과 청록 `#48EFF9`), 오른쪽은 콘솔과 같은 토큰의 로그인 칸. 배너 그림에 들어 있던 네 가지 설명은 글자로 옮겼다(번역되고, 화면 낭독기가 읽고, 확대해도 깨지지 않는다). 오른쪽 위의 육각 선 그림은 마크의 "넥서스" 문양을 SVG로 다시 그린 것이다.
+- **문구는 제품이 실제로 하는 일만 적었다.** "차단 같은 대응은 사람이 승인해야 실행됩니다", "근거를 붙여 사건을 설명합니다".
+- 860px보다 좁으면 브랜드 면이 위쪽 띠로 줄어든다(`after-mobile.png`). 영어는 `after-en.png`.
+- `web/static/brand/banner.png`는 더 이상 화면에 쓰지 않는다(파일은 남겨 둠).
+- 확인: `node scripts/capture/login_check.js https://<콘솔>` — 1366·390·1920 폭에서 가로 넘침 0, 칸 밖으로 나간 요소 0, 마크 그림 표시, 아이디 칸에 초점.
+

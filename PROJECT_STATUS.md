@@ -9,7 +9,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 |---|---|---|
 | 01 | Core Product Development | 완료 |
 | 02 | Development Environment | 부분 완료 — "STEP 02" 이름으로 한 일은 화면 동작 검증. 도구 정리(테스트 실행, 캡처·측정 스크립트, 개발 서버 절차)는 06 전에 필요한 것만 |
-| 03 | Enterprise UI/UX Redesign | 미수행 — "STEP 03" 이름으로 한 일은 수집 확장·새 설치·3노드 측정(완료). 05 다음에 진행, 재설계 뒤 화면 회귀 207건 재실행 |
+| 03 | Enterprise UI/UX Redesign | **진행 중(12-14 시작: 로그인 화면 재설계, 화면 감사)** — "STEP 03" 이름으로 한 일은 수집 확장·새 설치·3노드 측정(완료). 05 다음에 진행, 재설계 뒤 화면 회귀 207건 재실행 |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
 | 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8. 결함 7건 수정) |
 | 06 | Stable Baseline Release (v1.0.0) | 예정 — 설치본, SHA-256 무결성, 업그레이드·롤백, GitHub Release, 기준 태그 |
@@ -20,6 +20,13 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 11 | Soak & Scale | 예정 — 8시간 연속 실행, 7일 보존 실삭제, 노드 5~10대 |
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
+
+## 지시서 STEP 03 — Enterprise UI/UX Redesign (2026-12-14 시작, **진행 중**)
+로드맵 범위: SOC 사용성·디자인 집중 개선, 화면 감사(경로 × 한/영 × Light/Dark × 화면 폭), 재설계 뒤 화면 회귀 207건 재실행. 이름이 같은 아래의 "STEP 03 — 수집 범위 확장"과는 다른 단계다.
+
+- **끝낸 것**: 로그인 화면 재설계(전·후는 `docs/UI_BEFORE_AFTER.md` 6절, 증거 `evidence/ui-redesign/login/`). 입력칸 넘침·제목 줄바꿈·다크 모드 배너 테두리 결함을 고쳤다. 배포 뒤 자동 테스트 78건, 화면 동작 회귀 207건 통과(`evidence/ui-redesign/ui/`).
+- **다음 첫 작업**: 화면 감사 결과(`evidence/ui-redesign/audit/`)를 바탕으로 재설계 방향을 사용자와 정한다(설계 문서 → 승인 → 계획). 승인 전에는 로그인 외의 화면을 바꾸지 않는다.
+- 끝나면 화면 회귀 207건과 `step05.js xss,trust`를 다시 돌린다.
 
 ## STEP 05 — Security Assurance & Trust Center (2026-12-14, **끝. 다음은 지시서 STEP 03 UI/UX 재설계**)
 범위는 로드맵의 STEP 05. 상세는 `docs/STEP05_REPORT.md`, 항목별 결과는 `docs/SECURITY_CHECKS.md`(콘솔의 검증 상태 화면이 그대로 표시), 증거는 `evidence/step05/`.
