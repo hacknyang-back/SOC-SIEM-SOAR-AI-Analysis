@@ -1,0 +1,33 @@
+# 호스트 방화벽(ufw) 켜기 — 2026-12-14, dev-linux-01
+# 시험: 임시 네트워크 이름공간에서 실제 TCP 연결(lo가 아닌 인터페이스로 INPUT 체인을 지남). 실습망 주소 1개, 바깥 주소 1개.
+
+## 켜기 전 (14:16)
+22    lab(192.168.111.250)=open banner=SSH-2.0-Open     outside(10.99.0.2)=open banner=SSH-2.0-Open
+8443  lab(192.168.111.250)=open                         outside(10.99.0.2)=open
+1514  lab(192.168.111.250)=open                         outside(10.99.0.2)=open
+1515  lab(192.168.111.250)=open                         outside(10.99.0.2)=open
+514   lab(192.168.111.250)=open                         outside(10.99.0.2)=open
+
+## 켠 뒤 (14:18)
+22    lab(192.168.111.250)=open banner=SSH-2.0-Open     outside(10.99.0.2)=blocked(timeout)
+8443  lab(192.168.111.250)=open                         outside(10.99.0.2)=blocked(timeout)
+1514  lab(192.168.111.250)=open                         outside(10.99.0.2)=blocked(timeout)
+1515  lab(192.168.111.250)=open                         outside(10.99.0.2)=blocked(timeout)
+514   lab(192.168.111.250)=blocked(timeout)             outside(10.99.0.2)=blocked(timeout)
+
+## 규칙
+상태: 활성
+로깅: on (low)
+기본 설정: deny (내부로 들어옴), allow (외부로 나감), disabled (라우팅 된)
+새 프로필: skip
+
+목적                         동작          출발
+--                         --          --
+22/tcp                     ALLOW IN    192.168.111.0/24           # SSH: lab net
+8443/tcp                   ALLOW IN    192.168.111.0/24           # SOC console: lab net
+1514/tcp                   ALLOW IN    192.168.111.0/24           # Wazuh agent events: lab net
+1515/tcp                   ALLOW IN    192.168.111.0/24           # Wazuh agent enrollment: lab net
+514/tcp                    ALLOW IN    192.168.111.30             # Syslog: db2 only
+514/udp                    ALLOW IN    192.168.111.30             # Syslog: db2 only
+
+## 확인하지 못한 것: db2(192.168.111.30)에서 실제로 보낸 Syslog가 514를 지나는 것(db2에서 보내는 수단이 이 VM에 없음). 다른 장비에서 건 실제 SSH 로그인.

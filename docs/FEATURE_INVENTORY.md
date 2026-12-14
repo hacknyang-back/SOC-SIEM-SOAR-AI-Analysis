@@ -89,7 +89,7 @@
 ## 학습·시스템
 | 기능 | 우선 | 상태 | 근거·비고 |
 |---|---|---|---|
-| 보안 검사 결과(Trust Center): 검증 상태 화면의 보안 검사 구역 | P0 | VERIFIED | STEP 05: 176항목(PASS 153, 수정함 14, FAIL 1, 미확인 8)을 `docs/SECURITY_CHECKS.md`에서 그대로 읽어 표시. 화면의 수와 문서의 수가 같음을 실제 콘솔에서 확인(`step05.js trust`). 결함 7건 수정은 `docs/STEP05_REPORT.md` |
+| 보안 검사 결과(Trust Center): 검증 상태 화면의 보안 검사 구역 | P0 | VERIFIED | STEP 05: 176항목(PASS 153, 수정함 15, FAIL 0, 미확인 8)을 `docs/SECURITY_CHECKS.md`에서 그대로 읽어 표시. 화면의 수와 문서의 수가 같음을 실제 콘솔에서 확인(`step05.js trust`). 결함 7건 수정은 `docs/STEP05_REPORT.md` |
 | 로그인·세션·CSRF·역할(viewer/analyst/admin+responder) | P0 | VERIFIED | 실서버에 viewer·analyst 계정으로 요청: 금지 동작 403·거부 감사 기록, 비밀번호 변경 강제. `evidence/M07/D7-rbac-live.txt` |
 | 마스킹(화면·보고서·AI 전송 기본, 원본 보기는 감사) | P0 | VERIFIED | 실제 로그 한 줄의 가짜 비밀값이 탐색 목록·상세·사건 보고서·실제 AI 전송에서 가려지고, "마스킹 없이 보기"와 증거 원본 내보내기는 감사 기록(`evidence/step04/real`). STEP 04에서 고침: sudo 로그의 작업 폴더 `PWD=/…`가 비밀값으로 가려지던 것(경로 글자만으로 된 값만 예외) |
 | 감사 로그(사람·AI·자동화·시스템 구분) | P0 | VERIFIED | 01A·01B의 감사 기록(사람·automation·system 구분) |

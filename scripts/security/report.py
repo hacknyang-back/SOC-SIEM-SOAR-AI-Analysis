@@ -23,7 +23,7 @@ STEP = {"권한": "step05.js authz", "세션": "step05.js sess", "로그인": "s
         "AI": "step05.js ai", "비밀": "host_checks.py secrets · static_checks.py", "네트워크": "host_checks.py network", "행위": "host_checks.py behavior",
         "무결성": "host_checks.py integrity", "SAST": "static_checks.py · bandit.json", "악성코드": "static_checks.py", "SCA": "pip-audit.json"}
 # 처음 실행에서 실패했고 고친 뒤 다시 통과한 항목(항목 글의 일부 → 무엇을 고쳤는지). docs/STEP05_REPORT.md의 결함 번호
-FIXED = {"보호 대상·잘못된 대상": "F2 대상 형식 검사", "(chunked) 본문": "F3 본문 크기 제한", "읽기 전에 413": "F3 본문 크기 제한", "이동 주소가 바깥 사이트": "F4 돌아갈 주소 제한",
+FIXED = {"호스트 방화벽(ufw)": "VM 설정: ufw 켬(22·8443·1514·1515는 실습망, 514는 db2만)", "보호 대상·잘못된 대상": "F2 대상 형식 검사", "(chunked) 본문": "F3 본문 크기 제한", "읽기 전에 413": "F3 본문 크기 제한", "이동 주소가 바깥 사이트": "F4 돌아갈 주소 제한",
          "고약한 값": "F5 숫자 검증", "soc.db(+WAL)": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)", "백업 묶음 전체": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)",
          "journald(모든 유닛": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)", "events.db(+WAL)": "F1 비밀번호 교체(옛 값은 기록에 남아 있으나 무효)",
          "HNSOC_VERIFY_PW 줄": "F1 마스킹 이름 추가", "sudo --preserve-env": "F1 실행기 수정", "systemd 격리 노출 점수": "F6 격리 지시어 추가", "감사 기록은 추가만 됨": "F7 변경 금지 트리거"}

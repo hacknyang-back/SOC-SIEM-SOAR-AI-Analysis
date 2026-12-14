@@ -63,7 +63,7 @@
 1. (끝) Sysmon 부담 측정: 6절.
 2. **winuser 정리(사용자 작업, 시험이 끝난 뒤)**: 부록 E. 445 허용 규칙과 시험 계정을 지운다. 감사 정책은 `auditpol /restore /file:C:\ProgramData\hnsoc-auditpol-before.csv`로 되돌릴 수 있다(되돌리면 4625 등이 다시 안 남는다).
 3. 열려 있는 것: Manager의 514/udp·tcp(db2 주소만). 끄려면 `sudo HNSOC_SYSLOG_FROM= bash deploy/wazuh/apply-lab-config.sh`. db-02의 `/var/log/hnsoc-s02/eve.json` 감시 설정(SOC VM의 `agent.conf`).
-4. db-03에는 Wazuh Manager와 SOC가 설치된 채 켜져 있다(관리자 비밀번호는 초기값 그대로, 변경 강제 상태). 더 쓰지 않으면 VM을 지우거나 끈다. SOC VM의 `~/.ssh/hnsoc_step03` 키와 db-03의 `/etc/sudoers.d/90-hnsoc-step03`도 그때 지운다.
+4. db-03에는 Wazuh Manager와 SOC가 설치된 채 켜져 있다(관리자 비밀번호는 초기값 그대로, 변경 강제 상태). 더 쓰지 않으면 VM을 지우거나 끈다. SOC VM의 `~/.ssh/hnsoc_step03` 키와 db-03의 `/etc/sudoers.d/90-hnsoc-step03`도 그때 지운다. **(12-14 갱신: SOC VM의 SSH 키와 known_hosts 항목은 지웠다. db-03은 사용자가 VM째 지우기로 했다.)**
 5. 시험으로 생긴 사건 #26~#29는 열린 채로 두었다(실제 화면 확인용). #30은 종결했다.
 6. 이번 범위 밖이라 그대로 둔 것: Linux 에이전트 설치 스크립트가 등록 비밀번호를 명령 인자로 받는다.
 

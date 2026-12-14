@@ -64,6 +64,15 @@ sudo cat /var/lib/hacknyang-soc/initial-admin-password   # "admin <비밀번호>
 
 에이전트 추가: 대상 VM에서 `deploy/agents/install-linux-agent.sh <SOC IP> <등록 비밀번호>` (Ubuntu 22.04에서 확인). Windows는 관리자 PowerShell에서 `install-windows-agent.ps1 -Manager <SOC IP>`(등록 비밀번호는 보이지 않게 묻는다. 아직 실제 Windows에서 실행해 보지 못했다). Syslog·JSON 파일 소스는 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
+호스트 방화벽(선택, 제품은 건드리지 않음): 규칙을 먼저 넣고 켠다. 주소는 환경에 맞게 바꾼다.
+
+```bash
+sudo ufw default deny incoming && sudo ufw default allow outgoing
+for p in 22 8443 1514 1515; do sudo ufw allow from 192.168.111.0/24 to any port $p proto tcp; done   # SSH, 콘솔, 에이전트
+sudo ufw allow from 192.168.111.30 to any port 514    # Syslog를 받을 때만, 보내는 장비 주소로
+sudo ufw enable
+```
+
 ## 운영
 
 | 명령 | 설명 |

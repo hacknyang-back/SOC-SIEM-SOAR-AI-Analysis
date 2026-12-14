@@ -10,7 +10,7 @@
 | Python / SQLite | 3.10.12 / 3.37.2, FTS5 OK, trigram 토크나이저 OK |
 | 네트워크 | `ens32` 192.168.111.155/24, gw 192.168.111.2 (실습망 192.168.111.0/24) |
 | 리스닝(설치 전) | 22/tcp(sshd), 631(cups, lo), 53(resolved, lo). 1514/1515/55000/8443 충돌 없음 |
-| ufw | active |
+| ufw | 설치 전에는 꺼져 있었다(서비스 유닛만 active). 2026-12-14에 켬: 들어오는 것은 기본 거부, 22·8443·1514·1515는 실습망, 514는 db2만 |
 | 시간대 | Asia/Seoul, NTP 동기화됨. 저장 UTC / 표시 Asia/Seoul |
 | Wazuh | 미설치. 공식 apt 저장소 최신 4.14 패치 = **4.14.11-1** (`packages.wazuh.com/4.x/apt` Packages 인덱스로 확인) |
 | sudo | 비밀번호 필요 → 사용자가 개발 기간 임시 NOPASSWD drop-in(`/etc/sudoers.d/90-hnsoc-dev`) 제공하기로 함. 개발 종료 시 제거 |
