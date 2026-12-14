@@ -1,0 +1,11 @@
+# 12-14 09:37 원본 대조. VM 부팅: 2026-12-13 22:32:12. 12-12·12-13 파일이 없다(VM이 꺼져 있었음) → '반입기가 켜진 채 자정 회전'은 여전히 미검증
+# 원본 줄 수 vs DB 건수 2026-12-14 09:37:35 +0900
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz: 541줄
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json.gz: 7771줄
+  /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.json: 44줄
+alerts: 원본 8356줄, DB alert 8356건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 46572 inode 2149432 → 일치
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz: 7388줄
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json.gz: 476541줄
+  /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json: 286줄
+archives: 원본 484215줄, DB event 484215건, 반입 오류 0건, 중복 uid 0, 체크포인트 offset 151151 inode 2149319 → 일치
+RESULT PASS
