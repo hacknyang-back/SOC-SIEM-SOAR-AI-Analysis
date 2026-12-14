@@ -1141,5 +1141,7 @@
 "차단 같은 대응은 사람이 승인해야 실행됩니다": "Responses such as blocking run only after a person approves",
 "근거를 붙여 사건을 설명합니다": "Explains each incident with its evidence",
 "오케스트레이션": "Orchestration",
-"Wazuh 엔진과 에이전트를 한 화면에서 운영합니다": "Runs the Wazuh engine and its agents from one screen"
+"Wazuh 엔진과 에이전트를 한 화면에서 운영합니다": "Runs the Wazuh engine and its agents from one screen",
+"방화벽이 접속을 차단함 (UFW)": "Firewall blocked a connection (UFW)",
+"같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)": "Firewall repeatedly blocked connections from one source (possible port scan)"
 }

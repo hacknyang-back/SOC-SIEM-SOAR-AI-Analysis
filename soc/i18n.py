@@ -54,6 +54,8 @@ def keys():
         for tag in re.findall(r"\{[{%].*?[%}]\}", p.read_text(encoding="utf-8"), re.S):
             out.update(re.sub(r"\\(.)", r"\1", m) for m in re.findall(r"'((?:[^'\\]|\\.)*)'", tag))
     out.update(js_keys())
+    rules = root / "deploy" / "wazuh" / "hacknyang_rules.xml"   # 자체 탐지 규칙의 설명은 경보 화면에 그대로 나온다
+    out.update(re.findall(r"<description>(.*?)</description>", rules.read_text(encoding="utf-8")))
     from . import correlate, humanize, soar, webcore
     for group, items in webcore.NAV:
         out.add(group)

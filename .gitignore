@@ -14,3 +14,4 @@ evidence/**/*.csv.gz
 .playwright-mcp/
 node_modules/
 .superpowers/
+evidence/ui-redesign/audit/*.png

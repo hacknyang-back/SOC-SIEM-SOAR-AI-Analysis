@@ -1,0 +1,710 @@
+[
+ {
+  "sev": "화면",
+  "page": "/metrics",
+  "profile": "1366-light-ko",
+  "what": "표가 칸보다 넓음: table.grid sortable 393 > 351"
+ },
+ {
+  "sev": "화면",
+  "page": "/metrics",
+  "profile": "1366-light-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 412 > 351"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1366-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1366-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/mitre",
+  "profile": "1366-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  @title"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-light-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-light-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-light-en",
+  "what": "가로 스크롤 49px"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-light-en",
+  "what": "가로로 잘림: TABLE.grid sortable right=1415"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-light-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 1167 > 1150"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "접근 (권한·세션·로그인·CSRF)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "입력 검증  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "DAST (실행 중인 콘솔에 보낸 요청)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "비밀값  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "SCA (의존성)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "SAST (소스 점검)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "악성코드·파일 목록  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "네트워크  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "행위 (실행 중인 서비스의 권한)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "무결성  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "SOC 특화: 데이터  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "SOC 특화: SOAR  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-light-en",
+  "what": "SOC 특화: AI  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-light-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-light-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-light-en",
+  "what": "가로 스크롤 69px"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-light-en",
+  "what": "가로로 잘림: TABLE.grid sortable right=1435"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-light-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 1187 > 1150"
+ },
+ {
+  "sev": "화면",
+  "page": "/metrics",
+  "profile": "1366-dark-ko",
+  "what": "표가 칸보다 넓음: table.grid sortable 393 > 351"
+ },
+ {
+  "sev": "미번역",
+  "page": "/live",
+  "profile": "1366-dark-en",
+  "what": "· \"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.ident>"
+ },
+ {
+  "sev": "화면",
+  "page": "/metrics",
+  "profile": "1366-dark-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 412 > 351"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1366-dark-en",
+  "what": "\"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1366-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1366-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/mitre",
+  "profile": "1366-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  @title"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-dark-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1366-dark-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-dark-en",
+  "what": "가로 스크롤 49px"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-dark-en",
+  "what": "가로로 잘림: TABLE.grid sortable right=1415"
+ },
+ {
+  "sev": "화면",
+  "page": "/ai",
+  "profile": "1366-dark-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 1167 > 1150"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "접근 (권한·세션·로그인·CSRF)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "입력 검증  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "DAST (실행 중인 콘솔에 보낸 요청)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "비밀값  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "SCA (의존성)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "SAST (소스 점검)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "악성코드·파일 목록  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "네트워크  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "행위 (실행 중인 서비스의 권한)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "무결성  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "SOC 특화: 데이터  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "SOC 특화: SOAR  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1366-dark-en",
+  "what": "SOC 특화: AI  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-dark-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1366-dark-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-dark-en",
+  "what": "가로 스크롤 69px"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-dark-en",
+  "what": "가로로 잘림: TABLE.grid sortable right=1435"
+ },
+ {
+  "sev": "화면",
+  "page": "/incidents?status=all&test=1",
+  "profile": "1366-dark-en",
+  "what": "표가 칸보다 넓음: table.grid sortable 1187 > 1150"
+ },
+ {
+  "sev": "미번역",
+  "page": "/live",
+  "profile": "1920-light-en",
+  "what": "· \"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1920-light-en",
+  "what": "\"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1920-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1920-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/mitre",
+  "profile": "1920-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  @title"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-light-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-light-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "접근 (권한·세션·로그인·CSRF)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "입력 검증  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "DAST (실행 중인 콘솔에 보낸 요청)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "비밀값  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "SCA (의존성)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "SAST (소스 점검)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "악성코드·파일 목록  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "네트워크  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "행위 (실행 중인 서비스의 권한)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "무결성  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "SOC 특화: 데이터  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "SOC 특화: SOAR  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-light-en",
+  "what": "SOC 특화: AI  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-light-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-light-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-light-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-light-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/live",
+  "profile": "1920-dark-en",
+  "what": "· \"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/explorer",
+  "profile": "1920-dark-en",
+  "what": "\"구성된 DNS 서버 중 응답하는 서버가 없어 wpad 이름을 확인하는 동안 시간이 초과되었습니다.\"  <span.bit>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1920-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/rules",
+  "profile": "1920-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <td>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/mitre",
+  "profile": "1920-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  @title"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-dark-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts",
+  "profile": "1920-dark-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "접근 (권한·세션·로그인·CSRF)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "입력 검증  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "DAST (실행 중인 콘솔에 보낸 요청)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "비밀값  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "SCA (의존성)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "SAST (소스 점검)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "악성코드·파일 목록  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "네트워크  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "행위 (실행 중인 서비스의 권한)  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "무결성  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "SOC 특화: 데이터  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "SOC 특화: SOAR  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/trust",
+  "profile": "1920-dark-en",
+  "what": "SOC 특화: AI  <b>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-dark-en",
+  "what": "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-dark-en",
+  "what": "· 같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)  <span.ident>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-dark-en",
+  "what": "방화벽이 접속을 차단함 (UFW)  <a.what>"
+ },
+ {
+  "sev": "미번역",
+  "page": "/alerts?status=all&range=7d",
+  "profile": "1920-dark-en",
+  "what": "· 방화벽이 접속을 차단함 (UFW)  <span.ident>"
+ }
+]
