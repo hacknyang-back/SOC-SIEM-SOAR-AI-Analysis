@@ -1,0 +1,14 @@
+# STEP 06 화면 감사 — 2026-12-14 17:50, 설치본 v1.0.0
+# scripts/capture/run.sh check.js crawl <out>  (1366·1920 × 라이트·다크 × 한·영 = 8개 조합)
+pages 41 × profiles 8, links 1004, forms 30
+지적(묶음 기준): {"미번역":8} 합계 8
+# 지적 8묶음은 모두 영어 화면에 나온 수집 로그 원문의 한글이다(한국어 Windows의 이벤트 메시지, sudo 줄). 화면 문구가 아니라 로그 데이터라 번역 대상이 아니다.
+# 가로 넘침, 콘솔 오류, 깨진 링크, 응답 오류: 0
+4	미번역	/explorer	"2026-12-15T08:41:50Z에 다시 시작하도록 소프트웨어 보호 서비스를 예약했습니다. 이유: RulesEngine.
+4	미번역	/explorer	"Background Intelligent Transfer Service 서비스의 시작 유형을 요청 시 시작에서 자동 시작(으
+1	미번역	/explorer	"Background Intelligent Transfer Service 서비스의 시작 유형을 자동 시작에서 요청 시 시작(으
+4	미번역	/explorer	Dec 14 08:42:37 dev-linux-01 sudo[230152]:     guru : PWD=/home/guru/s
+3	미번역	/live	· "2026-12-15T08:41:50Z에 다시 시작하도록 소프트웨어 보호 서비스를 예약했습니다. 이유: RulesEngin
+4	미번역	/live	· "Background Intelligent Transfer Service 서비스의 시작 유형을 요청 시 시작에서 자동 시작
+1	미번역	/live	· "Background Intelligent Transfer Service 서비스의 시작 유형을 자동 시작에서 요청 시 시작
+1	미번역	/live	· Dec 14 08:42:37 dev-linux-01 sudo[230152]:     guru : PWD=/home/guru

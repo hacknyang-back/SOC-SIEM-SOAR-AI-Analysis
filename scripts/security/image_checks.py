@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """저장소에 든 그림(PNG)을 OCR로 읽어 공개하면 안 되는 값이 찍혀 있는지 본다.
 
-  sudo python3 scripts/security/image_checks.py <결과 TSV>     # 추적 중인 PNG 전부
+  sudo python3 scripts/security/image_checks.py <결과 TSV> [그림…]   # 그림을 안 주면 추적 중인 PNG 전부
   python3 scripts/security/image_checks.py --selftest           # 검사기가 심어 둔 값을 찾는지
 
 찾는 것: 이 서버의 실제 비밀값(root로 실행할 때만 대조, 값은 출력하지 않음), 토큰·개인키 모양,
@@ -86,7 +86,7 @@ def selftest():
 def main():
     if "--selftest" in sys.argv: return selftest()
     out = sys.argv[1]
-    files = [f for f in subprocess.run(["git", "ls-files", "*.png"], capture_output=True, text=True).stdout.split("\n") if f]
+    files = sys.argv[2:] or [f for f in subprocess.run(["git", "ls-files", "*.png"], capture_output=True, text=True).stdout.split("\n") if f]
     sv = secrets()
     rows, info_total, chars = [], collections.Counter(), 0
     with concurrent.futures.ThreadPoolExecutor(2) as ex:

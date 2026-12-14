@@ -1,0 +1,78 @@
+# STEP 06 업그레이드·무결성·롤백 실증 — 2026-12-14 16:41 dev-linux-01
+
+## 1. 옛 soc-ctl(0.1.0, 코드를 비우지 않고 덮어씀)로 update → verify
+# 예상과 달랐다: 실패할 줄 알았으나 통과했다. 목록은 '설치 때 놓여 있던 파일'이라 소스에서 지운 옛 파일 3개도 목록에 들어간다(168개).
+# 2번에서 새 soc-ctl이 코드를 비우고 놓자 165개가 됐다. 남는 파일을 없애는 것은 verify가 아니라 update의 일이다.
+update exit=0
+OK: v0.1.0, 파일 168개가 설치 때의 목록과 같습니다.
+verify exit=0
+
+## 2. 새 soc-ctl로 update(직전 코드 보관 → 비우고 새로 배치) → verify
+update exit=0
+OK: v0.1.0, 파일 165개가 설치 때의 목록과 같습니다.
+verify exit=0
+ls: '/opt/hacknyang-soc/assets'에 접근할 수 없음: 그런 파일이나 디렉터리가 없습니다
+/opt/hacknyang-soc.prev
+
+## 3. 설치된 파일 하나를 고침 → verify가 그 파일을 짚어야 한다
+./web/static/app.css: 실패
+sha256sum: 경고: 처리한 검사합 1개가 일치하지 않습니다
+목록에 없는 파일:
+./soc/extra_module.py
+FAIL: 설치본이 목록과 다릅니다(v0.1.0).
+verify exit=1
+
+## 4. update로 복구 → verify
+update exit=0
+OK: v0.1.0, 파일 165개가 설치 때의 목록과 같습니다.
+verify exit=0
+
+## 5. 0.1.0 → 1.0.0 업그레이드
+전: v0.1.0
+update exit=0
+후: v1.0.0, 직전 코드 보관본: v0.1.0
+OK: v1.0.0, 파일 165개가 설치 때의 목록과 같습니다.
+verify exit=0
+서비스: active active  로그인 화면 200
+
+## 6. rollback → 0.1.0
+rollback exit=0
+되돌릴 버전: v0.1.0
+후: v0.1.0
+OK: v0.1.0, 파일 165개가 설치 때의 목록과 같습니다.
+verify exit=0
+서비스: active active  로그인 화면 200
+남은 임시 폴더: 0
+
+## 7. 다시 1.0.0으로 update → verify → 설치 점검
+update exit=0
+후: v1.0.0
+OK: v1.0.0, 파일 165개가 설치 때의 목록과 같습니다.
+verify exit=0
+PASS  서비스 wazuh-manager active
+PASS  서비스 hnsoc-ingest active
+PASS  서비스 hnsoc-web active
+PASS  서비스 계정 hnsoc는 로그인 불가
+PASS  hnsoc는 wazuh 그룹이 아님
+PASS  hnsoc-web이 root가 아님
+PASS  Wazuh API가 127.0.0.1에만 바인딩
+PASS  웹 콘솔이 0.0.0.0에 바인딩되지 않음
+PASS  secrets.env 권한 640 root:hnsoc
+PASS  Indexer·Dashboard·Filebeat 미설치
+PASS  wazuh-manager 버전 고정(apt-mark hold)
+PASS  웹 응답(로그인 화면)
+PASS  기본 Wazuh API 비밀번호(wazuh/wazuh) 거부
+PASS  설치본이 설치 때의 무결성 목록과 같음(soc-ctl verify)
+verify_install exit=0
+
+## 8. 설치본 자신·보관본을 소스로 준 update는 거부해야 한다(주면 비우는 순간 소스가 사라진다)
+설치본 자체는 소스로 쓸 수 없습니다: /opt/hacknyang-soc (되돌리려면 soc-ctl rollback)
+exit=1
+설치본 자체는 소스로 쓸 수 없습니다: /opt/hacknyang-soc.prev (되돌리려면 soc-ctl rollback)
+exit=1
+설치본 자체는 소스로 쓸 수 없습니다: /opt/hacknyang-soc/soc (되돌리려면 soc-ctl rollback)
+exit=1
+SOC Nexus 소스가 아닙니다: /tmp
+exit=1
+OK: v1.0.0, 파일 166개가 설치 때의 목록과 같습니다.
+verify exit=0

@@ -64,7 +64,7 @@ HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web     # https://127.0.0
 3. `actions.js ui`(207건), `check.js crawl`(지적 0, 로그 원문에 든 한글 제외).
 4. `step05.js` 전체, `host_checks.py`, `static_checks.py`, `report.py` → `docs/SECURITY_CHECKS.md`의 FAIL 0.
 5. `gitleaks git .`(오탐은 `.gitleaksignore`), `image_checks.py`.
-6. `sudo soc-ctl verify`로 설치본이 릴리스 목록과 같은지 확인(STEP 06에서 추가).
+6. `sudo soc-ctl verify`로 설치본이 설치 때의 sha256 목록과 같은지 확인.
 
 이 순서를 한 번에 돌리는 스크립트는 만들지 않았다. 4번에 로그인 잠금 대기(5분)가 있고 3·4번이 실제 사건과 차단을 만들기 때문에, 사람이 단계마다 결과를 보고 넘어간다.
 
@@ -80,7 +80,18 @@ python3 -m venv /tmp/pt && /tmp/pt/bin/pip install pip-tools
 
 만든 뒤: 파일 맨 위의 설명 주석을 되살리고, 새 가상환경에 `--require-hashes`로 설치해 `pytest`를 돌리고, `pip-audit`로 알려진 취약점을 확인한 다음 5절의 순서를 따른다.
 
-## 7. 알려진 제한
+## 7. 릴리스 묶음 만들기
+
+```bash
+v=1.0.0
+git tag -a "v$v" -m "HackNyang SOC Nexus v$v"
+git archive --format=tar.gz --prefix="hacknyang-soc-nexus-$v/" -o "dist/hacknyang-soc-nexus-$v.tar.gz" "v$v"
+(cd dist && sha256sum "hacknyang-soc-nexus-$v.tar.gz" > SHA256SUMS)
+```
+
+`evidence/`는 묶음에 넣지 않는다(`.gitattributes`의 `export-ignore`). 받는 쪽은 `sha256sum -c SHA256SUMS`로 묶음을 확인하고, 풀어서 README의 설치 절차나 `sudo soc-ctl update <푼 폴더>`를 실행한다. 설치 뒤에는 `sudo soc-ctl verify`.
+
+## 8. 알려진 제한
 
 - 지원 환경은 Ubuntu 22.04(Python 3.10) 한 가지다. 다른 Python 버전에서는 고정 파일의 해시 목록에 맞는 휠이 없을 수 있다.
 - 검증 도구는 설치된 콘솔의 검증 계정(`soc-verify`)과 실습망의 에이전트를 전제로 한다. 다른 환경에서는 `HNSOC_BASE`, `HNSOC_USER`를 바꾼다.

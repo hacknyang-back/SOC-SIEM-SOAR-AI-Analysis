@@ -1,0 +1,2 @@
+# 릴리스 묶음(git archive)에 넣지 않는 것: 검증 증거(용량이 크고 설치에 필요 없음)
+evidence/ export-ignore

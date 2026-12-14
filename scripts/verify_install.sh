@@ -16,4 +16,5 @@ chk "Indexer·Dashboard·Filebeat 미설치" bash -c '! dpkg -l wazuh-indexer wa
 chk "wazuh-manager 버전 고정(apt-mark hold)" bash -c 'apt-mark showhold | grep -qx wazuh-manager'
 chk "웹 응답(로그인 화면)" bash -c 'curl -sk -o /dev/null -w "%{http_code}" "https://$(awk "/^  host:/{print \$2}" /etc/hacknyang-soc/soc.yaml):8443/login" | grep -qx 200'
 chk "기본 Wazuh API 비밀번호(wazuh/wazuh) 거부" bash -c '! curl -sk -u wazuh:wazuh -X POST "https://127.0.0.1:55000/security/user/authenticate?raw=true" | grep -q "^eyJ"'
+chk "설치본이 설치 때의 무결성 목록과 같음(soc-ctl verify)" soc-ctl verify
 exit $fail

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>|passwd <아이디>}
+# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>|rollback|verify|passwd <아이디>}
 # update는 배포 직전 백업(…-deploy.tar.gz)을 만들고 최근 5개만 남긴다. 개수 변경: sudo HNSOC_DEPLOY_BACKUPS=3 soc-ctl update <소스>
 set -euo pipefail
 APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
@@ -62,13 +62,49 @@ PY
     # 새 소스 디렉터리로 코드를 교체한다. 데이터·설정은 그대로. 실패하면 서비스가 뜨지 않으므로 직전 백업으로 되돌린다.
     need_root "$@"
     src="${2:?사용: soc-ctl update <소스 디렉터리>}"
+    src="$(realpath -e -- "$src")"
+    # 설치본이나 그 보관본을 소스로 주면 아래에서 비우는 순간 소스가 사라진다(되돌릴 때는 rollback이 사본을 만들어 넘긴다)
+    case "$src/" in "$APP/"*|"$APP.prev/"*) echo "설치본 자체는 소스로 쓸 수 없습니다: $src (되돌리려면 soc-ctl rollback)" >&2; exit 1;; esac
+    [ -f "$src/scripts/install.sh" ] && [ -f "$src/soc/config.py" ] || { echo "SOC Nexus 소스가 아닙니다: $src" >&2; exit 1; }
     # 배포 직전 백업은 이름에 -deploy를 붙이고 최근 N개만 남긴다(기본 5, HNSOC_DEPLOY_BACKUPS). 직접 만든 백업은 지우지 않는다.
     HNSOC_BACKUP_TAG=deploy "$0" backup >/dev/null
     keep="${HNSOC_DEPLOY_BACKUPS:-5}"; case "$keep" in ''|*[!0-9]*|0) keep=5;; esac
     as_hnsoc find "$DATA/backups" -maxdepth 1 -type f -regextype posix-extended -regex '.*/hnsoc-backup-[0-9]{8}-[0-9]{6}-deploy\.tar\.gz' -print0 \
       | sort -zr | tail -z -n +$((keep + 1)) | as_hnsoc xargs -0 -r rm -f --
+    # 직전 코드를 root 소유로 남긴다(rollback용). 그다음 코드를 비우고 새로 놓는다: 소스에서 없어진 파일이 설치본에 남지 않게.
+    # 가상환경(.venv)은 그대로 두고 install.sh가 요구 사항에 맞춘다. 무결성 목록은 새 install.sh가 다시 쓴다.
+    if [ -d "$APP/soc" ]; then
+      rm -rf "$APP.prev"; install -d -o root -g root -m 0755 "$APP.prev"
+      tar -C "$APP" --exclude=./.venv -cf - . | tar -C "$APP.prev" -xf -
+      find "$APP" -mindepth 1 -maxdepth 1 ! -name .venv -exec rm -rf {} +
+    fi
+    rm -f "$ETC/MANIFEST.sha256"
     bash "$src/scripts/install.sh" --no-start
     systemctl restart $UNITS; sleep 4; "$0" status
+    ;;
+  rollback)
+    # 직전 update 이전의 코드로 되돌린다(= 보관해 둔 직전 코드로 update). 설정과 데이터는 그대로다.
+    # DB까지 되돌리려면 그때 만든 배포 직전 백업으로: soc-ctl restore /var/lib/hacknyang-soc/backups/…-deploy.tar.gz
+    need_root "$@"
+    [ -f "$APP.prev/scripts/install.sh" ] || { echo "되돌릴 직전 코드가 없습니다($APP.prev). update를 한 번 이상 한 뒤에 쓸 수 있습니다." >&2; exit 1; }
+    tmp="$(mktemp -d /opt/hnsoc-rollback.XXXXXX)"; trap 'rm -rf "$tmp"' EXIT
+    cp -a "$APP.prev/." "$tmp/"
+    echo "되돌릴 버전: v$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$tmp/soc/config.py")"
+    "$0" update "$tmp"
+    ;;
+  verify)
+    # 설치본이 설치 때 기록한 목록(sha256)과 같은지 본다: 바뀐 파일, 없어진 파일, 목록에 없는 파일, 따로 복사된 유닛·명령.
+    need_root "$@"
+    m="$ETC/MANIFEST.sha256"; rc=0
+    [ -f "$m" ] || { echo "무결성 목록이 없습니다($m). 이 버전의 install.sh로 설치하면 생깁니다: sudo soc-ctl update <소스>" >&2; exit 1; }
+    (cd "$APP" && sha256sum --quiet -c "$m") || rc=1
+    extra="$(cd "$APP" && find . -path ./.venv -prune -o -name __pycache__ -prune -o \( -type f -o -type l \) -print | LC_ALL=C sort \
+      | LC_ALL=C comm -23 - <(sed 's/^[0-9a-f]\{64\}  //' "$m" | LC_ALL=C sort))"
+    [ -z "$extra" ] || { echo "목록에 없는 파일:"; echo "$extra"; rc=1; }
+    for f in "$APP"/deploy/systemd/*.service; do cmp -s "$f" "/etc/systemd/system/$(basename "$f")" || { echo "다름: /etc/systemd/system/$(basename "$f")"; rc=1; }; done
+    cmp -s "$APP/scripts/soc-ctl" /usr/local/bin/soc-ctl || { echo "다름: /usr/local/bin/soc-ctl"; rc=1; }
+    v="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$APP/soc/config.py")"
+    if [ $rc = 0 ]; then echo "OK: v$v, 파일 $(wc -l < "$m")개가 설치 때의 목록과 같습니다."; else echo "FAIL: 설치본이 목록과 다릅니다(v$v)."; exit 1; fi
     ;;
   passwd)
     # 콘솔 계정의 비밀번호를 서버에서 다시 정한다(관리자 비밀번호를 잃었을 때). 값은 화면·명령 인자·환경에 남지 않는다.
@@ -77,5 +113,5 @@ PY
     [ "$p1" = "$p2" ] || { echo "두 값이 다릅니다. 바꾸지 않았습니다." >&2; exit 1; }
     printf '%s\n' "$p1" | (cd "$APP" && py -m soc.auth passwd "$user")
     ;;
-  *) echo "사용: soc-ctl {start|stop|restart|status|backup [--with-events]|restore <파일>|update <소스 디렉터리>|passwd <아이디>}"; exit 1;;
+  *) echo "사용: soc-ctl {start|stop|restart|status|backup [--with-events]|restore <파일>|update <소스 디렉터리>|rollback|verify|passwd <아이디>}"; exit 1;;
 esac

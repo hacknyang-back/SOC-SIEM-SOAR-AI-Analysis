@@ -4,7 +4,7 @@
   <p><strong>Security Operations Center · SIEM + SOAR + AI Analysis</strong></p>
   <p>실제 Wazuh Manager 위에서, RAM 4 GiB VM 한 대로 로그 수집부터 탐지·사건 조사·승인 대응·AI 분석까지 한 콘솔에서 하는 보안 관제 콘솔 겸 실습 환경</p>
   <p>
-    <img src="https://img.shields.io/badge/version-v0.1.0_Lab_Edition-0B7A75" alt="v0.1.0 Lab Edition">
+    <img src="https://img.shields.io/badge/version-v1.0.0_Lab_Edition-0B7A75" alt="v1.0.0 Lab Edition">
     <img src="https://img.shields.io/badge/Ubuntu-22.04_LTS-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 LTS">
     <img src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
     <img src="https://img.shields.io/badge/FastAPI-server_rendered-009688?logo=fastapi&logoColor=white" alt="FastAPI, 서버 렌더링">
@@ -21,7 +21,7 @@
 SOC Nexus는 Wazuh 에이전트·Syslog·JSON 파일로 들어온 로그를 **실제 Wazuh Manager**가 탐지하게 하고, 그 결과를 SQLite에 반입해 검색·상관분석·사건 조사·대응 화면으로 보여 줍니다. Wazuh Indexer와 Dashboard는 설치하지 않습니다. 다른 HackNyang 제품(FAC Aegis, LAC 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
 
 > [!NOTE]
-> **v0.1.0 Lab Edition은 안정 기준선 이전 빌드입니다.** 기능 검증과 보안 검증은 마쳤지만 버전 고정 릴리스(v1.0.0, 로드맵 STEP 06)는 아직입니다. 아래 수치는 실습망의 VM 3대에서 잰 값이고, 운영 환경을 보증하지 않습니다.
+> **v1.0.0 Lab Edition은 안정 기준선(Stable Baseline)입니다.** 기능 검증과 보안 검증을 마친 독립형 제품이고, 의존성은 버전과 해시로 고정돼 있습니다. 제품군 연동과 AI 에이전트 연동(로드맵 08·10)은 이 기준선 위에서 진행합니다. 아래 수치는 실습망의 VM 3대에서 잰 값이고, 운영 환경을 보증하지 않습니다.
 
 ![보안 개요 화면. 지금 처리할 일 세 칸, 열린 사건 목록, 수집 이상, 수집 상태·경보·사건·대응 실행 숫자 카드](docs/screenshots/readme/dashboard.png)
 
@@ -177,7 +177,7 @@ SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아�
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
-| 06 | Stable Baseline Release (v1.0.0) | Planned |
+| 06 | Stable Baseline Release (v1.0.0) | In progress (코드와 설치·무결성·롤백 도구는 1.0.0, 릴리스 전 보안 점검 재실행과 태그·Release가 남음) |
 | 07 | GitHub 공개 & README | Completed (06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | Planned |
 | 09 | Detection Engineering (Sigma, 위협 인텔, 취약점 탐지, 드래그 편집기) | Planned |
@@ -213,7 +213,7 @@ sudo bash deploy/wazuh/setup-api.sh            # 기본 비밀번호 변경, RBA
 
 # 3) 서비스 시작과 점검
 sudo soc-ctl start
-sudo bash scripts/verify_install.sh
+sudo bash scripts/verify_install.sh     # 서비스·권한·바인딩·무결성 목록 점검
 ```
 
 ### 2. 최초 로그인
@@ -244,7 +244,9 @@ sudo ufw enable
 | 명령 | 설명 |
 |---|---|
 | `soc-ctl status` | 서비스·포트·메모리·디스크 |
-| `sudo soc-ctl update <저장소 경로>` | 배포 전 백업 뒤 설치본 갱신, 서비스 재시작 |
+| `sudo soc-ctl update <저장소 경로>` | DB 백업과 직전 코드 보관 뒤 설치본 교체, 서비스 재시작 |
+| `sudo soc-ctl rollback` | 직전 update 이전의 코드로 되돌림(설정·데이터는 그대로) |
+| `sudo soc-ctl verify` | 설치본이 설치 때 기록한 sha256 목록과 같은지 확인 |
 | `sudo soc-ctl passwd <아이디>` | 콘솔 계정의 비밀번호를 서버에서 다시 정함 |
 | `soc-ctl backup [--with-events]` / `soc-ctl restore <파일>` | SQLite 온라인 백업과 복구(복구 전 상태는 보관) |
 | `scripts/verify_slice.sh` | 실제 로그 한 줄이 이벤트·경보로 들어오는지 확인 |

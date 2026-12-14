@@ -30,6 +30,9 @@ fi
 chown -R root:root "$APP"; chmod -R go-w "$APP"
 [ -x "$APP/.venv/bin/python" ] || python3 -m venv "$APP/.venv"
 "$APP/.venv/bin/pip" install -q --disable-pip-version-check --require-hashes -r "$APP/requirements.txt"   # 고정된 버전·해시만
+# 무결성 목록: 지금 배치한 파일의 sha256. 서비스 계정은 이 파일을 고칠 수 없다(root 소유). 확인: sudo soc-ctl verify
+(cd "$APP" && find . -path ./.venv -prune -o -name __pycache__ -prune -o \( -type f -o -type l \) -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$ETC/MANIFEST.sha256"
+chown root:root "$ETC/MANIFEST.sha256"; chmod 644 "$ETC/MANIFEST.sha256"
 
 echo "== 4/7 설정 ($ETC)"
 bash "$APP/scripts/gen-tls.sh" "$ETC/tls" "$BIND" "$(hostname)" >/dev/null

@@ -1,6 +1,20 @@
 # Changelog — HackNyang SOC Nexus
 
-## 0.1.0 (개발 중, 2026-12-10)
+## 1.0.0 — Stable Baseline (2026-12-14)
+
+제품군 연동과 AI 에이전트 연동을 시작하기 전에 돌아올 수 있는 기준선. 0.1.0에서 기능은 더하지 않았고 설치·운영 쪽만 바꿨다.
+
+- 의존성 고정: `requirements.in`(범위) → `requirements.txt`(33개 버전·sha256 해시). 설치는 `--require-hashes`.
+- 무결성: 설치 때 놓인 파일의 sha256 목록을 `/etc/hacknyang-soc/MANIFEST.sha256`(root 소유)에 쓰고 `sudo soc-ctl verify`로 대조. `verify_install.sh`에 포함.
+- 업그레이드: `soc-ctl update`가 직전 코드를 `/opt/hacknyang-soc.prev`에 보관하고, 코드를 비운 뒤 새로 놓는다(소스에서 없어진 파일이 설치본에 남지 않음).
+- 롤백: `sudo soc-ctl rollback`이 보관한 직전 코드로 되돌린다. 설정·데이터는 그대로이며 DB는 배포 직전 백업으로 따로 복구한다.
+- 라이선스: Apache-2.0(`LICENSE`, `NOTICE`). 릴리스 묶음에서 `evidence/`는 뺀다(`.gitattributes`).
+- 문서: README(FAC Aegis·LAC 형식), `docs/DEVELOPMENT.md`, `docs/STEP06_REPORT.md`.
+- 0.1.0에서 올릴 때: `sudo soc-ctl update <1.0.0 소스>`. 가상환경의 패키지 버전은 바뀌지 않는다(고정한 버전이 0.1.0 설치본과 같다).
+  이 첫 update는 설치돼 있던 옛 `soc-ctl`이 실행하므로 직전 코드 보관본이 생기지 않고(되돌리려면 0.1.0 소스로 다시 update), 소스에서 없어진 옛 파일도 남는다. 같은 소스로 update를 한 번 더 하면 둘 다 정리된다.
+- 알려진 제한: `update`는 코드를 비우고 새로 놓은 뒤 서비스를 재시작하므로 그 사이(수십 초) 콘솔이 오류를 낼 수 있다. 무결성 목록은 가상환경(`.venv`)의 패키지를 포함하지 않는다(패키지는 설치할 때 해시로 확인). root 권한을 가진 사람은 목록도 고칠 수 있다.
+
+## 0.1.0 (2026-12-10 ~ 12-14)
 - 공개(12-14): README를 FAC Aegis·LAC 형식으로 다시 씀, 화면 갤러리 10장(주소·호스트·계정을 문서용 값으로 바꿔 촬영, `scripts/capture/gallery.js`), `NOTICE` 추가. 자산·에이전트 화면과 실습 랩의 옛 Windows 문구 수정.
 - 운영(12-11): `soc-ctl update`의 배포 직전 백업을 `…-deploy.tar.gz`로 구분하고 최근 5개만 남김(`HNSOC_DEPLOY_BACKUPS`). 직접 만든 백업은 지우지 않음.
 - STEP 02(12-11) 화면 완성도: 버튼·폼 동작 점검 도구(`scripts/capture/actions.js`, `ops.js`), 진행 중 화면 자동 갱신, 키보드 단축키, 표 정렬·찾기, 탐색·실시간 행의 한 줄 문장, 영어 화면의 생성 문장 번역, 화면이 없는 기능은 메뉴에 "준비 중"으로 표시.
