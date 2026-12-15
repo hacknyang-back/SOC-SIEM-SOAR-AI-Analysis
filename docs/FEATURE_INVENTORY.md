@@ -1,4 +1,4 @@
-# 기능 목록과 검증 상태 — HackNyang SOC Nexus
+# 기능 목록과 검증 상태 — HackNyang SOC Sentinel
 
 이 문서는 화면 **검증 상태**(`/trust`)가 그대로 읽어 표시한다. 표의 세 번째 칸은 상태 라벨로 시작한다.
 

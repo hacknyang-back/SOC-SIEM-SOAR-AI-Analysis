@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="{{ lang }}" data-theme="{{ theme }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ _('로그인') }} · HackNyang SOC Nexus</title><link rel="stylesheet" href="/static/app.css"><link rel="icon" type="image/png" href="/static/favicon.png"></head>
-<body class="login">
+<title>{{ _('로그인') }} · HackNyang SOC Sentinel</title>
+<link rel="stylesheet" href="/static/hn/css/hn-fonts.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}">
+<link rel="stylesheet" href="/static/brand/sentinel.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/hn-components.css?v={{ version }}">
+<link rel="stylesheet" href="/static/app.css?v={{ version }}"><link rel="icon" type="image/png" href="/static/favicon.png?v={{ version }}"></head>
+<body class="hn login">
 <aside class="login-brand">
-  <p class="login-id"><img src="/static/brand/apple-touch-icon.png" width="44" height="44" alt=""> HackNyang SOC Nexus</p>
+  <p class="login-id"><img src="/static/brand/sentinel-384.png?v={{ version }}" width="64" height="64" alt=""><span class="hn-wordmark"><span>HackNyang</span><b>SOC</b><small>Sentinel · Security Operations Center</small></span></p>
   <div>
     <p class="login-lede">{{ _('로그 수집부터 대응까지,') }}<br>{{ _('한 콘솔에서') }}</p>
     <dl class="login-caps">
@@ -14,11 +17,9 @@
       <div><dt>{{ _('오케스트레이션') }}</dt><dd>{{ _('Wazuh 엔진과 에이전트를 한 화면에서 운영합니다') }}</dd></div>
     </dl>
   </div>
-  <svg class="login-nexus" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <path d="M200 10 364.5 105V295L200 390 35.5 295V105Z"/><path d="M200 90 295.3 145V255L200 310 104.7 255V145Z"/>
-    <path d="M200 200V310M200 200 104.7 145M200 200 295.3 145"/>
-    <path d="M200 10V90M364.5 105 295.3 145M364.5 295 295.3 255M200 390V310M35.5 295 104.7 255M35.5 105 104.7 145"/>
-    <g fill="currentColor" stroke="none"><circle cx="200" cy="10" r="7"/><circle cx="364.5" cy="105" r="7"/><circle cx="364.5" cy="295" r="7"/><circle cx="200" cy="390" r="7"/><circle cx="35.5" cy="295" r="7"/><circle cx="35.5" cy="105" r="7"/></g>
+  {# 마스코트 옆 모니터 아이콘의 레이더 눈금을 크게 옮긴 장식 #}
+  <svg class="login-radar" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d="M40 240a160 160 0 0 1 320 0"/><path d="M90 240a110 110 0 0 1 220 0"/><path d="M140 240a60 60 0 0 1 120 0"/><path d="M200 240 300 110"/><circle cx="200" cy="240" r="7" fill="currentColor" stroke="none"/>
   </svg>
 </aside>
 <main>

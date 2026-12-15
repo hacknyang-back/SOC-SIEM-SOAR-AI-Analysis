@@ -14,7 +14,7 @@ from . import auth, config, db, i18n, routes
 from .webcore import COOKIE, ROUTES, Ctx, Redirect, cfg, get_db, need, render, state, templates
 
 log = logging.getLogger("hnsoc.web")
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC Nexus")
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="HackNyang SOC Sentinel")
 app.mount("/static", StaticFiles(directory=str(config.ROOT / "web" / "static")), name="static")
 
 
@@ -57,7 +57,7 @@ def login_form(request, error=None, status=200):
     lang = "en" if request.cookies.get("lang") == "en" else "ko"
     theme = "dark" if request.cookies.get("theme") == "dark" else "light"
     return templates.TemplateResponse(request, "login.html", {"error": error, "_": i18n.translator(lang), "lang": lang,
-                                                              "theme": theme}, status_code=status)
+                                                              "theme": theme, "version": config.VERSION}, status_code=status)
 
 
 @app.exception_handler(HTTPException)

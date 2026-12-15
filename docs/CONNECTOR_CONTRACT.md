@@ -1,6 +1,6 @@
 # Connector contract — 선택 외부 제품 연동
 
-HackNyang SOC Nexus는 다른 제품 없이 단독으로 동작한다. 기본 수집 경로는 Wazuh Agent/Manager이고 기본 대응 경로는 Wazuh Active Response다. FAC Aegis, KSC Scout 같은 외부 제품은 **선택** Connector다. 없어도 SOC의 완료 판정에 영향을 주지 않는다.
+HackNyang SOC Sentinel은 다른 제품 없이 단독으로 동작한다. 기본 수집 경로는 Wazuh Agent/Manager이고 기본 대응 경로는 Wazuh Active Response다. FAC Aegis, KSC Scout 같은 외부 제품은 **선택** Connector다. 없어도 SOC의 완료 판정에 영향을 주지 않는다.
 
 이 문서는 두 가지를 구분해 적는다. 2절은 지금 코드에 있는 것, 3절 이후는 나중을 위한 계약(제안)이다. 기준일 2026-12-10.
 

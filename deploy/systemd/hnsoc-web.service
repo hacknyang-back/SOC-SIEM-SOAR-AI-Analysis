@@ -1,5 +1,5 @@
 [Unit]
-Description=HackNyang SOC Nexus - web console, correlation, SOAR, AI
+Description=HackNyang SOC Sentinel - web console, correlation, SOAR, AI
 Documentation=file:/opt/hacknyang-soc/README.md
 After=network-online.target hnsoc-ingest.service
 Wants=network-online.target

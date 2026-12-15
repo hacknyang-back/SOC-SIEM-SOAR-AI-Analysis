@@ -1,5 +1,5 @@
 [Unit]
-Description=HackNyang SOC Nexus - ingest (Wazuh alerts/archives -> SQLite)
+Description=HackNyang SOC Sentinel - ingest (Wazuh alerts/archives -> SQLite)
 Documentation=file:/opt/hacknyang-soc/docs/ARCHITECTURE.md
 After=wazuh-manager.service
 Wants=wazuh-manager.service

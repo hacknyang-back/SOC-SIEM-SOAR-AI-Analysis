@@ -84,14 +84,28 @@ python3 -m venv /tmp/pt && /tmp/pt/bin/pip install pip-tools
 
 ```bash
 v=1.0.0
-git tag -a "v$v" -m "HackNyang SOC Nexus v$v"
-git archive --format=tar.gz --prefix="hacknyang-soc-nexus-$v/" -o "dist/hacknyang-soc-nexus-$v.tar.gz" "v$v"
-(cd dist && sha256sum "hacknyang-soc-nexus-$v.tar.gz" > SHA256SUMS)
+git tag -a "v$v" -m "HackNyang SOC Sentinel v$v"
+git archive --format=tar.gz --prefix="hacknyang-soc-sentinel-$v/" -o "dist/hacknyang-soc-sentinel-$v.tar.gz" "v$v"
+(cd dist && sha256sum "hacknyang-soc-sentinel-$v.tar.gz" > SHA256SUMS)
 ```
 
 `evidence/`는 묶음에 넣지 않는다(`.gitattributes`의 `export-ignore`). 받는 쪽은 `sha256sum -c SHA256SUMS`로 묶음을 확인하고, 풀어서 README의 설치 절차나 `sudo soc-ctl update <푼 폴더>`를 실행한다. 설치 뒤에는 `sudo soc-ctl verify`.
 
-## 8. 알려진 제한
+## 8. 화면을 고칠 때 (디자인 체계)
+
+| 파일 | 누가 정하나 | 고쳐도 되나 |
+|---|---|---|
+| `web/static/hn/` | 공통 디자인 체계 HADS(LAC 저장소의 `packages/hacknyang-design-system`) | **안 된다.** 패키지 원본 그대로다. `tests/test_design_system.py`가 `SHA256SUMS`와 대조한다 |
+| `web/static/brand/sentinel.css` | 이 제품의 브랜드 색(분홍)과 위험도 '높음'의 주황 | 색 값은 여기에만 둔다 |
+| `web/static/app.css` | SOC 화면 부품 | `--hn-*` 토큰만 쓴다. 색 값을 쓰면 테스트가 실패한다 |
+| `web/static/icons.svg` | 선 아이콘(24 격자, 선 1.75) | 새 아이콘은 같은 규격으로 `<symbol>`을 더한다 |
+
+- 불러오는 순서: `hn-fonts` → `hn-tokens` → `brand/sentinel` → `hn-components` → `hn-gauge` → `app`.
+- 패키지를 올릴 때: LAC의 새 태그에서 `packages/hacknyang-design-system/{css,js,VERSION,SHA256SUMS,*.md}`를 `web/static/hn/`에 덮어쓰고, 글꼴이 바뀌었으면 `lac/static/vendor/fonts/`에서 다시 복사한 뒤 `NOTICE`의 해시를 고친다. 그다음 화면 동작 점검과 화면 감사를 돌린다.
+- CSP가 인라인 스타일을 막는다. 폭·위치처럼 값이 달라지는 것은 SVG 속성(`width="42%"`)으로 그리거나 클래스로 정한다.
+- 화면 규칙 다섯 가지(면 세 겹, 위험도 표식, 상태 배지, 숫자와 고정폭, 실선과 점선)는 `web/static/app.css` 머리에 있다.
+
+## 9. 알려진 제한
 
 - 지원 환경은 Ubuntu 22.04(Python 3.10) 한 가지다. 다른 Python 버전에서는 고정 파일의 해시 목록에 맞는 휠이 없을 수 있다.
 - 검증 도구는 설치된 콘솔의 검증 계정(`soc-verify`)과 실습망의 에이전트를 전제로 한다. 다른 환경에서는 `HNSOC_BASE`, `HNSOC_USER`를 바꾼다.

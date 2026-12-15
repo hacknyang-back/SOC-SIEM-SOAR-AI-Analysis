@@ -1,4 +1,4 @@
-// HackNyang SOC Nexus — 최소 JS: 이벤트 상세 서랍, 실시간 모니터, 진행 중 화면 자동 갱신, 표 정렬·찾기, 키보드 단축키.
+// HackNyang SOC Sentinel — 최소 JS: 이벤트 상세 서랍, 실시간 모니터, 진행 중 화면 자동 갱신, 표 정렬·찾기, 키보드 단축키.
 // 프레임워크·빌드 없음. 화면에 나가는 문자열은 T()로 감싼다(영어 사전은 base.html의 #i18n 블록).
 (function () {
   const $ = (s, el) => (el || document).querySelector(s);
@@ -67,6 +67,7 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) { drawer.hidden = true; return; }
+    if (e.target.closest('[data-keys]')) { showKeys(); return; }
     const o = e.target.closest('[data-original]');
     if (o) { const v = o.dataset.original; v[0] === 'e' && /^e\d+$/.test(v) ? openEvent(null, v.slice(1), true) : openEvent(v, null, true); return; }
     const th = e.target.closest('table.sortable thead th');
@@ -87,6 +88,10 @@
   const KEYS = [['/', T('전체 로그 검색으로 이동')], ['j  k', T('목록에서 아래·위 행으로')], ['Enter', T('현재 행 열기(상세 서랍 또는 상세 화면)')],
     ['x', T('현재 행 선택·해제')], ['f', T('이 표에서 찾기')], ['[  ]', T('이전·다음 탭')], ['g o', T('보안 개요')], ['g a', T('경보 센터')], ['g i', T('사건 센터')],
     ['g e', T('로그 탐색')], ['g l', T('실시간 이벤트')], ['g r', T('대응 실행')], ['g s', T('데이터 소스')], ['g h', T('엔진 상태')], ['Esc', T('서랍 닫기 · 입력에서 나가기')], ['?', T('이 도움말')]];
+  function showKeys() {
+    body.replaceChildren(el('h2', {}, T('키보드 단축키')), el('dl', { class: 'kv keys' }, ...KEYS.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])));
+    drawer.hidden = false; $('.close', drawer).focus();
+  }
   let gAt = 0;
   document.addEventListener('keydown', e => {
     const typing = e.target.matches('input, textarea, select, [contenteditable]');
@@ -114,10 +119,7 @@
         if (at >= 0 && to) location.href = to.href;
         break;
       }
-      case '?':
-        body.replaceChildren(el('h2', {}, T('키보드 단축키')), el('dl', { class: 'kv keys' }, ...KEYS.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])));
-        drawer.hidden = false; $('.close', drawer).focus();
-        break;
+      case '?': showKeys(); break;
     }
   });
 

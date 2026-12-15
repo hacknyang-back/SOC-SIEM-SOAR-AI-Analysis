@@ -1,4 +1,17 @@
-# Changelog — HackNyang SOC Nexus
+# Changelog — HackNyang SOC Sentinel
+
+## 1.1.0 — Sentinel 화면 (2026-12-15, 태그 없음)
+
+기능은 같다. 이름과 화면이 바뀌었다. 결정의 근거는 `docs/DECISIONS.md` 27번.
+
+- 제품 이름: HackNyang SOC **Sentinel**(센티넬). 서비스 이름·경로·환경변수·명령은 그대로다(바꾸면 설치본이 깨진다).
+- 공통 디자인 체계 HADS 1.0.0(LAC v1.1.0의 `packages/hacknyang-design-system`)을 `web/static/hn/`에 그대로 실었다. 틀(사이드바·상단·상태 줄), 버튼, 패널, 표, 게이지가 LAC와 같은 규칙을 쓴다.
+- 브랜드: 분홍 포인트(`web/static/brand/sentinel.css`), 새 마스코트(고양이와 모니터), 파비콘·로그인·보고서.
+- 글꼴: Pretendard Variable, JetBrains Mono를 제품에 실었다(OFL 1.1, `NOTICE`). 외부 주소에서 받지 않는다.
+- 화면: 위험도 표식(막대 수 + 색 + 글자), 상태 배지, 아이콘 53종, 개요의 "지금 처리할 일" 카드·숫자 타일·눈금 있는 차트, 사건 상세의 위험 점수 게이지와 0~100 자·단계형 권장 대응, 실행 상세의 사실 띠, 검증 상태의 접는 묶음, 로그인.
+- 고침: 사건 관리 패널의 선택 상자가 패널 밖으로 넘치던 것, 좁은 열에서 계정·동작 이름이 글자 단위로 끊기던 것.
+- 검증 도구: 가로 넘침을 문서와 본문 스크롤 칸에서 함께 잰다. `tests/test_design_system.py` 추가(패키지 원본 대조, 불러오는 순서, 눈금 계산).
+- 올릴 때: `sudo soc-ctl update <소스>`. 데이터·설정 변경 없음. 설치본과 묶음이 글꼴만큼(약 2.2 MB) 커진다.
 
 ## 1.0.0 — Stable Baseline (2026-12-14)
 

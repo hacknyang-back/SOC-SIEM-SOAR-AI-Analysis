@@ -1,4 +1,4 @@
-# Architecture — HackNyang SOC Nexus
+# Architecture — HackNyang SOC Sentinel
 
 저장소의 코드(`soc/`, `deploy/`, `scripts/`)를 읽고 정리한 구성요소와 데이터 흐름이다. 기준일 2026-12-10.
 

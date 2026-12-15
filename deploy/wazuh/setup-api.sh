@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus — Wazuh Server API 보안 설정 (root). 여러 번 실행해도 안전.
+# HackNyang SOC Sentinel — Wazuh Server API 보안 설정 (root). 여러 번 실행해도 안전.
 #   1) API를 127.0.0.1에만 바인딩   2) 기본 계정(wazuh, wazuh-wui) 비밀번호를 무작위로 변경
 #   3) SOC 전용 RBAC 계정 생성: hnsoc-ro(조회·logtest), hnsoc-ar(Active Response만, Manager 000 제외)
 #   4) API 인증서를 /etc/hacknyang-soc/wazuh-api.crt로 고정(pin)   5) 계정 비밀값을 secrets.env에 기록

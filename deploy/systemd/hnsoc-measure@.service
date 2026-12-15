@@ -1,5 +1,5 @@
 [Unit]
-Description=HackNyang SOC Nexus - resource measurement (%i)
+Description=HackNyang SOC Sentinel - resource measurement (%i)
 # 사용: systemctl start 'hnsoc-measure@S1:900.service'  → 라벨 S1, 900초. 결과: /var/lib/hacknyang-soc/measure/
 
 [Service]

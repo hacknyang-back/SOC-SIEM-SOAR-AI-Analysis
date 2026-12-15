@@ -244,7 +244,7 @@ def report_data(c, iid):
 
 
 # 내려받은 보고서 파일은 서버 없이 열리므로 브랜드 마크를 문서 안에 담는다
-BRAND_MARK = base64.b64encode((config.ROOT / "web" / "static" / "brand" / "mark.png").read_bytes()).decode()
+BRAND_MARK = base64.b64encode((config.ROOT / "web" / "static" / "brand" / "sentinel-96.png").read_bytes()).decode()
 
 
 @router.get("/incidents/{iid}/report.{fmt}")

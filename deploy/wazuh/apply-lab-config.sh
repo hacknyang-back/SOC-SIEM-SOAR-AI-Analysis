@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus — Wazuh Manager "Lab Edition" 설정 적용 (root). 여러 번 실행해도 같은 결과.
+# HackNyang SOC Sentinel — Wazuh Manager "Lab Edition" 설정 적용 (root). 여러 번 실행해도 같은 결과.
 #   - alerts.json + archives.json(JSON) 출력, 평문 archives.log 끔
 #   - Indexer 의존 기능(취약점 탐지, indexer 연결) 끔
 #   - 에이전트 등록에 비밀번호 요구(authd.pass)

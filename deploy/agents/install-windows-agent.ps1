@@ -1,4 +1,4 @@
-# HackNyang SOC Nexus - Windows agent install + enrollment (elevated PowerShell, Windows 10/11, Server 2016+)
+# HackNyang SOC Sentinel - Windows agent install + enrollment (elevated PowerShell, Windows 10/11, Server 2016+)
 #   .\install-windows-agent.ps1 -Manager <SOC VM IP> [-Version 4.14.11-1]
 # The enrollment password is asked with hidden input. It is never a command argument, so it does not
 # end up in the PowerShell history or the process list. authd.pass is readable by SYSTEM and

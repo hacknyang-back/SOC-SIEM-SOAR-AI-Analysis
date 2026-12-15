@@ -1,9 +1,9 @@
-HackNyang SOC Nexus
+HackNyang SOC Sentinel
 Copyright 2026 HackNyang
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-이 파일은 SOC Nexus가 쓰거나 언급하는 서드파티 구성 요소와 상표를 알립니다.
+이 파일은 SOC Sentinel이 쓰거나 언급하는 서드파티 구성 요소와 상표를 알립니다.
 서드파티 구성 요소는 각자의 라이선스를 따릅니다.
 
 
@@ -14,7 +14,7 @@ Wazuh (Manager, Agent) — GNU General Public License v2
   https://github.com/wazuh/wazuh  ·  Copyright (C) Wazuh, Inc.
   이 저장소는 Wazuh의 소스나 바이너리를 포함하지 않고 재배포하지 않습니다.
   설치 절차(README, deploy/agents/)가 Wazuh 공식 저장소(packages.wazuh.com)에서
-  내려받아 설치합니다. SOC Nexus는 Wazuh가 쓴 로그 파일(alerts.json,
+  내려받아 설치합니다. SOC Sentinel은 Wazuh가 쓴 로그 파일(alerts.json,
   archives.json)과 Wazuh Server API를 통해서만 Wazuh와 통신하는 별도 프로그램입니다.
   저장소에 든 Wazuh 유래 내용은 다음뿐입니다.
     - evidence/M01/02-ossec.conf.default : 설치 직후의 Wazuh 기본 설정 파일 사본(증거)
@@ -57,8 +57,37 @@ Sysmon (선택) — Microsoft Sysinternals Software License Terms
 4. 글꼴과 그림
 --------------
 
-  웹 콘솔은 글꼴 파일을 포함하지 않고 시스템 글꼴을 씁니다.
-  마스코트와 브랜드 그림(web/static/brand/)은 HackNyang의 것입니다.
+  이 저장소에 들어 있고 웹 콘솔이 직접 내려 주는 것입니다(외부 주소에서 받지 않음).
+
+  HackNyang Admin Design System (HADS) 1.0.0 — Apache License 2.0
+    web/static/hn/ (css/, js/, 문서, SHA256SUMS). Copyright 2026 HackNyang
+    출처: github.com/hacknyang-back/linux-administration-center 태그 v1.1.0의
+    packages/hacknyang-design-system 을 고치지 않고 복사했습니다(examples/ 제외).
+    원본과 같은지는 tests/test_design_system.py 가 SHA256SUMS로 확인합니다.
+    라이선스 전문: web/static/hn/LICENSE
+
+  Pretendard Variable — SIL Open Font License 1.1
+    web/static/hn/fonts/PretendardVariable.woff2  (sha256 9599f12f…d900b4)
+    Copyright (c) 2021 Kil Hyung-jin (https://github.com/orioncactus/pretendard),
+    with Reserved Font Name Pretendard.
+    라이선스 전문: web/static/hn/fonts/LICENSE.Pretendard.txt
+
+  JetBrains Mono (Regular, SemiBold) — SIL Open Font License 1.1
+    web/static/hn/fonts/JetBrainsMono-Regular.woff2   (sha256 a9cb1cd8…9f45f2)
+    web/static/hn/fonts/JetBrainsMono-SemiBold.woff2  (sha256 918edad5…e47faf1)
+    Copyright 2020 The JetBrains Mono Project Authors
+    (https://github.com/JetBrains/JetBrainsMono)
+    라이선스 전문: web/static/hn/fonts/LICENSE.JetBrainsMono.txt
+
+  글꼴 파일은 LAC 저장소 v1.1.0의 lac/static/vendor/fonts/ 에서 고치지 않고 복사했습니다.
+  글꼴 버전은 그 저장소가 실은 것을 따르며, 이 파일에는 확인한 해시만 적습니다.
+  글꼴만 따로 팔지 않습니다(OFL 조건).
+
+  브랜드 자산 — HackNyang
+    마스코트(분홍 귀의 로봇 고양이)와 모니터 아이콘, 워드마크는 HackNyang의 것입니다.
+    web/static/brand/sentinel-*.png, apple-touch-icon.png, web/static/favicon.png 는
+    assets/brand/soc-sentinel-card.png 에서 고양이와 모니터 부분을 자르기만 한 것입니다.
+    web/static/icons.svg 의 선 아이콘은 HADS 규격에 맞춰 이 저장소에서 그렸습니다.
 
 
 5. 상표
@@ -73,5 +102,5 @@ Sysmon (선택) — Microsoft Sysinternals Software License Terms
   VMware는 Broadcom Inc.의 상표입니다.
   그 밖에 이 저장소에 나온 제품 이름은 각 소유자의 상표입니다.
 
-  SOC Nexus는 위 회사·단체와 제휴, 후원, 인증 관계가 없습니다.
+  SOC Sentinel은 위 회사·단체와 제휴, 후원, 인증 관계가 없습니다.
   화면의 MITRE ATT&CK 기법 번호와 이름은 Wazuh 경보에 붙어 온 값을 그대로 보여 줍니다.

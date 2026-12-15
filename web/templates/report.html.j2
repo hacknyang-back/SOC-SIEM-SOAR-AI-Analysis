@@ -1,11 +1,11 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>HackNyang SOC Nexus 사건 보고서 #{{ inc.id }}</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>HackNyang SOC Sentinel 사건 보고서 #{{ inc.id }}</title>
 <style>body{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#17212f;line-height:1.55}
-h1{font-size:1.6rem;border-bottom:3px solid #0b7a75;padding-bottom:.4rem}h2{font-size:1.15rem;margin-top:1.8rem}
+h1{font-size:1.6rem;border-bottom:3px solid #bf1273;padding-bottom:.4rem}h2{font-size:1.15rem;margin-top:1.8rem}
 table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border:1px solid #d5dbe4;padding:.3rem .5rem;text-align:left;vertical-align:top}th{background:#e9edf2}
-code{font-family:monospace;font-size:.88em}.note{border-left:3px solid #0b7a75;padding:.3rem .8rem;background:#f2f4f7}.op{color:#2f6db8}.brand{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.1rem;margin:0}.brand img{border-radius:8px}.brand span{font-weight:400;font-size:.9rem}.muted{color:#5b6778}</style></head><body>
-<p class="brand"><img src="data:image/png;base64,{{ brand_mark }}" width="40" height="40" alt=""> HackNyang SOC Nexus <span class="muted">넥서스 · 사건 보고서</span></p>
+code{font-family:monospace;font-size:.88em}.note{border-left:3px solid #bf1273;padding:.3rem .8rem;background:#f2f4f7}.op{color:#2f6db8}.brand{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.1rem;margin:0}.brand img{border-radius:8px}.brand span{font-weight:400;font-size:.9rem}.muted{color:#5b6778}</style></head><body>
+<p class="brand"><img src="data:image/png;base64,{{ brand_mark }}" width="40" height="40" alt=""> HackNyang SOC Sentinel <span class="muted">센티넬 · 사건 보고서</span></p>
 <h1>#{{ inc.id }} — {{ inc.title }}</h1>
-<p class="muted">생성 {{ generated|ts }} ({{ tzname }}) · HackNyang SOC Nexus{% if inc.is_test %} · <b>테스트·훈련 사건 (실제 침해사고 아님)</b>{% endif %}</p>
+<p class="muted">생성 {{ generated|ts }} ({{ tzname }}) · HackNyang SOC Sentinel{% if inc.is_test %} · <b>테스트·훈련 사건 (실제 침해사고 아님)</b>{% endif %}</p>
 <table><tr><th>상태</th><td>{{ inc.status }}{% if inc.classification %} ({{ inc.classification }}){% endif %}</td><th>심각도 / 위험 점수</th><td>{{ inc.severity }} / {{ inc.risk_score }}</td></tr>
 <tr><th>담당자</th><td>{{ inc.assignee or '-' }}</td><th>출처</th><td>{{ inc.corr_rule or inc.source }}</td></tr>
 <tr><th>관측 구간</th><td>{{ inc.first_event_ts|ts }} ~ {{ inc.last_event_ts|ts }}</td><th>생성 / 확인 / 종료</th><td>{{ inc.created|ts }} / {{ inc.acked_at|ts }} / {{ inc.closed_at|ts }}</td></tr>

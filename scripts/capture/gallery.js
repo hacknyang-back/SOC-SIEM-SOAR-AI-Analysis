@@ -53,7 +53,7 @@ const leftover = () => (document.documentElement.innerText + ' ' + [...document.
         rest = ((await s.page.evaluate(leftover)).match(LEFT) || [''])[0];
         if (!rest) break;
       }
-      const over = await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const over = await s.page.evaluate(() => (() => { const d = document.documentElement, m = document.querySelector('.hn-main'); return Math.max(d.scrollWidth - d.clientWidth, m ? m.scrollWidth - m.clientWidth : 0); })());
       const ok = r.status() === 200 && !rest && over <= 0;
       if (!ok) bad++;
       console.log((ok ? '✓ ' : '✗ ') + `${name} (${th}) ${path} — ${r.status()}, 가로 넘침 ${over}px` + (rest ? `, 남은 원래 값: ${rest}` : ''));

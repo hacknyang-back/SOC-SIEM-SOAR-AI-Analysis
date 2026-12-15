@@ -5,23 +5,29 @@
 <p class="crumb"><a href="/incidents">{{ _('사건 센터') }}</a> / <span class="mono">#{{ inc.id }}</span></p>
 <div class="page-head"><div>
 <h1>{{ m.risk(inc.risk_score, inc.severity) }} <span data-raw>{{ say }}</span> {% if inc.is_test %}<span class="lab test">{{ _('테스트') }}</span>{% endif %}</h1>
-<p class="meta">{{ m.host(host) }} · {{ _('증거') }} {{ ev|length }}{{ _('건') }} · {{ _('관측 구간') }} <span class="num">{{ inc.first_event_ts|ts('%m-%d %H:%M:%S') }} ~ {{ inc.last_event_ts|ts('%m-%d %H:%M:%S') }}</span> · {{ _('담당') }} <b>{{ inc.assignee or _('미배정') }}</b> · {{ m.label(inc.status) }}{% if say != _(inc.title) %} · {{ _(inc.title) }}{% endif %}</p></div>
-<div class="row"><a class="btn" href="/incidents/{{ inc.id }}?tab=evidence">{{ _('원본 로그 보기') }}</a><a class="btn" href="/incidents/{{ inc.id }}/report.html">{{ _('사건 보고서') }}</a>{% set first_pb = steps|selectattr('playbook')|first %}{% if first_pb and inc.status != 'closed' and can('respond') %}<a class="btn primary" href="{{ first_pb.playbook.href }}">{{ _('권장 플레이북 준비') }}</a>{% endif %}</div></div>
+{% if say != _(inc.title) %}<p class="lead" data-raw>{{ _(inc.title) }}</p>{% endif %}
+<dl class="facts"><div><dt>{{ _('상태') }}</dt><dd>{{ m.label(inc.status) }}</dd></div><div><dt>{{ _('호스트') }}</dt><dd>{{ m.host(host) }}</dd></div>
+<div><dt>{{ _('증거') }}</dt><dd class="num">{{ ev|length }}{{ _('건') }}</dd></div><div><dt>{{ _('관측 구간') }}</dt><dd class="num">{{ inc.first_event_ts|ts('%m-%d %H:%M:%S') }} ~ {{ inc.last_event_ts|ts('%m-%d %H:%M:%S') }}</dd></div>
+<div><dt>{{ _('담당') }}</dt><dd>{{ inc.assignee or _('미배정') }}</dd></div></dl></div>
+<div class="row"><a class="btn" href="/incidents/{{ inc.id }}?tab=evidence">{{ m.ic('term') }}{{ _('원본 로그 보기') }}</a><a class="btn" href="/incidents/{{ inc.id }}/report.html">{{ m.ic('file') }}{{ _('사건 보고서') }}</a>{% set first_pb = steps|selectattr('playbook')|first %}{% if first_pb and inc.status != 'closed' and can('respond') %}<a class="btn primary" href="{{ first_pb.playbook.href }}">{{ m.ic('bolt') }}{{ _('권장 플레이북 준비') }}</a>{% endif %}</div></div>
 <div class="cols2">
 <div>
 {% if inc.status == 'closed' %}<p class="flash">{{ _('종료됨') }}: <b>{{ inc.classification }}</b> — <span data-raw>{{ inc.close_reason }}</span> ({{ inc.closed_at|ts }})</p>{% endif %}
 <nav class="tabs">{% for k, t in [('overview', _('개요')), ('timeline', _('타임라인')), ('evidence', _('증거·IOC') ~ ' (' ~ ev|length ~ ')'), ('ai', _('AI 분석')), ('response', _('대응'))] %}<a href="/incidents/{{ inc.id }}?tab={{ k }}" {{ 'aria-current=page' if tab == k }}>{{ t }}</a>{% endfor %}</nav>
 
 {% if tab == 'overview' %}
-<section class="panel"><div class="panel-head"><h2>{{ _('시스템 판정') }}</h2><span class="tag">{{ _('규칙 기반 · AI 미사용') }}</span></div>
-<div class="verdict {{ inc.severity }}"><b>{{ inc.risk_score }}</b><span>{{ _('위험 점수') }} · {{ _(names[inc.severity]) }} <span class="hint">{{ _('치명 90 이상 · 높음 65 · 중간 40') }}</span></span></div>
-{% if risk %}<div class="parts">{% for c in cards %}<div class="part {{ '' if c.pts else 'zero' }}"><span>{{ _(c.label) }}</span><b>+{{ c.pts }}</b>{% for w in c.why %}<small>{{ _(w) }}</small>{% endfor %}</div>{% endfor %}</div>
+<section class="panel"><div class="panel-head">{{ m.ic('gauge') }}<h2>{{ _('시스템 판정') }}</h2><span class="tag">{{ _('규칙 기반 · AI 미사용') }}</span></div>
+<div class="verdict">{{ m.gauge(inc.risk_score, inc.risk_score, _('위험 점수'), sev=inc.severity) }}<div><span class="grade">{{ _('위험 점수') }} {{ inc.risk_score }} · {{ _(names[inc.severity]) }}</span><span class="hint">{{ _('치명 90 이상 · 높음 65 · 중간 40') }}</span></div></div>
+{% if risk %}{# 0~100 자 위에 구성 요소 가점을 이어 붙이고 등급 기준(40·65·90)을 눈금으로 표시한다 #}
+<div class="scale {{ inc.severity }}"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{% set at = namespace(x=0) %}{% for c in cards if c.pts %}<rect class="seg" x="{{ at.x }}" y="0" width="{{ [c.pts, 100 - at.x]|min }}" height="10"/>{% set at.x = [at.x + c.pts, 100]|min %}{% endfor %}</svg>
+<span class="t40">40</span><span class="t65">65</span><span class="t90">90</span></div>
+<table class="grid parts">{% for c in cards %}<tr class="{{ '' if c.pts else 'zero' }}"><td>{{ _(c.label) }}</td><td class="r"><b>+{{ c.pts }}</b></td><td class="why">{% for w in c.why %}<span>{{ _(w) }}</span>{% endfor %}</td></tr>{% endfor %}</table>
 <p class="hint">{{ _('위험 점수는 구성 요소 가점의 합입니다. 0점인 요소는 해당 사실이 없다는 뜻입니다.') }}</p>
 {% else %}<p class="hint">{{ _('증거가 연결되면 계산됩니다.') }}</p>{% endif %}
 <h3>{{ _('권장 대응') }}</h3>
-<ol class="todo-steps">{% for s in steps %}<li>{{ _(s.text) }}{% if s.playbook %}<a class="btn" href="{{ s.playbook.href }}">{{ _(s.playbook.name) }} <span class="mono">{{ s.playbook.id }}</span></a>{% elif s.link %}<a class="btn" href="{{ s.link.href }}">{{ _(s.link.label) }}</a>{% endif %}</li>{% endfor %}</ol>
+<ol class="todo-steps">{% for s in steps %}<li><span>{{ _(s.text) }}</span>{% if s.playbook %}<a class="btn" href="{{ s.playbook.href }}">{{ _(s.playbook.name) }} <span class="mono">{{ s.playbook.id }}</span></a>{% elif s.link %}<a class="btn" href="{{ s.link.href }}">{{ _(s.link.label) }}</a>{% endif %}</li>{% endfor %}</ol>
 <p class="hint">{{ _('사건 유형별로 정해 둔 순서입니다. 플레이북은 대응 탭에서 사람이 요청하고, 차단처럼 영향이 있는 조치는 승인 뒤에만 실행됩니다.') }}</p></section>
-<section class="panel"><div class="panel-head"><h2>{{ _('AI 분석') }}</h2><span class="tag">{{ _('버튼을 눌렀을 때만 호출') }}</span></div>
+<section class="panel opinion"><div class="panel-head">{{ m.ic('ai') }}<h2>{{ _('AI 분석') }}</h2><span class="tag opinion">{{ _('버튼을 눌렀을 때만 호출') }}</span></div>
 {% if last_ai and last_ai.res %}<p><b>{{ _('판단') }}: {{ last_ai.res.verdict }}</b> ({{ _('신뢰도') }} {{ '%.2f'|format(last_ai.res.confidence) }}) <span class="hint">{{ last_ai.model or last_ai.provider }} · {{ last_ai.created|ts }}</span></p><p data-raw>{{ last_ai.res.summary }}</p>
 <p><a href="/incidents/{{ inc.id }}?tab=ai">{{ _('근거와 함께 보기') }}</a> <span class="hint">{{ _('AI 결과는 의견입니다. 판정과 대응은 사람이 합니다.') }}</span></p>
 {% elif last_ai %}<p>{{ m.label(last_ai.status) }} <a href="/incidents/{{ inc.id }}?tab=ai">{{ _('AI 분석 탭에서 보기') }}</a></p>
@@ -30,7 +36,7 @@
 {% else %}<p class="hint">{{ _('아직 AI 분석이 없습니다.') }}</p>{% endif %}</section>
 
 {% elif tab == 'timeline' %}
-<p class="hint">● {{ _('관측 사실(엔진이 기록한 이벤트)') }} &nbsp; ┆ {{ _('분석 의견(사람·AI·상관분석)') }} &nbsp; ● {{ _('대응') }}</p>
+<p class="tl-key"><span class="observed"><i></i>{{ _('관측 사실(엔진이 기록한 이벤트)') }}</span><span class="analysis"><i></i>{{ _('분석 의견(사람·AI·상관분석)') }}</span><span class="response"><i></i>{{ _('대응') }}</span></p>
 {% if timeline %}<ol class="tl">{% for t in timeline %}<li class="{{ t.type }}">
 <time>{{ t.ts|ts }}</time>{% if t.type == 'observed' %}<span class="kind {{ t.actor }}">{{ _('경보') if t.actor == 'alert' else _('이벤트') }}</span> <button type="button" class="cite" data-evidence="{{ t.evidence_id }}">E{{ t.evidence_id }}</button> <span data-raw>{{ t.body|masked }}</span>
 {% else %}<span class="who">{{ t.actor }} ({{ t.actor_type }}){% if t.type == 'analysis' %} · {{ _('의견') }}{% endif %}</span><br><span data-raw>{{ t.body }}</span>{% if t.ref and t.ref.startswith('run:') %} <a href="/runs/{{ t.ref[4:] }}">{{ _('실행 보기') }}</a>{% endif %}{% endif %}</li>{% endfor %}</ol>{% endif %}
@@ -41,7 +47,7 @@
 {% elif tab == 'evidence' %}
 {{ m.chain([('events.db', _('보존 기간 후 삭제될 수 있음')), ('soc.db evidence', _('원본 JSON 스냅샷 + SHA-256')), (_('마스킹 사본'), _('화면·보고서·AI 전송용'))], _('증거는 사건에 연결하는 순간 원본을 복사해 둡니다. 이벤트 보존 삭제가 증거를 지우지 않습니다. 해시는 저장 후 바뀌지 않았는지 확인하는 수단이며 원본의 진위를 보증하지는 않습니다.')) }}
 {% if ev %}<table class="grid rows-click"><thead><tr><th>ID</th><th>{{ _('시각') }}</th><th>{{ _('유형') }}</th><th>{{ _('요약') }}</th><th>{{ _('연결한 주체') }}</th><th>SHA-256</th></tr></thead>
-{% for e in ev %}<tr data-evidence="{{ e.id }}" tabindex="0"><td class="num">E{{ e.id }}</td><td class="num">{{ e.event_ts|ts }}</td><td><span class="kind {{ e.kind }}">{{ _('경보') if e.kind == 'alert' else _('이벤트') }}</span></td><td class="msg">{{ e.summary|masked }}{% if e.note %}<code>{{ e.note }}</code>{% endif %}</td><td>{{ e.added_by }} <span class="hint">{{ e.actor_type }}</span></td><td class="num" title="{{ e.sha256 }}">{{ e.sha256[:12] }}…</td></tr>{% endfor %}</table>
+{% for e in ev %}<tr data-evidence="{{ e.id }}" tabindex="0"><td class="num">E{{ e.id }}</td><td class="num">{{ e.event_ts|ts }}</td><td><span class="kind {{ e.kind }}">{{ _('경보') if e.kind == 'alert' else _('이벤트') }}</span></td><td class="msg">{{ e.summary|masked }}{% if e.note %}<code>{{ e.note }}</code>{% endif %}</td><td class="keep">{{ e.added_by }} <span class="hint">{{ e.actor_type }}</span></td><td class="num" title="{{ e.sha256 }}">{{ e.sha256[:12] }}…</td></tr>{% endfor %}</table>
 <p class="row">{% if can('triage') %}<a class="btn" href="/incidents/{{ inc.id }}/evidence.json">{{ _('증거 원본 내보내기 (JSON, 감사 기록)') }}</a>{% endif %}<a class="btn" href="/incidents/{{ inc.id }}/report.html">{{ _('사건 보고서 HTML') }}</a><a class="btn" href="/incidents/{{ inc.id }}/report.md">Markdown</a></p>
 {% else %}<div class="empty"><h3>{{ _('연결된 증거가 없습니다') }}</h3><p>{{ _('경보 센터나 로그 탐색에서 이벤트를 선택해 이 사건에 연결하세요.') }}</p><p><a href="/alerts">{{ _('경보 센터') }}</a> · <a href="/explorer">{{ _('로그 탐색') }}</a></p></div>{% endif %}
 <h2>IOC</h2>
@@ -52,7 +58,7 @@
 {{ m.chain([('soc.db evidence', _('최대') ~ ' ' ~ ai.max_events ~ _('건, 마스킹 후')), ('AI Provider', ai.provider), (_('서버 검증'), _('근거 ID가 보낸 범위 안에 있는가')), ('soc.db ai_analyses', _('의견으로 저장'))], _('AI는 탐지 엔진을 대체하지 않으며 도구를 실행할 수 없습니다. 아래 결과는 분석 의견이고, 제안된 조치는 사람이 판단합니다. 근거 표시를 누르면 해당 증거가 열리니 결론과 직접 비교하세요.')) }}
 {% if ai.provider == 'none' %}<div class="empty"><h3>{{ _('AI Provider 미연결') }}</h3><p>{{ _('AI 없이도 타임라인·증거·대응은 모두 동작합니다. 연결하려면 관리자가 AI Provider를 설정합니다.') }}</p><p><a href="/ai/provider">AI Provider</a></p></div>
 {% elif can('triage') %}<form method="post" action="/incidents/{{ inc.id }}/analyze">{{ csrf_field }}<button class="primary" {{ 'disabled' if not ev }}>{{ _('이 사건 AI 분석 요청') }}</button> <span class="hint">{{ ai.provider }} · {{ ai.model or 'default' }} · {{ _('증거') }} {{ [ev|length, ai.max_events]|min }}{{ _('건 전송(마스킹)') }}</span></form>{% endif %}
-{% for a in analyses %}<section class="panel" id="analysis-{{ a.id }}"><h2>{{ _('분석') }} #{{ a.id }} {{ m.label(a.status) }} <small>{{ a.created|ts }} · {{ a.model or a.provider }} · {{ a.mode }} · {{ a.requested_by }}{% if a.duration_ms %} · {{ (a.duration_ms / 1000)|round(1) }}s{% endif %}{% if a.tokens_out %} · {{ a.tokens_in }}→{{ a.tokens_out }} tok{% endif %} · {{ _('마스킹') }} {{ a.masked_count }}</small></h2>
+{% for a in analyses %}<section class="panel opinion" id="analysis-{{ a.id }}"><h2>{{ _('분석') }} #{{ a.id }} {{ m.label(a.status) }} <small>{{ a.created|ts }} · {{ a.model or a.provider }} · {{ a.mode }} · {{ a.requested_by }}{% if a.duration_ms %} · {{ (a.duration_ms / 1000)|round(1) }}s{% endif %}{% if a.tokens_out %} · {{ a.tokens_in }}→{{ a.tokens_out }} tok{% endif %} · {{ _('마스킹') }} {{ a.masked_count }}</small></h2>
 {% if a.status == 'running' %}<p data-refresh="3" role="status">{{ _('분석 중입니다. 끝나면 이 화면에 결과가 나타납니다.') }}</p>
 {% elif a.status == 'failed' %}<p class="err" data-raw>{{ a.error }}</p>
 {% else %}{% set r = a.res %}
@@ -86,10 +92,10 @@
 </div>
 
 <aside>
-<section class="panel"><h3>{{ _('엔터티') }}</h3>
-{% if ents %}<table class="grid">{% for t, v, n in ents %}<tr><td><span class="lab">{{ t }}</span></td><td>{% if t == 'ip' %}<a href="/explorer?ip={{ v }}&range=7d">{{ v }}</a>{% elif t == 'user' %}<a href="/explorer?user={{ v }}&range=7d">{{ v }}</a>{% elif t == 'host' %}<a href="/explorer?agent_name={{ v }}&range=24h">{{ v }}</a>{% else %}<a href="/explorer?rule={{ v }}&range=7d">{{ v }}</a>{% endif %}</td><td class="r num">{{ n }}</td></tr>{% endfor %}</table>
+<section class="panel"><h3>{{ m.ic('nodes') }}{{ _('엔터티') }}</h3>
+{% if ents %}<ul class="ents">{% for t, v, n in ents %}<li title="{{ t }}">{{ m.ic({'ip': 'globe', 'user': 'user', 'host': 'server'}.get(t, 'shield')) }}<small>{{ t }}</small>{% if t == 'ip' %}<a href="/explorer?ip={{ v }}&range=7d">{{ v }}</a>{% elif t == 'user' %}<a href="/explorer?user={{ v }}&range=7d">{{ v }}</a>{% elif t == 'host' %}<a href="/explorer?agent_name={{ v }}&range=24h">{{ v }}</a>{% else %}<a href="/explorer?rule={{ v }}&range=7d">{{ v }}</a>{% endif %}<span class="num">{{ n }}</span></li>{% endfor %}</ul>
 <p><a href="/entities?incident={{ inc.id }}">{{ _('관계 보기') }}</a> <span class="hint">{{ _('동시 발생 ≠ 인과') }}</span></p>{% else %}<p class="hint">-</p>{% endif %}</section>
-{% if can('triage') %}<section class="panel"><h3>{{ _('사건 관리') }}</h3>
+{% if can('triage') %}<section class="panel"><h3>{{ m.ic('sliders') }}{{ _('사건 관리') }}</h3>
 <form method="post" action="/incidents/{{ inc.id }}/update" class="stack">{{ csrf_field }}<input type="hidden" name="op" value="assign"><label>{{ _('담당자') }} <select name="assignee"><option value="">{{ _('없음') }}</option>{% for u in users %}<option {{ 'selected' if u == inc.assignee }}>{{ u }}</option>{% endfor %}{% if inc.assignee and inc.assignee not in users %}<option selected value="{{ inc.assignee }}">{{ inc.assignee }} ({{ _('비활성') }})</option>{% endif %}</select></label><button>{{ _('담당자 지정') }}</button></form>
 <form method="post" action="/incidents/{{ inc.id }}/update" class="stack">{{ csrf_field }}<input type="hidden" name="op" value="status">
 <label>{{ _('상태') }} <select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == inc.status }}>{{ _(names.get(s, s)) }}{% if s == 'closed' %} — {{ _('분류·사유 필요') }}{% elif inc.status == 'closed' %} — {{ _('재개') }}{% endif %}</option>{% endfor %}</select></label>

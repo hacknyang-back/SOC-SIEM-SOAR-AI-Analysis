@@ -1,4 +1,10 @@
 {# 공통 매크로 #}
+{# 아이콘: web/static/icons.svg의 선 그림(HADS .hn-i 규격). CSP가 인라인 스타일을 막으므로 같은 출처의 외부 묶음을 <use>로 쓴다 #}
+{% macro ic(name, cls='') %}<svg class="hn-i {{ cls }}" aria-hidden="true"><use href="/static/icons.svg?v={{ version }}#{{ name }}"/></svg>{% endmacro %}
+{# HADS 링 게이지를 서버에서 그린다(반지름 32, 둘레 201.06). pct는 0~100. 색은 상태(state) 또는 위험도(sev)로 정하고, 같은 뜻을 옆에 글자로도 쓴다 #}
+{% macro gauge(pct, text, label, state='', sev='') %}<div class="hn-gauge" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct|round|int }}" aria-label="{{ label }}"{% if state %} data-state="{{ state }}"{% endif %}{% if sev %} data-sev="{{ sev }}"{% endif %}>
+<svg viewBox="0 0 76 76" aria-hidden="true"><circle class="track" cx="38" cy="38" r="32"/><circle class="val" cx="38" cy="38" r="32" stroke-dasharray="201.06" stroke-dashoffset="{{ (201.06 * (1 - [[pct, 0]|max, 100]|min / 100))|round(2) }}"/></svg>
+<div class="hn-gauge-num"><span>{{ text }}</span></div></div>{% endmacro %}
 {% macro chain(nodes, note='') %}
 {# 이 화면의 데이터가 어디서 오는가 — 교육의 최소 단위. nodes = [(이름, 설명)] #}
 <details class="chain">
@@ -18,16 +24,22 @@
 {% macro host(name) %}{% if name %}<span class="host">{{ name }}</span>{% else %}-{% endif %}{% endmacro %}
 
 {% macro hist(h, f) %}
-{% set mx = h.buckets|map(attribute='event')|max %}{% set mxa = h.buckets|map(attribute='alert')|max %}{% set m = [mx, mxa, 1]|max %}
-<svg class="hist" viewBox="0 0 {{ h.buckets|length * 10 }} 64" preserveAspectRatio="none" role="img" aria-label="{{ _('시간대별 건수') }}">
+{# 한 축(건수)만 쓴다. 눈금 최댓값은 보기 좋은 수로 올림(nice). 이벤트는 배경(회색), 경보는 신호(보라) #}
+{% set mx = h.buckets|map(attribute='event')|max %}{% set mxa = h.buckets|map(attribute='alert')|max %}{% set m = [mx, mxa, 1]|max|nice %}{% set n = h.buckets|length %}
+<figure class="chart">
+<div class="chart-y" aria-hidden="true"><span>{{ m|comma }}</span><span>{{ (m // 2)|comma }}</span><span>0</span></div>
+<svg class="hist" viewBox="0 0 {{ n * 10 }} 64" preserveAspectRatio="none" role="img" aria-label="{{ _('시간대별 건수') }}">
+<line x1="0" y1="2.5" x2="{{ n * 10 }}" y2="2.5"/><line x1="0" y1="32.5" x2="{{ n * 10 }}" y2="32.5"/>
 {% for b in h.buckets %}{% set he = (b.event / m * 60)|round(1) %}{% set ha = (b.alert / m * 60)|round(1) %}
 <a href="/explorer?{{ qs(f, range='', **{'from': b.t, 'to': b.t + h.step}) }}"><title>{{ b.t|ts('%m-%d %H:%M') }} — {{ _('이벤트') }} {{ b.event }}, {{ _('경보') }} {{ b.alert }}</title>
 <rect class="hit" x="{{ loop.index0 * 10 }}" y="0" width="10" height="64"/>
-<rect class="ev" x="{{ loop.index0 * 10 + 1 }}" y="{{ 62 - he }}" width="4" height="{{ he }}"/>
-<rect class="al" x="{{ loop.index0 * 10 + 5 }}" y="{{ 62 - ha }}" width="4" height="{{ ha }}"/></a>{% endfor %}
-<line x1="0" y1="62.5" x2="{{ h.buckets|length * 10 }}" y2="62.5"/>
+<rect class="ev" x="{{ loop.index0 * 10 + 1 }}" y="{{ 62 - he }}" width="3.6" height="{{ he }}"/>
+<rect class="al" x="{{ loop.index0 * 10 + 5.4 }}" y="{{ 62 - ha }}" width="3.6" height="{{ ha }}"/></a>{% endfor %}
+<line class="base" x1="0" y1="62.5" x2="{{ n * 10 }}" y2="62.5"/>
 </svg>
-<p class="hist-legend"><i class="ev"></i>{{ _('이벤트(archives)') }} <i class="al"></i>{{ _('경보(alerts)') }} — {{ h.buckets[0].t|ts('%m-%d %H:%M') }} ~ {{ (h.buckets[-1].t + h.step)|ts('%m-%d %H:%M') }}, {{ _('막대를 누르면 그 구간으로 좁힙니다') }}</p>
+<div class="chart-x" aria-hidden="true">{% for i in [0, n // 4, n // 2, n * 3 // 4] %}<span>{{ h.buckets[i].t|ts('%m-%d %H:%M') }}</span>{% endfor %}<span>{{ (h.buckets[-1].t + h.step)|ts('%m-%d %H:%M') }}</span></div>
+<figcaption class="hist-legend"><i class="ev"></i>{{ _('이벤트(archives)') }} <i class="al"></i>{{ _('경보(alerts)') }} — {{ _('막대를 누르면 그 구간으로 좁힙니다') }}</figcaption>
+</figure>
 {% endmacro %}
 
 {% macro empty(title, hint) %}<div class="empty"><h3>{{ title }}</h3><p>{{ hint }}</p>{{ caller() if caller }}</div>{% endmacro %}

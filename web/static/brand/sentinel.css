@@ -1,0 +1,18 @@
+/* HADS 브랜드 파일 — HackNyang SOC Sentinel (센티넬). hn/css/brands/_template.css를 복사해 공식 값만 채웠다.
+   브랜드 포인트: 분홍(마스코트 카드 assets/brand/soc-sentinel-card.png의 #fd38a2 계열). 마스코트: 그 카드의 고양이와 모니터 아이콘을 자르기만 한 것
+   (/static/brand/sentinel-96.png, sentinel-384.png). 출처는 NOTICE의 "브랜드 자산".
+   분홍은 워드마크, 포커스 링, 지금 화면의 메뉴 아이콘, 링크, 정렬 화살표, 선택한 탭에만 쓴다. 상태(정상·주의·위험)와 위험도에는 쓰지 않는다.
+   --hn-brand-text는 패널(#f7f6f9)·흰 면·바탕(#e9e8ec) 위에서 4.8:1 이상, 다크의 값은 패널(#121215) 위에서 8:1 이상이다. */
+:root, [data-theme="light"] {
+  --hn-brand: #e6218f; --hn-brand-strong: #bf1273; --hn-brand-soft: #fdebf5; --hn-brand-text: #bf1273; --hn-brand-ring: rgba(230, 33, 143, .32);
+  /* 제품 전용 색(이 파일에만 둔다): 위험도 '높음'의 주황(치명 = --hn-err, 중간 = --hn-warn, 낮음 = --hn-info는 공통 토큰 그대로) */
+  --sev-high: #c2410c; --sev-high-dot: #f97316; --sev-high-soft: #fff1e7; --sev-high-ring: #f6b98b;
+  --sev-low-ring: #a9c4f7;
+}
+[data-theme="dark"] {
+  --hn-brand: #ff4fae; --hn-brand-strong: #ff8cc9; --hn-brand-soft: #2a0f1f; --hn-brand-text: #ff8cc9; --hn-brand-ring: rgba(255, 79, 174, .4);
+  --sev-high: #fb923c; --sev-high-dot: #f97316; --sev-high-soft: #2b1606; --sev-high-ring: #7a3d12;
+  --sev-low-ring: #1f3f74;
+}
+/* 로그인 화면의 브랜드 면: 마스코트 카드의 남색과 분홍. 라이트·다크에서 같은 값이다 */
+:root { --brand-night: #081823; --brand-night-2: #0f2536; --brand-night-line: rgba(255, 255, 255, .14); --brand-night-text: #f4f6f8; --brand-night-muted: #a9b6c3; --brand-pink: #fd38a2; }

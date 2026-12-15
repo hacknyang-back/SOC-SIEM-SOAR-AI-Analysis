@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>|rollback|verify|passwd <아이디>}
+# HackNyang SOC Sentinel 운영 명령. 사용: soc-ctl {start|stop|restart|status|backup|restore <파일>|update <소스 디렉터리>|rollback|verify|passwd <아이디>}
 # update는 배포 직전 백업(…-deploy.tar.gz)을 만들고 최근 5개만 남긴다. 개수 변경: sudo HNSOC_DEPLOY_BACKUPS=3 soc-ctl update <소스>
 set -euo pipefail
 APP=/opt/hacknyang-soc ETC=/etc/hacknyang-soc DATA=/var/lib/hacknyang-soc
@@ -65,7 +65,7 @@ PY
     src="$(realpath -e -- "$src")"
     # 설치본이나 그 보관본을 소스로 주면 아래에서 비우는 순간 소스가 사라진다(되돌릴 때는 rollback이 사본을 만들어 넘긴다)
     case "$src/" in "$APP/"*|"$APP.prev/"*) echo "설치본 자체는 소스로 쓸 수 없습니다: $src (되돌리려면 soc-ctl rollback)" >&2; exit 1;; esac
-    [ -f "$src/scripts/install.sh" ] && [ -f "$src/soc/config.py" ] || { echo "SOC Nexus 소스가 아닙니다: $src" >&2; exit 1; }
+    [ -f "$src/scripts/install.sh" ] && [ -f "$src/soc/config.py" ] || { echo "SOC Sentinel 소스가 아닙니다: $src" >&2; exit 1; }
     # 배포 직전 백업은 이름에 -deploy를 붙이고 최근 N개만 남긴다(기본 5, HNSOC_DEPLOY_BACKUPS). 직접 만든 백업은 지우지 않는다.
     HNSOC_BACKUP_TAG=deploy "$0" backup >/dev/null
     keep="${HNSOC_DEPLOY_BACKUPS:-5}"; case "$keep" in ''|*[!0-9]*|0) keep=5;; esac

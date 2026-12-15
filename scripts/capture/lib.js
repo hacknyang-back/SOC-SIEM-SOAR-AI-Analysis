@@ -24,7 +24,9 @@ async function session({ width = 1366, height = 768, theme = 'light', lang = 'ko
 
 // 화면 하나에서 기계적으로 찾을 수 있는 문제들. 브라우저 안에서 실행된다.
 function inspect(lang) {
-  const out = { hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth, issues: [] };
+  // 본문은 틀 안쪽 칸(.hn-main)이 스크롤한다. 문서와 그 칸 가운데 더 많이 넘친 쪽을 가로 스크롤로 센다
+  const scroller = document.querySelector('.hn-main'), de = document.documentElement;
+  const out = { hscroll: Math.max(de.scrollWidth - de.clientWidth, scroller ? scroller.scrollWidth - scroller.clientWidth : 0), issues: [] };
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const main = document.querySelector('main') || document.body;
   const text = main.innerText;

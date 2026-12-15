@@ -34,7 +34,7 @@ const { chromium } = require('playwright-core');
     if (action) { await page.click(action); await page.waitForTimeout(600); }
     const name = (path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'dashboard') + (action ? '_act' : '') + (theme === 'light' ? '' : '_' + theme);
     await page.screenshot({ path: `${out}/${name}.png`, fullPage: false });
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const over = await page.evaluate(() => (() => { const d = document.documentElement, m = document.querySelector('.hn-main'); return Math.max(d.scrollWidth - d.clientWidth, m ? m.scrollWidth - m.clientWidth : 0); })());
     console.log(r.status(), path, 'hscroll=' + over);
   }
   console.log(errs.length ? 'CONSOLE ERRORS:\n' + errs.join('\n') : 'no console errors');

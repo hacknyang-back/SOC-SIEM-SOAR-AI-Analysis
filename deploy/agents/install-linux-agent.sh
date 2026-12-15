@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus — Linux 에이전트 설치·등록 (대상 VM에서 root로 실행. Debian/Ubuntu)
+# HackNyang SOC Sentinel — Linux 에이전트 설치·등록 (대상 VM에서 root로 실행. Debian/Ubuntu)
 #   sudo bash install-linux-agent.sh <SOC VM IP> <등록 비밀번호> [그룹=default] [에이전트 버전=4.14.11-1]
 # 등록 비밀번호는 SOC VM에서: sudo cat /var/ossec/etc/authd.pass
 # 에이전트 버전은 Manager와 같거나 낮아야 한다. 이 스크립트는 이 VM에만 영향을 준다.

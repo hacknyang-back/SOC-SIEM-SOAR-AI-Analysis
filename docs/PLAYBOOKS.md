@@ -1,4 +1,4 @@
-# Playbooks — HackNyang SOC Nexus SOAR
+# Playbooks — HackNyang SOC Sentinel SOAR
 
 플레이북 형식과 실행기의 동작을 `soc/soar.py`와 `soc/routes/respond.py`에서 읽어 정리했다. 기준일 2026-12-10.
 

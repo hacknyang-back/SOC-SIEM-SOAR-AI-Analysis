@@ -1146,5 +1146,9 @@
 "같은 출발지의 접속이 방화벽에서 반복 차단됨 (포트 스캔 의심)": "Firewall repeatedly blocked connections from one source (possible port scan)",
 "이 계정을 삭제할까요? 감사 기록은 남습니다.": "Delete this account? Its audit records stay.",
 "사용자를 삭제했습니다": "User deleted",
-"비활성화한 계정만 삭제할 수 있습니다": "Only a disabled account can be deleted"
+"비활성화한 계정만 삭제할 수 있습니다": "Only a disabled account can be deleted",
+"기다리는 일": "Waiting on you:",
+"숫자를 누르면 해당 목록이 열립니다": "select a number to open its list",
+"다크 모드로 전환": "Switch to dark mode",
+"라이트 모드로 전환": "Switch to light mode"
 }

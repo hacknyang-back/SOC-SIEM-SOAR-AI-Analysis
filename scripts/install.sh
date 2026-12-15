@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HackNyang SOC Nexus 설치 (root). 여러 번 실행해도 안전하며 기존 설정·데이터를 덮어쓰지 않는다.
+# HackNyang SOC Sentinel 설치 (root). 여러 번 실행해도 안전하며 기존 설정·데이터를 덮어쓰지 않는다.
 #   sudo bash scripts/install.sh [--bind <IP>] [--no-start]
 # 전제: Wazuh Manager 4.14.x가 설치되어 있고 deploy/wazuh/apply-lab-config.sh, setup-api.sh를 실행했다.
 # 배치: /opt/hacknyang-soc(코드, root 소유·읽기 전용), /etc/hacknyang-soc(설정·비밀값),
@@ -39,7 +39,7 @@ bash "$APP/scripts/gen-tls.sh" "$ETC/tls" "$BIND" "$(hostname)" >/dev/null
 chgrp -R hnsoc "$ETC/tls"; chmod 750 "$ETC/tls"; chmod 640 "$ETC/tls/server.key"; chmod 600 "$ETC/tls/ca.key"
 if [ ! -f "$ETC/soc.yaml" ]; then
   cat > "$ETC/soc.yaml" <<YAML
-# HackNyang SOC Nexus 설정. 바꾼 뒤: sudo soc-ctl restart
+# HackNyang SOC Sentinel 설정. 바꾼 뒤: sudo soc-ctl restart
 data_dir: $DATA
 timezone: Asia/Seoul
 wazuh:

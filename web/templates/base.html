@@ -2,42 +2,66 @@
 <html lang="{{ lang }}" data-theme="{{ theme }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{% endblock %} · HackNyang SOC Nexus</title>
+<title>{% block title %}{% endblock %} · HackNyang SOC Sentinel</title>
+{# 순서가 중요하다: 글꼴 → 공통 토큰 → 제품 브랜드 → 공통 컴포넌트 → 제품 CSS. hn/ 폴더는 HADS 패키지 원본 그대로다(고치지 않는다) #}
+<link rel="stylesheet" href="/static/hn/css/hn-fonts.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}">
+<link rel="stylesheet" href="/static/brand/sentinel.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/css/hn-components.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/css/hn-gauge.css?v={{ version }}">
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
-<link rel="icon" type="image/png" href="/static/favicon.png?v={{ version }}"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/static/favicon.png?v={{ version }}"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png?v={{ version }}">
 <meta name="csrf" content="{{ csrf }}">
 </head>
-<body data-tz="{{ tzname }}">
+{% from "_macros.html" import ic with context %}
+{% set nav_icon = {'/': 'grid', '/live': 'act', '/agents': 'server', '/metrics': 'chart', '/health': 'cpu', '/explorer': 'search', '/sources': 'db', '/rules': 'shield',
+  '/correlation': 'link', '/hunting': 'target', '/suppressions': 'belloff', '/mitre': 'matrix', '/sigma': 'code', '/alerts': 'bell', '/incidents': 'flag', '/cve': 'bug',
+  '/entities': 'nodes', '/watchlist': 'eye', '/intel': 'globe', '/ai': 'ai', '/ai/provider': 'plug', '/ai/evaluation': 'clipcheck', '/playbooks': 'book', '/runs': 'bolt',
+  '/integrations': 'blocks', '/playbook-designer': 'flow', '/learn': 'cap', '/lab': 'flask', '/reports': 'file', '/trust': 'shieldcheck', '/settings': 'sliders', '/audit': 'history'} %}
+{% set here = namespace(group='', label='') %}{% for group, items in nav %}{% for path, label, tag in items if path == active %}{% set here.group = group %}{% set here.label = label %}{% endfor %}{% endfor %}
+<body class="hn" data-tz="{{ tzname }}">
 <a class="skip" href="#main">{{ _('본문으로 건너뛰기') }}</a>
-<header class="top">
-  <a class="brand" href="/"><img src="/static/brand/mark.png?v={{ version }}" alt="" width="32" height="32"><span>HackNyang SOC<b>Nexus</b></span></a>
-  <form class="gsearch" action="/explorer" method="get" role="search">
-    <input name="q" placeholder="{{ _('전체 로그 검색 — 예: sshd \"Failed password\"') }}" aria-label="{{ _('전체 로그 검색') }}">
-  </form>
-  <nav class="hstat" aria-label="{{ _('엔진 상태') }}">
-    <a href="/health" class="dot {{ health.manager }}" title="Wazuh Manager">Manager</a>
-    <a href="/health" class="dot {{ health.ingest }}" title="hnsoc-ingest">{{ _('반입') }}</a>
-    <a href="/ai/provider" class="dot {{ 'off' if health.ai == 'none' else 'ok' }}" title="AI Provider">AI {{ _('미연결') if health.ai == 'none' else health.ai }}</a>
+<div class="hn-shell">
+<aside class="hn-side">
+  <a class="hn-brand brand" href="/"><img class="hn-mascot" src="/static/brand/sentinel-96.png?v={{ version }}" alt="" width="36" height="36"><span class="hn-wordmark"><span>HackNyang</span><b>SOC</b><small>Sentinel</small></span></a>
+  <nav class="hn-nav side" aria-label="{{ _('주 메뉴') }}">
+    {% for group, items in nav %}<details data-g="{{ loop.index }}"{% if loop.first or group == '조사' or items|selectattr(0, 'equalto', active)|list %} open{% endif %}><summary class="hn-nav-label">{{ _(group) }}</summary>
+    <ul>{% for path, label, tag in items %}<li>{% if path in routes %}<a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ ic(nav_icon.get(path, 'list')) }}<span>{{ _(label) }}</span>{% if tag %} <span class="lab not-connected">{{ _(tag) }}</span>{% endif %}</a>
+      {%- else %}<span class="soon" title="{{ _('아직 구현되지 않은 기능입니다. 검증 상태 화면에서 범위를 확인할 수 있습니다.') }}">{{ ic(nav_icon.get(path, 'list')) }}<span>{{ _(label) }}</span> <span class="lab planned">{{ _(tag) }}</span></span>{% endif %}</li>{% endfor %}</ul></details>
+    {% endfor %}
   </nav>
-  <form method="post" action="/prefs" class="prefs">{{ csrf_field }}
-    <button name="lang" value="{{ 'en' if lang == 'ko' else 'ko' }}" title="Language">{{ 'EN' if lang == 'ko' else '한국어' }}</button>
-    <button name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}">{{ _('라이트') if theme == 'dark' else _('다크') }}</button>
-  </form>
-  <div class="who"><a href="/account/password">{{ user.username }}</a> <span class="role">{{ user.role }}{% if user.responder %}+responder{% endif %}</span>
-    <form method="post" action="/logout">{{ csrf_field }}<button>{{ _('로그아웃') }}</button></form></div>
-</header>
-<nav class="side" aria-label="{{ _('주 메뉴') }}">
-  {% for group, items in nav %}<details data-g="{{ loop.index }}"{% if loop.first or group == '조사' or items|selectattr(0, 'equalto', active)|list %} open{% endif %}><summary>{{ _(group) }}</summary>
-  <ul>{% for path, label, tag in items %}<li>{% if path in routes %}<a href="{{ path }}"{% if path == active %} aria-current="page"{% endif %}>{{ _(label) }}{% if tag %} <span class="lab not-connected">{{ _(tag) }}</span>{% endif %}</a>
-    {%- else %}<span class="soon" title="{{ _('아직 구현되지 않은 기능입니다. 검증 상태 화면에서 범위를 확인할 수 있습니다.') }}">{{ _(label) }} <span class="lab planned">{{ _(tag) }}</span></span>{% endif %}</li>{% endfor %}</ul></details>
-  {% endfor %}
-  <p class="ver">v{{ version }} Lab Edition<br>{{ tzname }}</p>
-</nav>
-<main id="main">
-  {% if flash %}<p class="flash" role="status">{{ _(flash) }}</p>{% endif %}
-  {% block main %}{% endblock %}
-</main>
-<aside id="drawer" hidden aria-label="{{ _('상세') }}"><button class="close" data-close aria-label="{{ _('닫기') }}">×</button><div id="drawer-body"></div></aside>
+  <div class="hn-side-foot who"><span class="hn-avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+    <span class="who-id"><a href="/account/password" title="{{ _('비밀번호 변경') }}">{{ user.username }}</a><span class="role">{{ user.role }}{% if user.responder %}+responder{% endif %}</span></span>
+    <form method="post" action="/logout">{{ csrf_field }}<button class="hn-btn ghost icon sm" title="{{ _('로그아웃') }}" aria-label="{{ _('로그아웃') }}">{{ ic('logout') }}</button></form></div>
+</aside>
+<div class="hn-frame">
+  <header class="hn-topbar top">
+    <span class="hn-crumb">{% if here.label %}{{ _(here.group) }} / <b>{{ _(here.label) }}</b>{% else %}<b>{{ self.title() }}</b>{% endif %}</span>
+    <form class="gsearch" action="/explorer" method="get" role="search">{{ ic('search', 'sm') }}
+      <input name="q" placeholder="{{ _('전체 로그 검색 — 예: sshd \"Failed password\"') }}" aria-label="{{ _('전체 로그 검색') }}"><kbd class="hn-kbd" aria-hidden="true">/</kbd>
+    </form>
+    <span class="spacer"></span>
+    <form method="post" action="/prefs" class="prefs">{{ csrf_field }}
+      <button class="hn-btn sm" name="lang" value="{{ 'en' if lang == 'ko' else 'ko' }}" title="Language">{{ ic('globe', 'sm') }}{{ 'EN' if lang == 'ko' else '한국어' }}</button>
+      <button class="hn-btn ghost icon" name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}" title="{{ _('라이트 모드로 전환') if theme == 'dark' else _('다크 모드로 전환') }}" aria-label="{{ _('라이트 모드로 전환') if theme == 'dark' else _('다크 모드로 전환') }}">{{ ic('sun' if theme == 'dark' else 'moon') }}</button>
+    </form>
+  </header>
+  {# 스크롤은 바깥 칸이 맡는다: 진행 중 화면이 main을 통째로 바꿔 끼워도(app.js) 스크롤 위치가 남는다 #}
+  <div class="hn-main"><main id="main" class="hn-page">
+    {% if flash %}<p class="flash" role="status">{{ _(flash) }}</p>{% endif %}
+    {% block main %}{% endblock %}
+  </main></div>
+  <footer class="hn-statusbar">
+    <nav class="hstat" aria-label="{{ _('엔진 상태') }}">
+      <a href="/health" class="dot {{ health.manager }}" title="Wazuh Manager">Manager</a>
+      <a href="/health" class="dot {{ health.ingest }}" title="hnsoc-ingest">{{ _('반입') }}</a>
+      <a href="/ai/provider" class="dot {{ 'off' if health.ai == 'none' else 'ok' }}" title="AI Provider">AI {{ _('미연결') if health.ai == 'none' else health.ai }}</a>
+    </nav>
+    <span class="spacer"></span><span class="ver">v{{ version }} Lab Edition</span><span class="hn-mono">{{ tzname }}</span><button type="button" class="hn-btn ghost sm" data-keys title="{{ _('키보드 단축키') }}"><kbd class="hn-kbd">?</kbd></button>
+  </footer>
+</div>
+</div>
+<aside id="drawer" hidden aria-label="{{ _('상세') }}"><button class="close hn-btn ghost icon sm" data-close aria-label="{{ _('닫기') }}">{{ ic('x') }}</button><div id="drawer-body"></div></aside>
 {% if lang == 'en' %}<script type="application/json" id="i18n">{{ js_i18n|tojson }}</script>{% endif %}
 <script src="/static/app.js?v={{ version }}" defer></script>
 </body>

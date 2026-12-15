@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="web/static/brand/apple-touch-icon.png" width="120" alt="HackNyang SOC Nexus 마스코트. 푸른 바이저를 쓴 은색 로봇 고양이와 육각 연결망 속의 정육면체">
-  <h1>HackNyang SOC Nexus</h1>
+  <img src="web/static/brand/apple-touch-icon.png" width="120" alt="HackNyang SOC Sentinel 마스코트. 분홍 귀와 분홍 눈의 흰 로봇 고양이와 레이더 눈금이 뜬 모니터">
+  <h1>HackNyang SOC Sentinel</h1>
   <p><strong>Security Operations Center · SIEM + SOAR + AI Analysis</strong></p>
   <p>실제 Wazuh Manager 위에서, RAM 4 GiB VM 한 대로 로그 수집부터 탐지·사건 조사·승인 대응·AI 분석까지 한 콘솔에서 하는 보안 관제 콘솔 겸 실습 환경</p>
   <p>
@@ -18,7 +18,7 @@
 
 <br>
 
-SOC Nexus는 Wazuh 에이전트·Syslog·JSON 파일로 들어온 로그를 **실제 Wazuh Manager**가 탐지하게 하고, 그 결과를 SQLite에 반입해 검색·상관분석·사건 조사·대응 화면으로 보여 줍니다. Wazuh Indexer와 Dashboard는 설치하지 않습니다. 다른 HackNyang 제품(FAC Aegis, LAC 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
+SOC Sentinel은 Wazuh 에이전트·Syslog·JSON 파일로 들어온 로그를 **실제 Wazuh Manager**가 탐지하게 하고, 그 결과를 SQLite에 반입해 검색·상관분석·사건 조사·대응 화면으로 보여 줍니다. Wazuh Indexer와 Dashboard는 설치하지 않습니다. 다른 HackNyang 제품(FAC Aegis, LAC 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
 
 > [!NOTE]
 > **v1.0.0 Lab Edition은 안정 기준선(Stable Baseline)입니다.** 기능 검증과 보안 검증을 마친 독립형 제품이고, 의존성은 버전과 해시로 고정돼 있습니다. 제품군 연동과 AI 에이전트 연동(로드맵 08·10)은 이 기준선 위에서 진행합니다. 아래 수치는 실습망의 VM 3대에서 잰 값이고, 운영 환경을 보증하지 않습니다.
@@ -153,7 +153,7 @@ flowchart LR
 
 ## 개발 여정
 
-SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아래는 저장소 기록에 남은 흐름이며, 수치는 **각 시점의 결과**입니다.
+SOC Sentinel은 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다(2026-12-15까지의 이름은 SOC Nexus). 아래는 저장소 기록에 남은 흐름이며, 수치는 **각 시점의 결과**입니다.
 
 | 시기 | 한 일 | 그때의 성과·확인 |
 |---|---|---|
@@ -283,11 +283,11 @@ HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 첫 실행 때 var
 
 ## 라이선스와 고지
 
-SOC Nexus는 [Apache License 2.0](LICENSE)으로 배포합니다. 서드파티 구성 요소는 각자의 라이선스를 따르며, 목록과 상표 고지는 [NOTICE](NOTICE)에 있습니다.
+SOC Sentinel은 [Apache License 2.0](LICENSE)으로 배포합니다. 서드파티 구성 요소는 각자의 라이선스를 따르며, 목록과 상표 고지는 [NOTICE](NOTICE)에 있습니다.
 
-- **Wazuh**는 GNU GPL v2로 배포됩니다. 이 저장소는 Wazuh를 포함하거나 재배포하지 않으며, 설치 절차가 Wazuh 공식 저장소에서 Manager와 에이전트를 내려받습니다. SOC Nexus는 Wazuh가 쓴 로그 파일과 Server API를 통해서만 Wazuh와 통신합니다.
-- Wazuh, Microsoft Windows·Sysmon, Ubuntu, Claude·Anthropic, MITRE ATT&CK, Suricata 등 이 문서에 나온 이름은 각 소유자의 상표입니다. SOC Nexus는 이들과 제휴·후원 관계가 없습니다.
+- **Wazuh**는 GNU GPL v2로 배포됩니다. 이 저장소는 Wazuh를 포함하거나 재배포하지 않으며, 설치 절차가 Wazuh 공식 저장소에서 Manager와 에이전트를 내려받습니다. SOC Sentinel은 Wazuh가 쓴 로그 파일과 Server API를 통해서만 Wazuh와 통신합니다.
+- Wazuh, Microsoft Windows·Sysmon, Ubuntu, Claude·Anthropic, MITRE ATT&CK, Suricata 등 이 문서에 나온 이름은 각 소유자의 상표입니다. SOC Sentinel은 이들과 제휴·후원 관계가 없습니다.
 
 <div align="center">
-  <img src="web/static/brand/mark.png" width="40" alt=""><br><sub>HackNyang SOC Nexus · Product design by HackNyang</sub>
+  <img src="web/static/brand/sentinel-96.png" width="40" alt=""><br><sub>HackNyang SOC Sentinel · Product design by HackNyang</sub>
 </div>

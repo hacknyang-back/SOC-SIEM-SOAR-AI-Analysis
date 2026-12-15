@@ -1,6 +1,6 @@
-# HackNyang SOC Nexus 사건 보고서 #{{ inc.id }} — {{ inc.title }}
+# HackNyang SOC Sentinel 사건 보고서 #{{ inc.id }} — {{ inc.title }}
 
-- 생성 시각: {{ generated|ts }} ({{ tzname }}) / HackNyang SOC Nexus (넥서스)
+- 생성 시각: {{ generated|ts }} ({{ tzname }}) / HackNyang SOC Sentinel (센티넬)
 - 상태: {{ inc.status }}{% if inc.classification %} ({{ inc.classification }}){% endif %} / 심각도: {{ inc.severity }} / 위험 점수: {{ inc.risk_score }}
 - 담당자: {{ inc.assignee or '-' }} / 출처: {{ inc.corr_rule or inc.source }}{% if inc.is_test %} / **테스트·훈련 사건 (실제 침해사고 아님)**{% endif %}
 - 관측 구간: {{ inc.first_event_ts|ts }} ~ {{ inc.last_event_ts|ts }}

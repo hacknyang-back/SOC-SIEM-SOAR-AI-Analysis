@@ -1,4 +1,4 @@
-# Data model — HackNyang SOC Nexus
+# Data model — HackNyang SOC Sentinel
 
 스키마의 원본은 `soc/db.py`(`EVENTS_SCHEMA`, `SOC_SCHEMA`)다. 이 문서는 그 내용과, 값을 채우는 코드(`soc/normalize.py`, `soc/ingest.py`, `soc/incidents.py`, `soc/soar.py`, `soc/ai.py`, `soc/routes/`)를 읽고 정리했다. 기준일 2026-12-10.
 

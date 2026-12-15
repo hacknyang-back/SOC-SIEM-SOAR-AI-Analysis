@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_macros.html" as m with context %}
 {% block title %}{{ _('사건 센터') }}{% endblock %}
 {% block main %}
-<div class="page-head"><div><p class="meta">{{ _('로그(원본) → 경보(규칙 일치) → 사건(경보를 묶어 처리하는 단위)') }}</p><h1>{{ _('사건 센터') }}</h1></div></div>
+<div class="page-head"><div><h1>{{ _('사건 센터') }}</h1><p class="lead">{{ _('로그(원본) → 경보(규칙 일치) → 사건(경보를 묶어 처리하는 단위)') }}</p></div></div>
 {{ m.chain([(_('상관분석 · 경보 센터 · 헌팅'), _('사건 생성 경로')), ('soc.db incidents', _('상태 · 담당자 · 위험 점수 · 분류')), ('soc.db evidence', _('원본 스냅샷 + 해시'))], _('사건은 경보·이벤트(증거), 엔터티, 메모, AI 분석, 대응 실행을 담는 하나의 그릇입니다. 종료하려면 분류와 사유가 필요합니다.')) }}
 <nav class="tabs">{% for k, t in [('open', _('열림')), ('new', _('신규')), ('investigating', _('조사 중')), ('contained', _('차단됨')), ('closed', _('종료')), ('all', _('전체'))] %}<a href="/incidents?status={{ k }}" {{ 'aria-current=page' if status == k }}>{{ t }}{% if counts.get(k) %} <span class="num">{{ counts[k] }}</span>{% endif %}</a>{% endfor %}</nav>
 <form class="filters" method="get"><input type="hidden" name="status" value="{{ status }}">{% if q.get('assignee') %}<input type="hidden" name="assignee" value="{{ q.get('assignee') }}"><span class="chip">{{ _('담당자 없음') if q.get('assignee') == 'none' else q.get('assignee') }} <a href="/incidents?status={{ status }}" aria-label="{{ _('필터 해제') }}">×</a></span>{% endif %}<input class="q" name="q" value="{{ q.get('q', '') }}" placeholder="{{ _('제목 검색') }}">

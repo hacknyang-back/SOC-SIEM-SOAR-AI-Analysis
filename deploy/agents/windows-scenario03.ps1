@@ -1,4 +1,4 @@
-# HackNyang SOC Nexus - Scenario 03 test events on a Windows agent (elevated PowerShell). Lab use only.
+# HackNyang SOC Sentinel - Scenario 03 test events on a Windows agent (elevated PowerShell). Lab use only.
 #   .\windows-scenario03.ps1 [-AllowSmbFrom 192.168.111.155,192.168.111.156]   generate events
 #   .\windows-scenario03.ps1 -Cleanup                                           remove what this script left
 # Generates: 8 failed logons (4625, unknown account), then a temporary local account (4720),

@@ -227,6 +227,16 @@ def _target(v):
 templates.env.filters.update(say=_say, isay=_isay, target=_target)
 
 
+def _nice(n):
+    """차트 눈금의 최댓값: n 이상인 1·2·4·6·8·10 × 10^k (37 → 40, 1234 → 2000, 100 → 100). 절반 눈금도 깔끔한 수가 된다."""
+    n = max(n, 2)
+    k = 10 ** (len(str(int(n))) - 1)
+    return next(c * k for c in (1, 2, 4, 6, 8, 10) if c * k >= n)
+
+
+templates.env.filters.update(nice=_nice, comma=lambda n: f"{n:,}" if isinstance(n, (int, float)) else n)
+
+
 def topbar_health(c):
     rows = store.ingest_status(c)
     now = db.now_ms()

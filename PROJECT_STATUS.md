@@ -1,4 +1,4 @@
-# PROJECT_STATUS — HackNyang SOC Nexus STEP 01
+# PROJECT_STATUS — HackNyang SOC Sentinel (2026-12-15까지의 이름: SOC Nexus) STEP 01
 
 **세션 재시작 시 이 파일을 먼저 읽는다.** 명세: `docs/HackNyang_SOC_Core_Product_Build_Spec_v1.3.md`
 

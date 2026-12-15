@@ -1,6 +1,6 @@
-# 데이터 소스 연결 — HackNyang SOC Nexus
+# 데이터 소스 연결 — HackNyang SOC Sentinel
 
-Nexus는 로그를 직접 받지 않는다. 모든 로그는 **Wazuh Manager**가 받아 디코딩하고, Nexus는 Manager가 쓴
+Sentinel은 로그를 직접 받지 않는다. 모든 로그는 **Wazuh Manager**가 받아 디코딩하고, Sentinel은 Manager가 쓴
 `alerts.json`(경보)과 `archives.json`(전체 이벤트)을 읽는다. 따라서 소스를 붙이는 일은 전부 Wazuh 설정이다.
 
 > 상태(2026-12-14): Windows 에이전트(설치·시험 이벤트·방화벽 차단), Syslog(UDP·TCP, 두 장비), 에이전트의 JSON 파일 소스를 실제로 받아
@@ -118,7 +118,7 @@ Wazuh에 디코더가 없는 형식은 경보가 되지 않고 `archives.json`�
 
 ## 5. 다른 HackNyang 제품 (선택)
 
-FAC Aegis 등은 없어도 Nexus가 동작한다. 연결할 때의 수집 경로는 위 3·4번과 같고(방화벽 로그는 syslog, EVE는 JSON),
+FAC Aegis 등은 없어도 Sentinel이 동작한다. 연결할 때의 수집 경로는 위 3·4번과 같고(방화벽 로그는 syslog, EVE는 JSON),
 대응 연동은 `docs/CONNECTOR_CONTRACT.md`의 계약을 따른다. 현재 상태는 NOT CONNECTED다.
 
 ## 들어왔는지 확인
