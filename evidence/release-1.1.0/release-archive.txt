@@ -1,0 +1,7 @@
+# v1.1.0 릴리스 묶음 확인 — 2026-12-15 (태그와 묶음은 로컬에만 있음. push·GitHub Release 안 함)
+태그: v1.1.0 (annotated, 커밋 1656574)  v1.0.0 태그(6652b88)와 dist/hacknyang-soc-nexus-1.0.0.tar.gz, SHA256SUMS-1.0.0은 그대로
+묶음: dist/hacknyang-soc-sentinel-1.1.0.tar.gz (11696762 bytes, 파일 192개, evidence/ 없음)
+6656acd2ecedb48c5ab4dd76d0590c474f272255f925b10b46be2c788293a3f1  hacknyang-soc-sentinel-1.1.0.tar.gz
+sha256sum -c: 1.1.0 성공, 1.0.0 성공
+묶음을 풀어(scratchpad) 그 폴더로 'sudo soc-ctl update' → soc-ctl verify OK(v1.1.0, 파일 192개) → verify_install.sh 14 PASS → 설치본과 묶음의 soc·web·deploy·scripts·tests·docs를 diff -rq: 차이 0 → hnsoc-web·hnsoc-ingest active, /login 200
+(저장소로 올릴 때의 195개와 묶음으로 올릴 때의 192개 차이는 .gitattributes의 export-ignore 파일 때문)
