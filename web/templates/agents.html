@@ -11,7 +11,7 @@
 <td>{{ m.label(a.status) }}</td><td>{{ a.os.name if a.os else '-' }} {{ a.os.version if a.os else '' }}</td><td>{{ a.version or '-' }}</td>
 <td class="num">{{ a.lastKeepAlive|iso }}</td>
 <td class="num">{% if seen.get(a.id) %}{{ seen[a.id]|ago }}{% else %}<span class="lab warn">{{ _('7일간 없음') }}</span>{% endif %}</td>
-<td><a href="/explorer?agent={{ a.id }}&range=24h">{{ _('로그') }}</a></td></tr>{% endfor %}</table>
+<td class="nw"><a href="/explorer?agent={{ a.id }}&range=24h">{{ _('로그') }}</a></td></tr>{% endfor %}</table>
 {% endif %}
 <h2>{{ _('에이전트 추가') }}</h2>
 <div class="cols">
