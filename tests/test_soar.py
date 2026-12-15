@@ -205,3 +205,17 @@ def test_verification_accepts_only_the_requested_program(env):
     w.ev.execute(INSERT_SQL, normalize(line, "event", 1, 99, db.now_ms()))
     assert soar._netsh_no_effect(ctx, p, {"requested_at": 0, "program": "netsh"})
     assert soar._fw_verify(ctx, p, {"requested_at": 0, "program": "netsh"}) == (False, soar.NO_EFFECT)
+
+
+def test_wazuh_partial_response_is_error_with_data():
+    """Wazuh API의 '일부만 성공'(error 2)은 오류로 남되 받은 항목을 들고 온다. 전부 실패(error 1)는 들고 오지 않는다."""
+    from soc.wazuh import Wazuh, WazuhError
+    data = {"affected_items": [{"id": 5501}], "failed_items": [{"id": [99999]}]}
+    w = Wazuh.__new__(Wazuh)
+    w._token = lambda kind: "t"
+    for code, want in ((2, data), (1, None)):
+        resp = type("R", (), {"status_code": 200, "json": lambda self, c=code: {"error": c, "message": "x", "data": data}})()
+        w._client = lambda r=resp: type("C", (), {"request": lambda self, *a, **k: r})()
+        with pytest.raises(WazuhError) as e:
+            w.get("/rules")
+        assert e.value.partial == want

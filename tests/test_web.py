@@ -239,6 +239,9 @@ def test_alert_sentence_templates_and_fallback():
     # 틀이 없으면 그룹으로, 그것도 없으면 규칙 설명 원문 그대로(지어내지 않는다)
     assert "로그인하려다 실패" in humanize.say({**a, "rule_id": "99001"})
     assert humanize.say({"rule_id": "99002", "rule_desc": "Some vendor rule", "rule_groups": ",x,"}) == "Some vendor rule"
+    # 설명조차 없는 Wazuh 내부 경보(규칙 11, 로그 통계)는 원문 첫 줄로. 묶음은 규칙 번호로(빈 링크가 되지 않게).
+    stat = {"rule_id": "11", "rule_desc": None, "message": "The average number of logs is 34.\nmore"}
+    assert humanize.say(stat) == "The average number of logs is 34." and humanize.say(stat, group=True) == "rule 11"
     assert humanize.say({"rule_id": "550", "rule_desc": "Integrity checksum changed.", "agent_name": "h",
                          "message": "File '/etc/passwd' modified\nMode: scheduled"}).endswith(": /etc/passwd")
 

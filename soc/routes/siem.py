@@ -113,7 +113,7 @@ def rules(ctx: Ctx = Depends(need())):
     q = ctx.request.query_params
     w = state["wazuh"]
     hist = {r["rule_id"]: r for r in store.rule_history(ctx.db, now_ms() - 7 * DAY)}
-    items, total, err = [], 0, None
+    items, total, err, missing = [], 0, None, []
     view = q.get("view", "fired")
     if view == "fired" and not q.get("search"):
         ids = ",".join(list(hist)[:100])
@@ -126,11 +126,17 @@ def rules(ctx: Ctx = Depends(need())):
             d = w.get("/rules", **params)
             items, total = d.get("affected_items", []), d.get("total_affected_items", 0)
         except WazuhError as e:
-            err = str(e)
+            d = e.partial or {}
+            if d.get("affected_items"):
+                # 탐지 이력에는 있지만 지금 Manager에 없는 규칙(지운 사용자 규칙 등)이 섞이면 Wazuh는 나머지만 준다. 받은 것을 보여 주고 없는 번호를 적는다.
+                items, total = d["affected_items"], d.get("total_affected_items", 0)
+                missing = [str(i) for f in d.get("failed_items", []) for i in f.get("id", [])]
+            else:
+                err = str(e)
     if view == "fired":
         items.sort(key=lambda r: -(hist.get(str(r["id"]), {"n": 0})["n"]))
     return render(ctx, "rules.html", items=items, total=total, err=err, hist=hist, view=view, search=q.get("search", ""),
-                  offset=int(q.get("offset", 0)), test=None)
+                  offset=int(q.get("offset", 0)), test=None, missing=missing)
 
 
 @router.post("/rules/logtest")

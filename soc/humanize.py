@@ -80,7 +80,8 @@ def say(r, group=False):
         rid = {"add": "651", "delete": "652"}.get(desc.rsplit(" - ", 1)[-1], rid)
     tpl = RULES.get(rid) or next((t for g, t in GROUPS if f",{g}," in groups), None)
     if not tpl:
-        return desc
+        # 설명이 없는 규칙(Wazuh 내부 경보: 로그 통계 등)은 원문 첫 줄로 읽힌다. 묶음은 건마다 원문이 달라 규칙 번호로 적는다.
+        return desc or (f"rule {rid}" if group else _g(r, "message").split("\n", 1)[0])
     src, user = ("", "") if group else (_g(r, "src_ip"), _g(r, "user"))
     path = re.match(r"File '([^']+)'", _g(r, "message"))
     score = re.search(r"Score less than (\d+)% \((\d+)\)", desc)

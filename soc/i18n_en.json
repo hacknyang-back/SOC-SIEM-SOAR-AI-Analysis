@@ -1150,5 +1150,6 @@
 "기다리는 일": "Waiting on you:",
 "숫자를 누르면 해당 목록이 열립니다": "select a number to open its list",
 "다크 모드로 전환": "Switch to dark mode",
-"라이트 모드로 전환": "Switch to light mode"
+"라이트 모드로 전환": "Switch to light mode",
+  "탐지 이력에는 있지만 지금 Manager의 규칙 목록에 없는 규칙": "Rules in the detection history that the Manager no longer lists"
 }

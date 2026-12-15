@@ -15,7 +15,7 @@ TOKEN_TTL = 600  # Wazuh 기본 만료 900초보다 먼저 갱신
 
 
 class WazuhError(Exception):
-    pass
+    partial = None  # 일부만 성공한 응답(error 2)의 data: 받은 항목(affected_items)과 못 받은 항목(failed_items)
 
 
 class Wazuh:
@@ -72,7 +72,10 @@ class Wazuh:
         except ValueError:
             raise WazuhError(f"Wazuh API 응답 오류: HTTP {r.status_code}")
         if r.status_code >= 400 or body.get("error"):
-            raise WazuhError(f"HTTP {r.status_code}: {body.get('detail') or body.get('title') or body.get('message')}")
+            e = WazuhError(f"HTTP {r.status_code}: {body.get('detail') or body.get('title') or body.get('message')}")
+            if body.get("error") == 2 and isinstance(body.get("data"), dict):
+                e.partial = body["data"]  # 여전히 오류다. 받은 만큼 써도 되는 화면(읽기 목록)만 꺼내 쓴다
+            raise e
         return body.get("data", body)
 
     def get(self, path, **params):

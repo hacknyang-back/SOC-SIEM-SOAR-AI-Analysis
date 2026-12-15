@@ -207,7 +207,7 @@ templates.env.globals.update(names=NAMES)
 # 경보 문장은 한국어 틀이다. 영어 화면에서는 Wazuh 규칙 설명(원래 영어)을 보여 준다. 사건 문장은 사전의 {} 틀로 옮긴다.
 @pass_context
 def _say(jctx, row, group=False):
-    return jctx["_"](row["rule_desc"] or "") if jctx.get("lang") == "en" else humanize.say(row, group)
+    return jctx["_"](row["rule_desc"]) if jctx.get("lang") == "en" and row["rule_desc"] else humanize.say(row, group)
 
 
 @pass_context

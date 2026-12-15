@@ -48,7 +48,7 @@
         <td class="nw">{{ r.agent_name or r.agent_id or '-' }}</td>
         <td class="msg">{% if r.rule_id and r.rule_level %}<span class="what">{{ (r|say)|masked }}</span>{% else %}<code>{{ (r.message|masked)[:300] }}</code>{% endif %}
           {#- 출발지·사용자는 따로 칸을 두지 않고 둘째 줄에 모은다(1366px에서 문장 칸을 넓게 쓰기 위해) #}
-          <span class="ident">{% if r.rule_id %}<span class="bit mono">rule {{ r.rule_id }}</span>{% endif %}{% if r.src_ip %}<span class="bit mono">{{ r.src_ip }}</span>{% endif %}{% if r.user %}<span class="bit">{{ _('사용자') }} <span class="mono">{{ r.user }}</span></span>{% endif %}{% if r.rule_id and r.rule_level %}<span class="bit">{{ (r.message|masked)[:300] }}</span>{% endif %}</span></td>
+          <span class="ident">{% if r.rule_id %}<span class="bit mono">rule {{ r.rule_id }}</span>{% endif %}{% if r.src_ip %}<span class="bit mono">{{ r.src_ip }}</span>{% endif %}{% if r.user %}<span class="bit">{{ _('사용자') }} <span class="mono">{{ r.user }}</span></span>{% endif %}{% if r.rule_id and r.rule_level %}<span class="bit" data-raw>{{ (r.message|masked)[:300] }}</span>{% endif %}</span></td>
       </tr>{% endfor %}</tbody>
     </table></form>
     {% if nxt %}<p class="pager"><a class="btn" href="/explorer?{{ qs(f, cursor=nxt) }}">{{ _('이전 시각의 다음 100건') }}</a></p>{% endif %}
