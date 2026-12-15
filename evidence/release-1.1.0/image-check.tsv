@@ -1,0 +1,4 @@
+file	kind	sample
+docs/screenshots/readme/incident-ai.png	공인 IP	198.51.160.156
+docs/screenshots/readme/incident-timeline.png	공인 IP	198.51.160.156
+# 판정: 공인 IP 2건은 문서용 주소 198.51.100.156(RFC 5737)을 OCR이 198.51.160.156으로 잘못 읽은 것. 갤러리 합성 그림에서 제목과 엔터티 목록의 글자를 눈으로 확인함. 이전 점검(image-check-2.tsv)과 같은 오독.
