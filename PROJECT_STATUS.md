@@ -12,7 +12,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 03 | Enterprise UI/UX Redesign | 완료 (12-14: 로그인 재설계, 화면 감사, 재설계 B, 개요 화면 재배치. 커밋 `56a9fb1`) |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
 | 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8. 결함 7건 수정) |
-| 06 | Stable Baseline Release (v1.0.0) | 완료 (12-15, `docs/STEP06_REPORT.md`). 태그 `v1.0.0`은 로컬에만 있고 태그 push·GitHub Release는 사용자 확인 대기 |
+| 06 | Stable Baseline Release (v1.1.0) | 완료 (12-15). v1.0.0은 `docs/STEP06_REPORT.md`, 태그와 묶음은 로컬에만 두고 **게시하지 않음**(사용자 결정). 게시할 기준선은 v1.1.0: 태그·묶음·SHA256SUMS를 로컬에 만들었고 push·GitHub Release는 사용자 확인 대기 |
 | 07 | GitHub 공개 & README | 완료 (12-14, 06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | 예정 — 04의 "대상 없음" 항목 해소 |
 | 09 | Detection Engineering | 예정 — PLANNED 4개, 위험 점수 실증, Linux 에이전트 설치 스크립트의 비밀번호 인자, 방화벽 꺼진 Windows의 차단 오판 |
@@ -21,20 +21,32 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
 
-## UI 2차 — Sentinel 화면 (2026-12-15, 완료. 브랜치 `ui/sentinel-hads`, push·태그 없음)
+## v1.1.0 릴리스 준비 (2026-12-15, 태그·묶음까지 완료. **push와 GitHub Release는 사용자 확인 대기**)
+
+사용자 지시: 보안 점검 176항목 전체 재실행, gitleaks, README 개편과 시스템 요구 사항 표(실측·추정 구분, 디스크 실측), 화면 개편 뒤 메모리·화면 로딩 측정, v1.1.0 태그·묶음·SHA256SUMS. v1.0.0 Release는 게시하지 않는다. 결정은 `docs/DECISIONS.md` 28번, 증거는 `evidence/release-1.1.0/`.
+
+- **보안 점검(설치본 v1.1.0, 커밋 `0ba90ab`)**: `step05.js` 112, `host_checks.py` 41, `static_checks.py` 23 = 176행 전부 통과. `docs/SECURITY_CHECKS.md` 집계는 PASS 152, 수정함 17, FAIL 0, 미확인 7. pip-audit 33개 패키지 취약점 0, bandit HIGH 0·MEDIUM 21(B608 20, B704 1).
+- **재점검이 찾아 고친 것 1건**: bandit B108. `scripts/security/image_checks.py`의 자체 시험이 root로 `/tmp/hnsoc-imgcheck-<pid>.png`에 썼다. `tempfile`로 바꿨다(검증 도구, 제품 코드 아님).
+- **gitleaks**: 전체 이력 유출 0(8.30.1).
+- **화면**: 동작 회귀 207/207, 화면 감사 41 × 8 지적 0(설치본 `7d72e7c`, 제품 코드는 `0ba90ab`와 같음). 자동 테스트 84.
+- **측정**(`evidence/release-1.1.0/measurements.txt`, `disk.txt`): 디스크는 Wazuh 1.23 GiB, 제품 74 MiB, 이벤트 1건에 1.42 KiB(54만 건에 760 MiB). 화면 로딩은 같은 데이터에서 v1.0.0 0.23초 → v1.1.0 0.39초(10개 화면 중앙값), 첫 방문 66 → 2,178 KiB. 13분 화면 작업 중 가용 메모리 최저 1,436 MiB, OOM 0.
+- **README**: 분홍 마스코트 머리(`assets/brand/soc-sentinel-mascot.png`, 카드 그림에서 자른 것), v1.1.0 배지, STEP 진행 막대(7/13), 시스템 요구 사항 표, 갤러리 10장 재촬영.
+- **하지 않은 것·모르는 것**: 4 GiB 미만과 8 GiB 사양, 깨끗한 서버의 OS 크기, swap 없는 구성은 재지 않았다(README에 추정으로 표시). 제품이 없는 새 VM에 v1.1.0을 설치해 보지 않았다(새 설치는 12-14의 0.1.0 때 확인). Firefox·Safari 미확인. `/explorer` 첫 응답이 가끔 2.7초까지 느려지는 원인은 여전히 모른다. 카드 그림의 한글 표기는 "센티널", 문서와 화면은 사용자 지시대로 "센티넬"이다.
+
+## UI 2차 — Sentinel 화면 (2026-12-15, 완료. 브랜치 `ui/sentinel-hads`)
 
 사용자 지시: 이름을 HackNyang SOC **Sentinel**(센티넬)로, 공통 디자인 체계는 LAC v1.1.0의 `packages/hacknyang-design-system`(HADS 1.0.0, 원본 수정 금지), 브랜드 색은 분홍, 마스코트는 `assets/brand/soc-sentinel-card.png`의 고양이와 모니터, Pretendard 내장. 결정은 `docs/DECISIONS.md` 27번, 전후 그림은 `docs/UI_BEFORE_AFTER.md` 8절.
 
-- **만든 것**: `web/static/hn/`(패키지 원본 + 글꼴), `web/static/brand/sentinel.css`(분홍), `web/static/app.css` 전면 재작성(`--hn-*` 토큰만 사용), `web/static/icons.svg`(53종), HADS 셸로 바꾼 `base.html`, 개요·사건 상세·실행 상세·AI 분석·검증 상태·로그인 화면 재구성. 코드 버전 1.1.0(**태그 없음**, v1.0.0 태그와 묶음은 그대로).
+- **만든 것**: `web/static/hn/`(패키지 원본 + 글꼴), `web/static/brand/sentinel.css`(분홍), `web/static/app.css` 전면 재작성(`--hn-*` 토큰만 사용), `web/static/icons.svg`(53종), HADS 셸로 바꾼 `base.html`, 개요·사건 상세·실행 상세·AI 분석·검증 상태·로그인 화면 재구성. 코드 버전 1.1.0(v1.0.0 태그와 묶음은 그대로).
 - **바꾸지 않은 이름**: 서비스 `hnsoc-*`, 경로 `/opt|/etc|/var/lib/hacknyang-soc`, `HNSOC_*`, `soc-ctl`, 쿠키, `deploy/wazuh/hacknyang_rules.xml`.
 - **설치본**: `sudo soc-ctl update`로 v1.1.0 배포. `soc-ctl verify` OK, 설치 점검 14 PASS.
 - **확인(설치본 v1.1.0, 코드 커밋 `286345a`)**: 자동 테스트 84, 화면 동작 207/207, 화면 감사 41개 화면 × 8개 조합 지적 0, 새 그림 115장 OCR 검사(비밀값·토큰·이메일 0. '공인 IP' 2건은 문서용 주소 198.51.100.156을 OCR이 틀리게 읽은 것). 증거: `evidence/ui-redesign/sentinel/`.
 - **회귀·감사가 찾아 고친 것 3건**(화면 개편 전부터 있던 결함, 오늘 데이터에서 드러남): 탐지 규칙 화면이 Wazuh API의 일부 응답(error 2)에서 비던 것(`WazuhError.partial`), 설명 없는 내부 경보의 `rule 11 · None`과 빈 제목, 로그 탐색·실시간 화면 원문 줄의 `data-raw`.
-- **하지 않은 것**: 보안 점검 176항목 전체 재실행(그중 `step05.js xss,trust` 13건만 다시 돌려 통과), gitleaks(푸시하지 않음), 1920보다 넓거나 800보다 좁은 화면의 눈 확인, 실제 브라우저(Firefox·Safari) 확인, 8시간 연속 실행.
+- **하지 않은 것**(보안 점검 전체 재실행과 gitleaks는 위 "v1.1.0 릴리스 준비"에서 함): 1920보다 넓거나 800보다 좁은 화면의 눈 확인, 실제 브라우저(Firefox·Safari) 확인, 8시간 연속 실행.
 - **남은 의문**: 화면 감사를 다섯 번 돌리는 동안 `/explorer` 첫 응답이 두 번 2.7~2.8초로 잡혔다(기준 2초). 따로 잰 다섯 번은 0.8초(서버 응답 0.35초)였고 마지막 두 번의 감사에서는 잡히지 않았다. 원인을 찾지 못했다.
-- **개발용 DB에 남은 것**(설치본이 아니라 저장소의 `var/soc.db`·`var/events.db`, git 무시): 작업 중 테스트 묶음이 한 번 이 DB를 대상으로 돌았다(새 테스트 파일이 `soc.webcore`를 먼저 불러온 실수, 고침). 시험 계정 2개와 백업 파일 2개는 지웠다. 남은 것: 사건 #1이 종료로 바뀜, 사건 #10·#11과 실행 #10·#11, 증거 18행, 경보 상태 34행, 감사 기록 38행, 이벤트 21행. 지울지는 사용자 결정 대기.
+- **개발용 DB**: 작업 중 테스트 묶음이 한 번 저장소의 `var/soc.db`·`var/events.db`를 대상으로 돌았다(새 테스트 파일이 `soc.webcore`를 먼저 불러온 실수, 고침). 12-15 사용자 지시로 두 DB를 지우고 새로 만들었다(관리자 1명, 사건 0건, 샘플 로그 2,200건).
 
-## STEP 06 — Stable Baseline Release (v1.0.0) — 완료 2026-12-15 (게시만 남음)
+## STEP 06 — Stable Baseline Release (v1.0.0) — 완료 2026-12-15 (게시하지 않음, 기준선은 v1.1.0)
 
 상세는 `docs/STEP06_REPORT.md`, 증거는 `evidence/step06/`.
 

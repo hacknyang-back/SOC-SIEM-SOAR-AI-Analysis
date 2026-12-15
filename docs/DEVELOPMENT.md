@@ -90,11 +90,13 @@ python3 -m venv /tmp/pt && /tmp/pt/bin/pip install pip-tools
 ## 7. 릴리스 묶음 만들기
 
 ```bash
-v=1.0.0
+v=1.1.0
 git tag -a "v$v" -m "HackNyang SOC Sentinel v$v"
 git archive --format=tar.gz --prefix="hacknyang-soc-sentinel-$v/" -o "dist/hacknyang-soc-sentinel-$v.tar.gz" "v$v"
 (cd dist && sha256sum "hacknyang-soc-sentinel-$v.tar.gz" > SHA256SUMS)
 ```
+
+`dist/`는 git이 무시한다. 앞 버전의 `SHA256SUMS`는 덮어쓰기 전에 `SHA256SUMS-<앞 버전>`으로 옮겨 둔다(v1.0.0 묶음과 `SHA256SUMS-1.0.0`이 그렇게 남아 있다).
 
 `evidence/`는 묶음에 넣지 않는다(`.gitattributes`의 `export-ignore`). 받는 쪽은 `sha256sum -c SHA256SUMS`로 묶음을 확인하고, 풀어서 README의 설치 절차나 `sudo soc-ctl update <푼 폴더>`를 실행한다. 설치 뒤에는 `sudo soc-ctl verify`.
 

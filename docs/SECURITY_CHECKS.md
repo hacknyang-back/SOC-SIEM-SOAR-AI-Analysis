@@ -100,8 +100,8 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 응답 원문 26개 화면·보고서에 이스케이프되지 않은 HTML 없음 | PASS | 2026-12-15 | `step05.js xss` |
 | 브라우저로 24개 화면과 상세 창·실시간을 열어도 심은 코드가 실행되지 않고 DOM에 태그로 들어가지 않음 | PASS | 2026-12-15 | `step05.js xss` |
 | CSP가 막아야 했던 시도 0건(이스케이프가 먼저 막음) | PASS | 2026-12-15 | `step05.js xss` |
-| 사건 #71의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음 | PASS | 2026-12-15 | `step05.js xss` |
-| 사건 #70의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음 | PASS | 2026-12-15 | `step05.js xss` |
+| 사건 #84의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음 | PASS | 2026-12-15 | `step05.js xss` |
+| 사건 #83의 HTML 보고서를 CSP 없이 열어도 실행되는 코드·스크립트 태그 없음 | PASS | 2026-12-15 | `step05.js xss` |
 
 ## 비밀값
 
@@ -155,7 +155,7 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 | 템플릿에 인라인 스크립트·이벤트 속성이 없음(CSP default-src 'self'와 일치) | PASS | 2026-12-15 | `static_checks.py · bandit.json` |
 | 제품 코드의 외부 프로그램 실행은 한 곳(AI CLI, 인자 목록·입력은 stdin) | PASS | 2026-12-15 | `static_checks.py · bandit.json` |
 | bandit: 심각도 HIGH 0건 | PASS | 2026-12-15 | `static_checks.py · bandit.json` |
-| bandit: MEDIUM은 조립 SQL(B608)·Markup(B704)뿐이고 전수 판정함(조각은 코드 상수·허용 목록, 값은 바인딩) | PASS | 2026-12-15 | `static_checks.py · bandit.json` |
+| bandit: MEDIUM은 조립 SQL(B608)·Markup(B704)뿐이고 전수 판정함(조각은 코드 상수·허용 목록, 값은 바인딩) | 수정함 — v1.1.0 재점검: 그림 검사 도구의 고정 임시 파일 경로를 tempfile로 | 2026-12-15 | `static_checks.py · bandit.json` |
 | bandit: 심각도 HIGH 0건(MEDIUM 21건은 전수 판정, docs/STEP05_REPORT.md) | PASS | 2026-12-15 | `static_checks.py · bandit.json` |
 
 ## 악성코드·파일 목록
@@ -202,10 +202,10 @@ STEP 05(Security Assurance)에서 설치된 콘솔과 이 VM에 실제로 해 �
 |---|---|---|---|
 | 설치본의 코드·화면·플레이북이 저장소(작업 폴더)와 바이트 단위로 같고 남는 파일이 없음 | PASS | 2026-12-15 | `host_checks.py integrity` |
 | 가상환경 패키지 파일 3921개의 해시가 설치 기록(RECORD)과 같음 | PASS | 2026-12-15 | `host_checks.py integrity` |
+| 증거 스냅샷 전체의 해시를 다시 계산하면 기록과 같음 | PASS | 2026-12-15 | `host_checks.py integrity` |
 | soc.db·events.db 무결성 검사(integrity_check) ok | PASS | 2026-12-15 | `host_checks.py integrity` |
 | 가장 최근 백업 묶음을 임시 폴더에 풀어 열 수 있고 내용이 온전함 | PASS | 2026-12-15 | `host_checks.py integrity` |
 | 감사 기록은 추가만 됨: DB가 고치기·지우기·덮어쓰기를 거부(한계: DB 파일을 직접 고쳐 트리거를 없애는 것은 감지하지 못함) | 수정함 — F7 변경 금지 트리거 | 2026-12-15 | `host_checks.py integrity` |
-| 증거 스냅샷 전체의 해시를 다시 계산하면 기록과 같음 | PASS | 2026-12-15 | `host_checks.py integrity` |
 | DB 파일을 직접 고친 경우의 감지 | 미확인 — 수단 없음(한계). 트리거는 제품을 거친 변경만 막음 | - | - |
 
 ## SOC 특화: 데이터
