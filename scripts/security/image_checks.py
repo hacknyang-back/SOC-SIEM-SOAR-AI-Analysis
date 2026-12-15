@@ -9,7 +9,7 @@
 shortcut: OCR(tesseract 4, 2배 확대)은 글자를 틀리게 읽을 수 있다. 비밀값은 앞 8자만 맞아도 잡지만
 '없음'은 '읽힌 글자 안에는 없음'이다. 더 필요하면 화면을 만든 원본 데이터에서 대조한다.
 """
-import collections, concurrent.futures, glob, io, ipaddress, os, re, subprocess, sys
+import collections, concurrent.futures, glob, io, ipaddress, os, re, subprocess, sys, tempfile
 
 SECRET_FILES = ["/etc/hacknyang-soc/secrets.env", "/var/ossec/etc/authd.pass",
                 "/etc/hacknyang-soc/verify-account.pass", "/etc/hacknyang-soc/wazuh-admin.pass"]
@@ -75,8 +75,8 @@ def selftest():
     for bg, fg in (("#ffffff", "#111111"), ("#0b1a30", "#e8eef7")):
         im = Image.new("RGB", (900, 220), bg); d = ImageDraw.Draw(im)
         for i, t in enumerate(planted): d.text((20, 15 + i * 38), t, font=font, fill=fg)
-        p = f"/tmp/hnsoc-imgcheck-{os.getpid()}.png"; im.save(p)
-        found, _ = scan(p, ocr(p), {"Zx9-plantedValue77"}); os.remove(p)
+        with tempfile.NamedTemporaryFile(suffix=".png") as f:  # 이름을 짐작할 수 없는 임시 파일(root로 돌리므로 고정 경로를 쓰지 않는다)
+            im.save(f.name); found, _ = scan(f.name, ocr(f.name), {"Zx9-plantedValue77"})
         kinds = {k for k, _ in found}
         want = {"실제 비밀값", "토큰 모양", "공인 IP", "이메일", "비밀 낱말 뒤의 값", "MAC 주소"}
         assert want <= kinds, (bg, want - kinds)

@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="web/static/brand/apple-touch-icon.png" width="120" alt="HackNyang SOC Sentinel 마스코트. 분홍 귀와 분홍 눈의 흰 로봇 고양이와 레이더 눈금이 뜬 모니터">
-  <h1>HackNyang SOC Sentinel</h1>
+  <img src="assets/brand/soc-sentinel-mascot.png" width="140" alt="HackNyang SOC Sentinel 마스코트. 남색 바탕에 분홍 귀와 분홍 눈의 흰 로봇 고양이, 그 앞에 분홍 레이더 눈금이 뜬 모니터">
+  <h1>HackNyang SOC Sentinel (센티넬)</h1>
   <p><strong>Security Operations Center · SIEM + SOAR + AI Analysis</strong></p>
   <p>실제 Wazuh Manager 위에서, RAM 4 GiB VM 한 대로 로그 수집부터 탐지·사건 조사·승인 대응·AI 분석까지 한 콘솔에서 하는 보안 관제 콘솔 겸 실습 환경</p>
   <p>
-    <img src="https://img.shields.io/badge/version-v1.0.0_Lab_Edition-0B7A75" alt="v1.0.0 Lab Edition">
+    <img src="https://img.shields.io/badge/version-v1.1.0_Lab_Edition-E6218F" alt="v1.1.0 Lab Edition">
     <img src="https://img.shields.io/badge/Ubuntu-22.04_LTS-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 LTS">
     <img src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
     <img src="https://img.shields.io/badge/FastAPI-server_rendered-009688?logo=fastapi&logoColor=white" alt="FastAPI, 서버 렌더링">
@@ -13,17 +13,17 @@
     <img src="https://img.shields.io/badge/한국어_%2F_English-Light_%2F_Dark-040E1D" alt="한국어와 영어, 라이트와 다크 테마">
     <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache License 2.0">
   </p>
-  <p><a href="#무엇이-다른가">무엇이 다른가</a> · <a href="#주요-기능">주요 기능</a> · <a href="#화면-갤러리">화면</a> · <a href="#아키텍처">아키텍처</a> · <a href="#검증-기록">검증 기록</a> · <a href="#security--trust">Security &amp; Trust</a> · <a href="#개발-여정">개발 여정</a> · <a href="#개발-진행도와-로드맵">로드맵</a> · <a href="#빠른-시작">빠른 시작</a></p>
+  <p><a href="#무엇이-다른가">무엇이 다른가</a> · <a href="#주요-기능">주요 기능</a> · <a href="#화면-갤러리">화면</a> · <a href="#아키텍처">아키텍처</a> · <a href="#검증-기록">검증 기록</a> · <a href="#security--trust">Security &amp; Trust</a> · <a href="#개발-여정">개발 여정</a> · <a href="#개발-진행도와-로드맵">로드맵</a> · <a href="#시스템-요구-사항">요구 사항</a> · <a href="#빠른-시작">빠른 시작</a></p>
 </div>
 
 <br>
 
-SOC Sentinel은 Wazuh 에이전트·Syslog·JSON 파일로 들어온 로그를 **실제 Wazuh Manager**가 탐지하게 하고, 그 결과를 SQLite에 반입해 검색·상관분석·사건 조사·대응 화면으로 보여 줍니다. Wazuh Indexer와 Dashboard는 설치하지 않습니다. 다른 HackNyang 제품(FAC Aegis, LAC 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
+HackNyang SOC Sentinel(센티넬)은 Wazuh 에이전트·Syslog·JSON 파일로 들어온 로그를 **실제 Wazuh Manager**가 탐지하게 하고, 그 결과를 SQLite에 반입해 검색·상관분석·사건 조사·대응 화면으로 보여 줍니다. Wazuh Indexer와 Dashboard는 설치하지 않습니다. 다른 HackNyang 제품(FAC Aegis, LAC 등) 없이 단독으로 동작하며, 그 제품들은 선택 연동 대상입니다.
 
 > [!NOTE]
-> **v1.0.0 Lab Edition은 안정 기준선(Stable Baseline)입니다.** 기능 검증과 보안 검증을 마친 독립형 제품이고, 의존성은 버전과 해시로 고정돼 있습니다. 제품군 연동과 AI 에이전트 연동(로드맵 08·10)은 이 기준선 위에서 진행합니다. 아래 수치는 실습망의 VM 3대에서 잰 값이고, 운영 환경을 보증하지 않습니다.
+> **v1.1.0 Lab Edition은 안정 기준선(Stable Baseline)입니다.** 기능 검증과 보안 검증을 마친 독립형 제품이고, 화면은 HackNyang 공통 디자인 체계(HADS 1.0.0) 위에 있으며, 의존성은 버전과 해시로 고정돼 있습니다. 제품군 연동과 AI 에이전트 연동(로드맵 08·10)은 이 기준선 위에서 진행합니다. 아래 수치는 실습망의 VM 3대에서 잰 값이고, 운영 환경을 보증하지 않습니다.
 
-![보안 개요 화면. 지금 처리할 일 세 칸, 열린 사건 목록, 수집 이상, 수집 상태·경보·사건·대응 실행 숫자 카드](docs/screenshots/readme/dashboard.png)
+![보안 개요 화면. 마스코트가 있는 "지금 처리할 일" 카드와 세 칸, 열린 사건 목록, 수집 이상, 연결 비율 고리와 경보 추이 선이 든 숫자 타일](docs/screenshots/readme/dashboard.png)
 
 ## 무엇이 다른가
 
@@ -35,7 +35,7 @@ Wazuh Dashboard나 다른 SIEM처럼 경보를 모아 보여 줍니다. 다른 �
 | **대응은 승인 뒤에만** | 차단처럼 상태를 바꾸는 조치는 사람이 승인한 내용 그대로만 실행합니다(내용 해시 대조). 실행 결과는 Wazuh가 따로 보고한 경보로 다시 확인하고, 정한 시간이 지나면 스스로 풉니다. Manager 자신과 관리 주소는 서버가 거부합니다. |
 | **AI는 읽기만** | 사건 증거의 마스킹 사본만 보내고, 분석이 근거로 든 증거 ID가 실제 증거에 있는지 서버가 검증합니다. AI에게는 도구 실행 권한이 없고 결과는 제안으로만 저장됩니다. |
 | **확인한 것만 확인했다고** | 기능마다 `VERIFIED` · `PARTIAL` · `NOT TESTED` · `PLANNED` 라벨이 붙어 있고, 콘솔의 "검증 상태" 화면이 보안 검사 176항목의 결과를 그대로 보여 줍니다. |
-| **4 GiB 한 대로** | Wazuh Manager와 프로세스 두 개(`hnsoc-ingest`, `hnsoc-web`), SQLite. 번들러·CDN 없이 서버 렌더링이라 인터넷이 없는 실습망에서 그대로 동작합니다. |
+| **4 GiB 한 대로** | Wazuh Manager와 프로세스 두 개(`hnsoc-ingest`, `hnsoc-web`), SQLite. 번들러·CDN 없이 서버 렌더링이고 글꼴도 제품에 들어 있어, 인터넷이 없는 실습망에서 그대로 동작합니다. |
 
 ## 주요 기능
 
@@ -65,19 +65,19 @@ Wazuh Dashboard나 다른 SIEM처럼 경보를 모아 보여 줍니다. 다른 �
 
 | 경보 센터 | 로그 탐색 |
 | --- | --- |
-| ![다크 테마의 경보 센터. 규칙 수준 배지와 함께 "lab-02에서 Windows 로그온 실패가 반복됐습니다" 같은 한 줄 문장이 묶음으로 나열됨](docs/screenshots/readme/alerts.png) | ![다크 테마의 로그 탐색. 검색어로 찾은 24건, 시간대 막대, 자산·규칙·출발지 IP·사용자별 집계, 문장과 원본 로그](docs/screenshots/readme/explorer.png) |
+| ![다크 테마의 경보 센터. 막대 수로 나타낸 규칙 수준 배지와 함께 "lab-02의 보안 설정 점검 점수가 기준에 못 미칩니다" 같은 한 줄 문장이 규칙·자산 묶음으로 나열되고, 위에 필터와 선택한 경보를 사건에 연결하는 줄이 있음](docs/screenshots/readme/alerts.png) | ![다크 테마의 로그 탐색. 검색어로 찾은 24건, 눈금이 있는 시간대 막대, 자산·규칙·출발지 IP·사용자별 집계, 문장과 원본 로그](docs/screenshots/readme/explorer.png) |
 
 ### 사건 조사
 
 | 사건 개요와 위험 점수 | 타임라인 (Windows 사건) |
 | --- | --- |
-| ![사건 상세 화면. 위험 점수 67의 구성 요소 다섯 칸, 번호가 붙은 권장 대응, 엔터티 목록](docs/screenshots/readme/incident.png) | ![다크 테마의 사건 타임라인. Windows 로그온 실패 경보가 증거 번호와 함께 시간순으로 나열되고 상관분석이 사건을 만든 시점이 표시됨](docs/screenshots/readme/incident-timeline.png) |
+| ![사건 상세 화면. 상태·호스트·증거·관측 구간·담당 띠, 위험 점수 67의 고리 게이지와 등급 눈금이 있는 0~100 자, 구성 요소 다섯 줄, 유형 아이콘이 붙은 엔터티 목록](docs/screenshots/readme/incident.png) | ![다크 테마의 사건 타임라인. Windows 로그온 실패 경보가 증거 번호와 함께 시간순으로 나열되고 상관분석이 사건을 만든 시점이 표시됨](docs/screenshots/readme/incident-timeline.png) |
 
 ### AI 분석과 대응
 
 | AI 분석 | 대응 |
 | --- | --- |
-| ![다크 테마의 AI 분석 탭. 판단과 신뢰도, 근거로 든 증거 번호 배지, 판단 근거 목록](docs/screenshots/readme/incident-ai.png) | ![대응 탭. 플레이북 실행 요청 칸과 실행 이력: 차단 요청·승인자·시작과 종료 시각, 취소된 요청](docs/screenshots/readme/incident-response.png) |
+| ![다크 테마의 AI 분석 탭. 판단과 신뢰도, 근거로 든 증거 번호 배지, 판단 근거 목록, 오른쪽에 엔터티 목록](docs/screenshots/readme/incident-ai.png) | ![대응 탭. 플레이북 선택과 실행 요청 칸, 실행 이력 표: 차단 요청과 승인자, 시작과 종료 시각, 취소된 요청](docs/screenshots/readme/incident-response.png) |
 
 ### 탐지 매핑, 검증 상태, 로그인
 
@@ -85,7 +85,7 @@ Wazuh Dashboard나 다른 SIEM처럼 경보를 모아 보여 줍니다. 다른 �
 | --- | --- |
 | ![MITRE ATT&CK 화면. 전술별 열에 관측된 기법, 경보 수, 규칙 번호](docs/screenshots/readme/mitre.png) | ![검증 상태 화면. 보안 검사 PASS 153, 수정함 16, FAIL 0, 미확인 7과 분야별 항목 수, 기능 검증 수](docs/screenshots/readme/trust.png) |
 
-![로그인 화면. 왼쪽 남색 면에 마스코트와 제품 이름, 오른쪽에 로그인 칸](docs/screenshots/readme/login.png)
+![로그인 화면. 왼쪽 남색 면에 마스코트와 제품 이름, 레이더 무늬, 제품이 하는 일 네 줄. 오른쪽에 로그인 칸](docs/screenshots/readme/login.png)
 
 ## 아키텍처
 
@@ -107,7 +107,7 @@ flowchart LR
 - **Lab Edition**: Wazuh Manager만 설치합니다. Indexer·Dashboard·Filebeat에 의존하는 기능(취약점 탐지 등)은 지원하지 않는다고 화면에 표시합니다.
 - **프로세스 둘, 서비스 계정 하나**: `hnsoc-ingest`와 `hnsoc-web`은 로그인할 수 없는 계정 `hnsoc`로 돌고 root가 아닙니다. 반입기는 Wazuh 로그를 읽기만 하고, 웹은 이벤트 DB를 읽기 전용으로 붙입니다.
 - **Wazuh 계정 분리**: SOC 설정에는 Wazuh 관리자 계정이 없습니다. 조회 계정과 대응 계정을 나누고, 대응 계정은 Manager 자신(agent 000)에 대한 Active Response가 거부됩니다.
-- **프런트엔드**: Jinja2 서버 렌더링과 순수 JS/CSS. 외부 스크립트·글꼴·CDN을 부르지 않습니다.
+- **프런트엔드**: Jinja2 서버 렌더링과 순수 JS/CSS. 화면 틀과 부품은 HackNyang 공통 디자인 체계(HADS 1.0.0, LAC와 같은 패키지)를 그대로 쓰고, 글꼴(Pretendard, JetBrains Mono)을 제품에 실었습니다. 외부 스크립트·글꼴·CDN을 부르지 않습니다.
 
 설계 근거는 [ARCHITECTURE](docs/ARCHITECTURE.md), [DATA_MODEL](docs/DATA_MODEL.md), [DECISIONS](docs/DECISIONS.md)에 있습니다.
 
@@ -154,7 +154,7 @@ flowchart LR
 
 ## 개발 여정
 
-SOC Sentinel은 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다(2026-12-15까지의 이름은 SOC Nexus). 아래는 저장소 기록에 남은 흐름이며, 수치는 **각 시점의 결과**입니다.
+HackNyang SOC Sentinel은 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. SOC Nexus는 12-14까지의 제품명입니다. 아래는 저장소 기록에 남은 흐름이며, 수치는 **각 시점의 결과**입니다.
 
 | 시기 | 한 일 | 그때의 성과·확인 |
 |---|---|---|
@@ -168,20 +168,24 @@ SOC Sentinel은 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다(20
 | **12-14** UI/UX 재설계 | 로그인 화면, 화면 감사, 상단·메뉴 브랜드 통일, 개요 화면 재배치 | 감사 지적 30묶음 → 2, 회귀 207/207 |
 | **12-14** GitHub 공개 | gitleaks로 전체 이력 검사 뒤 공개, README 정리 | 유출 0 |
 | **12-15** 안정 기준선 v1.0.0 | 무결성 목록과 `soc-ctl verify`, 직전 코드 보관과 `soc-ctl rollback`, 릴리스 전 전체 재점검 | 실제 0.1.0 → 1.0.0 업그레이드, 보안 176항목 FAIL 0 |
-| **12-15** Sentinel 화면 | 이름을 SOC Sentinel로, 공통 디자인 체계 HADS 1.0.0, 분홍 브랜드와 새 마스코트, 글꼴 내장 | 회귀 207/207, 감사 지적 0 |
+| **12-15** Sentinel v1.1.0 | Sentinel 브랜드 전환(분홍, 새 마스코트), 공통 디자인 체계 HADS 1.0.0으로 전체 UI 재설계, 글꼴 내장, 회귀·감사가 찾은 결함 3건 수정, 시스템 요구 사항 실측 | 회귀 207/207, 화면 감사 지적 0, 보안 176항목 재실행 |
 
 개발 중 단계 이름과 실제 작업이 어긋난 적이 있습니다. "STEP 02"와 "STEP 03"이라는 이름으로 한 일은 각각 화면 동작 검증과 수집 범위 확장이었고, 지시서의 STEP 03(UI/UX 재설계)은 STEP 05 뒤에 했습니다. 위 표와 아래 로드맵은 지시서의 단계 이름을 기준으로 적었습니다. 날짜별 기록은 [PROJECT_STATUS](PROJECT_STATUS.md)에 있습니다.
 
 ## 개발 진행도와 로드맵
 
+**STEP 01~13 · 완료 7 / 13 (54%)**
+
+`■■■■■■■□□□□□□`  01~07 완료 · 08~13 예정 (다음: 08 제품군 연동)
+
 | 단계 | 작업 | 상태 |
 | --- | --- | --- |
 | 01 | Core Product Development | Completed |
 | 02 | Development Environment | Completed (필요한 것만: 의존성 고정, 개발·검증 도구 문서. CI는 없음) |
-| 03 | Enterprise UI/UX Redesign | Completed |
+| 03 | Enterprise UI/UX Redesign | Completed (12-15 Sentinel 재설계: HADS 1.0.0, Pretendard) |
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
-| 06 | Stable Baseline Release (v1.0.0) | Completed |
+| 06 | Stable Baseline Release (v1.1.0) | Completed (v1.0.0은 게시하지 않고 v1.1.0을 기준선으로 함) |
 | 07 | GitHub 공개 & README | Completed (06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | Planned |
 | 09 | Detection Engineering (Sigma, 위협 인텔, 취약점 탐지, 드래그 편집기) | Planned |
@@ -192,9 +196,49 @@ SOC Sentinel은 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다(20
 
 단계 밖에서 한 일: 수집 범위 확장(Windows, Syslog·JSON, 새 설치, 3노드 측정) — Completed. 단계별 범위는 [ROADMAP](docs/ROADMAP.md)에 있습니다. SOC는 다른 HackNyang 제품의 로그와 경보를 모으는 허브라서, AI를 붙이기 전에 제품군 연동(08)이 먼저입니다.
 
+## 시스템 요구 사항
+
+**실측**은 이 저장소의 실습 환경(VMware의 Ubuntu 22.04.5 VM, RAM 3.8 GiB, 2 vCPU, 디스크 39 GiB)에서 잰 값이고, **추정**은 그 값에서 미룬 것으로 직접 재지 않았습니다. 운영 환경을 보증하는 값이 아닙니다.
+
+| 항목 | 최소 | 권장 | 근거 |
+| --- | --- | --- | --- |
+| OS | Ubuntu 22.04 LTS (x86_64) | 같음 | **실측**: 22.04.5에서만 설치·검증했습니다. 다른 배포판과 버전은 확인하지 않았습니다 |
+| RAM | 4 GiB | 4 GiB (노드 3대 이하 실습) · 8 GiB (노드가 더 많거나 부하가 이어질 때) | 4 GiB는 **실측**: 65분 부하(최대 500 EPS) 중 가용 메모리 최저 1.8 GiB, v1.1.0에서 13분 화면 작업 중 최저 1.4 GiB, 둘 다 OOM 0. 4 GiB 미만과 8 GiB는 재지 않았습니다(**추정**) |
+| CPU | 2 vCPU | 4 vCPU | 2 vCPU는 **실측**: 300 EPS까지 유실 0, 300~500 EPS 단계에서 load 최대 5.7~6.7. 먼저 닿는 한계가 메모리가 아니라 CPU와 Wazuh 수집 큐였습니다. 4 vCPU는 그 결과에서 미룬 **추정**입니다 |
+| 디스크 | 20 GiB | 40 GiB 이상 | 구성 요소별 크기는 **실측**(아래 표). 합계는 **추정**: OS 크기를 깨끗한 서버 설치에서 재지 못했습니다. 40 GiB는 검증에 쓴 VM의 크기입니다 |
+| 브라우저 | Chromium 계열 최신 | 같음, 화면 폭 1366 px 이상 | **실측**: 헤드리스 Chromium 159로 1366·1920 폭을 점검했습니다. Firefox와 Safari는 확인하지 않았습니다 |
+| 네트워크 | 콘솔 8443/tcp, 에이전트 1514·1515/tcp | Syslog를 받으면 514 | 설치할 때만 인터넷(Wazuh 저장소, PyPI)이 필요합니다. 콘솔 화면은 외부 주소를 부르지 않습니다 |
+
+### 디스크 실측 (2026-12-15, v1.1.0 설치본)
+
+| 구성 요소 | 크기 | 비고 |
+| --- | --- | --- |
+| Wazuh Manager 4.14.11 (`/var/ossec`) | 1.23 GiB | 실행 파일·규칙·API. 로그 27 MiB 포함 |
+| 제품 (`/opt/hacknyang-soc`) | 74 MiB | 가상환경 52 MiB, 문서와 그림 9 MiB, 글꼴 2.2 MiB. `soc-ctl update`가 남기는 직전 코드 22 MiB가 따로 듭니다 |
+| 이벤트 DB (`events.db`) | 이벤트 1건에 1.42 KiB | 546,374건에 760 MiB (검색 색인 포함) |
+| Wazuh 원본 로그 (`archives.json`) | 이벤트 1건에 0.57 KiB | 그날 파일 기준. 지난 날짜는 gzip으로 줄어듭니다(12-14분은 건당 35 B) |
+| 사건 DB (`soc.db`) | 5.7 MiB | 사건 80여 건과 증거·감사 기록. 배포 직전 백업은 0.6 MiB씩 최근 5개 |
+
+- **실습 규모(실측)**: 노드 3대의 자연 로그는 하루 약 4만 건(12-14)이었고, 이벤트 DB가 하루 약 55 MiB 늡니다. 기본 보존(이벤트 7일)이면 0.4 GiB쯤에서 멈춥니다.
+- **부하가 이어질 때(추정, 건당 크기에서 계산)**: 지속 1 EPS마다 하루 약 120 MiB, 7일 보존이면 약 0.8 GiB가 듭니다. 300 EPS가 하루 종일 이어지면 하루 약 35 GiB라 40 GiB 디스크로는 감당하지 못합니다.
+- **최소 20 GiB의 구성(추정)**: OS 약 6 GiB + Wazuh 1.3 GiB + 제품 0.1 GiB + 실습 규모 데이터 1 GiB 미만 + swap 4 GiB + 여유. 검증한 VM은 swap 3.9 GiB를 쓰고 있었고 swap 없이는 재지 않았습니다.
+- 보존 기한이 지난 실제 로그가 지워지는 것은 아직 실데이터로 확인하지 못했습니다(시험 행으로만 확인).
+
+### 화면 개편(v1.1.0) 뒤의 메모리와 화면 로딩 (실측, 2026-12-15)
+
+| 재는 것 | v1.0.0 | v1.1.0 | 조건 |
+| --- | --- | --- | --- |
+| 첫 방문에 받는 양 (로그인 화면, 빈 캐시) | 66 KiB | 2,178 KiB | 대부분 Pretendard 글꼴 2,010 KiB. 한 번 받으면 브라우저 캐시에서 나옵니다 |
+| 화면 하나가 뜨는 시간 (load, 10개 화면의 중앙값) | 0.23초 | 0.39초 | 같은 샘플 데이터, 같은 VM의 루프백, 화면마다 7회. 글꼴만 뺀 v1.1.0은 0.31초 |
+| 설치된 콘솔의 화면 로딩 (실데이터 54만 건) | 재지 않음 | 0.25~0.79초, 개요 1.25초 | 화면 12개의 load 중앙값. 개요는 서버 응답이 0.94초입니다. 첫 방문은 0.84초 |
+| 웹 프로세스 메모리 (RSS) | 87 MiB | 95 MiB | 위 루프백 비교에서 같은 화면을 같은 횟수만큼 연 뒤 |
+| 설치된 콘솔의 메모리 (13분 화면 작업) | — | 가용 최저 1,436 MiB, 웹 최대 153 MiB, Wazuh 최대 470 MiB, 반입기 31 MiB, OOM 0 | 화면 동작 회귀 207건과 화면 감사를 같은 VM의 브라우저로 돌리는 동안. 브라우저도 이 VM의 메모리를 씁니다 |
+
+화면 개편으로 화면당 약 0.16초가 늘었고 그 절반쯤이 글꼴입니다. 서버 응답 시간은 두 버전이 같습니다. 측정 원본은 `evidence/release-1.1.0/`에 있습니다.
+
 ## 빠른 시작
 
-Ubuntu 22.04, RAM 4 GiB 이상을 권장합니다. 아래 절차는 Ubuntu 22.04.5에서 실행해 확인했고, 2026-12-14에는 제품이 없는 새 VM에서 저장소만 가지고 약 5분 만에 점검까지 통과했습니다.
+Ubuntu 22.04, RAM 4 GiB, 2 vCPU 이상에서 실행합니다([시스템 요구 사항](#시스템-요구-사항)). 아래 절차는 Ubuntu 22.04.5에서 실행해 확인했고, 2026-12-14에는 제품이 없는 새 VM에서 저장소만 가지고 약 5분 만에 점검까지 통과했습니다.
 
 ### 1. 설치
 
@@ -285,10 +329,10 @@ HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web  # 첫 실행 때 var
 
 ## 라이선스와 고지
 
-SOC Sentinel은 [Apache License 2.0](LICENSE)으로 배포합니다. 서드파티 구성 요소는 각자의 라이선스를 따르며, 목록과 상표 고지는 [NOTICE](NOTICE)에 있습니다.
+HackNyang SOC Sentinel은 [Apache License 2.0](LICENSE)으로 배포합니다. 서드파티 구성 요소는 각자의 라이선스를 따르며, 목록과 상표 고지는 [NOTICE](NOTICE)에 있습니다.
 
-- **Wazuh**는 GNU GPL v2로 배포됩니다. 이 저장소는 Wazuh를 포함하거나 재배포하지 않으며, 설치 절차가 Wazuh 공식 저장소에서 Manager와 에이전트를 내려받습니다. SOC Sentinel은 Wazuh가 쓴 로그 파일과 Server API를 통해서만 Wazuh와 통신합니다.
-- Wazuh, Microsoft Windows·Sysmon, Ubuntu, Claude·Anthropic, MITRE ATT&CK, Suricata 등 이 문서에 나온 이름은 각 소유자의 상표입니다. SOC Sentinel은 이들과 제휴·후원 관계가 없습니다.
+- **Wazuh**는 GNU GPL v2로 배포됩니다. 이 저장소는 Wazuh를 포함하거나 재배포하지 않으며, 설치 절차가 Wazuh 공식 저장소에서 Manager와 에이전트를 내려받습니다. HackNyang SOC Sentinel은 Wazuh가 쓴 로그 파일과 Server API를 통해서만 Wazuh와 통신합니다.
+- Wazuh, Microsoft Windows·Sysmon, Ubuntu, Claude·Anthropic, MITRE ATT&CK, Suricata 등 이 문서에 나온 이름은 각 소유자의 상표입니다. HackNyang SOC Sentinel은 이들과 제휴·후원 관계가 없습니다.
 
 <div align="center">
   <img src="web/static/brand/sentinel-96.png" width="40" alt=""><br><sub>HackNyang SOC Sentinel · Product design by HackNyang</sub>

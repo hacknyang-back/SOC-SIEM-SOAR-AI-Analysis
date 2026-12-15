@@ -1,0 +1,82 @@
+# v1.1.0 화면 개편 뒤 측정 — 2026-12-15, dev-linux-01 (Ubuntu 22.04.5, RAM 3,868 MiB, 2 vCPU), 헤드리스 Chromium 159
+# 도구: pagetime.js(이 폴더). 값은 브라우저 Navigation Timing의 load 이벤트(ms), 화면마다 7회의 중앙값(첫 번은 버림)
+
+## 1. 같은 데이터로 v1.0.0과 비교 (같은 VM의 127.0.0.1, 샘플 데이터 사본, 같은 가상환경)
+# nofont = v1.1.0에서 글꼴 CSS(hn-fonts.css) 줄만 뺀 사본. /trust는 그 사본에 문서가 없어 비교에서 뺀다
+화면	v1.0.0	v1.1.0	v1.1.0-nofont
+첫 방문 /login (빈 캐시) load	323 ms / 66 KiB / 요청 3	460 ms / 2178 KiB / 요청 8	355 ms / 161 KiB / 요청 5
+/	274	508	350
+/alerts	285	390	303
+/alerts?view=list&status=all&range=7d	399	606	437
+/incidents	170	302	301
+/incidents/5	232	413	313
+/explorer?range=7d	423	619	434
+/runs	174	298	264
+/runs/3	163	262	285
+/ai	179	288	283
+/trust	370	519	228
+/settings	183	311	331
+# 1.0.0: 10개 화면 load 최소 163 / 중앙 232 / 최대 423 ms
+# 1.1.0: 10개 화면 load 최소 262 / 중앙 390 / 최대 619 ms
+# 1.1.0-nofont: 10개 화면 load 최소 264 / 중앙 313 / 최대 437 ms
+# 첫 방문의 load 시각은 글꼴이 load 이벤트 전에 끝났는지에 따라 흔들린다(v1.1.0을 세 번 재서 460·929·966 ms). 받는 양은 매번 같다.
+# 웹 프로세스 RSS(같은 화면을 같은 횟수 연 뒤): v1.0.0 87,244 kB(PSS 76,061) / v1.1.0 94,728 kB(PSS 83,606) / nofont 93,500 kB
+# 정적 파일은 두 번째 화면부터 브라우저 캐시에서 나온다(전송 0바이트). Cache-Control 헤더를 붙여도 결과가 같아 붙이지 않았다.
+
+## 2. 설치된 콘솔 v1.1.0 (https://192.168.111.155:8443, 실데이터 약 54만 건)
+첫 방문 /login: load 843 ms(최대 995), 전송 2178 KiB, 요청 8; 큰 파일 ['sentinel-384.png 91KiB 206ms', 'PretendardVariable.woff2 2010KiB 325ms']
+화면	ttfb	dcl	load	load 최대	전송 KiB
+/	939.2	1231.8	1245.5	1295	35
+/alerts	180.1	503.3	518.5	684	37.7
+/alerts?view=list&status=all&range=7d	43.9	421.7	475.2	614	74.3
+/incidents	23.3	223.5	252.5	296	12.5
+/incidents/3	32.1	296.9	309.3	331	18.9
+/explorer?range=24h	328.4	727.7	792.1	898	103.3
+/live	22.6	177.6	299.4	357	30.8
+/runs	34.4	454.4	508.9	691	68.3
+/runs/116	21	223.2	254	281	12.2
+/ai	25.2	320.8	323.1	449	18.3
+/trust	28.2	406.6	420.1	440	71.2
+/settings	140.9	374.3	389.3	511	18
+
+## 3. 설치된 콘솔의 자원 (hnsoc-measure@UI110:780, 5초 간격 152표본, 화면 동작 회귀 207건 + 화면 감사를 같은 VM의 브라우저로 돌리는 동안)
+{
+ "started": "2026-12-15T03:45:47+00:00",
+ "ended": "2026-12-15T03:58:51+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1436,
+ "swap_used_max_mib": 1617,
+ "rss_max_mib": {
+  "wazuh": 469.5,
+  "hnsoc_web": 153.1,
+  "hnsoc_ingest": 31.1,
+  "claude": 245.9
+ },
+ "load1_max": 4.185546875,
+ "cpu_pct": {
+  "all": {
+   "avg": 71.8,
+   "p95": 86.4,
+   "max": 89.8
+  },
+  "wazuh": {
+   "avg": 6.9,
+   "p95": 22.1,
+   "max": 41.5
+  },
+  "hnsoc_web": {
+   "avg": 26.8,
+   "p95": 87.8,
+   "max": 92.6
+  },
+  "hnsoc_ingest": {
+   "avg": 0.3,
+   "p95": 1.4,
+   "max": 2.1
+  }
+ },
+ "eps_avg": 2.1,
+ "ingest_delay_p95_ms_worst": 1297,
+ "oom_kills": 0
+}
+# rss_max_mib의 claude와 브라우저(Chromium, node)는 제품이 아니라 이 VM에서 함께 돈 개발·검증 도구다. 가용 메모리 최저값은 그것들을 포함한 조건의 값이다.

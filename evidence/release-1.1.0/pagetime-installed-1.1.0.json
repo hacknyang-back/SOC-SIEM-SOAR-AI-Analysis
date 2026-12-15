@@ -1,0 +1,153 @@
+{
+ "base": "https://192.168.111.155:8443",
+ "when": "2026-12-15T03:31:18.299Z",
+ "n": 7,
+ "cold_login": {
+  "n": 7,
+  "ttfb": 28.3,
+  "dcl": 184.6,
+  "load": 842.6,
+  "kb": 2178.2,
+  "req": 8,
+  "heap": 9.5,
+  "load_max": 995,
+  "big": [
+   "sentinel-384.png 91KiB 206ms",
+   "PretendardVariable.woff2 2010KiB 325ms"
+  ]
+ },
+ "warm": {
+  "/": {
+   "n": 7,
+   "ttfb": 939.2,
+   "dcl": 1231.8,
+   "load": 1245.5,
+   "kb": 35,
+   "req": 14,
+   "heap": 9.5,
+   "load_max": 1295,
+   "big": []
+  },
+  "/alerts": {
+   "n": 7,
+   "ttfb": 180.1,
+   "dcl": 503.3,
+   "load": 518.5,
+   "kb": 37.7,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 684,
+   "big": []
+  },
+  "/alerts?view=list&status=all&range=7d": {
+   "n": 7,
+   "ttfb": 43.9,
+   "dcl": 421.7,
+   "load": 475.2,
+   "kb": 74.3,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 614,
+   "big": []
+  },
+  "/incidents": {
+   "n": 7,
+   "ttfb": 23.3,
+   "dcl": 223.5,
+   "load": 252.5,
+   "kb": 12.5,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 296,
+   "big": []
+  },
+  "/incidents/3": {
+   "n": 7,
+   "ttfb": 32.1,
+   "dcl": 296.9,
+   "load": 309.3,
+   "kb": 18.9,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 331,
+   "big": []
+  },
+  "/explorer?range=24h": {
+   "n": 7,
+   "ttfb": 328.4,
+   "dcl": 727.7,
+   "load": 792.1,
+   "kb": 103.3,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 898,
+   "big": []
+  },
+  "/live": {
+   "n": 7,
+   "ttfb": 22.6,
+   "dcl": 177.6,
+   "load": 299.4,
+   "kb": 30.8,
+   "req": 14,
+   "heap": 9.5,
+   "load_max": 357,
+   "big": []
+  },
+  "/runs": {
+   "n": 7,
+   "ttfb": 34.4,
+   "dcl": 454.4,
+   "load": 508.9,
+   "kb": 68.3,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 691,
+   "big": []
+  },
+  "/runs/116": {
+   "n": 7,
+   "ttfb": 21,
+   "dcl": 223.2,
+   "load": 254,
+   "kb": 12.2,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 281,
+   "big": []
+  },
+  "/ai": {
+   "n": 7,
+   "ttfb": 25.2,
+   "dcl": 320.8,
+   "load": 323.1,
+   "kb": 18.3,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 449,
+   "big": []
+  },
+  "/trust": {
+   "n": 7,
+   "ttfb": 28.2,
+   "dcl": 406.6,
+   "load": 420.1,
+   "kb": 71.2,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 440,
+   "big": []
+  },
+  "/settings": {
+   "n": 7,
+   "ttfb": 140.9,
+   "dcl": 374.3,
+   "load": 389.3,
+   "kb": 18,
+   "req": 13,
+   "heap": 9.5,
+   "load_max": 511,
+   "big": []
+  }
+ }
+}

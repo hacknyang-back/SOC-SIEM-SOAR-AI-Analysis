@@ -62,7 +62,14 @@ HNSOC_CONFIG=$PWD/var/dev.yaml .venv/bin/python -m soc.web     # https://127.0.0
 1. `pytest` 통과.
 2. `sudo soc-ctl update $PWD` 뒤 `sudo bash scripts/verify_install.sh`.
 3. `actions.js ui`(207건), `check.js crawl`(지적 0, 로그 원문에 든 한글 제외).
-4. `step05.js` 전체, `host_checks.py`, `static_checks.py`, `report.py` → `docs/SECURITY_CHECKS.md`의 FAIL 0.
+4. `step05.js` 전체, `host_checks.py`, `static_checks.py`, `report.py` → `docs/SECURITY_CHECKS.md`의 FAIL 0. 결과 파일 `evidence/step05/step05-results.tsv`는 덧붙여 쓰므로 지우고 시작한다.
+   의존성·소스 점검 결과도 새로 만든다(도구는 제품 밖의 가상환경에 `pip install pip-audit bandit`):
+   ```bash
+   sudo /opt/hacknyang-soc/.venv/bin/pip freeze > /tmp/frozen.txt
+   pip-audit -r /tmp/frozen.txt --no-deps --disable-pip -f json -o evidence/step05/pip-audit.json
+   bandit -q -r soc scripts -x scripts/capture/.venv,scripts/capture/node_modules -f json -o evidence/step05/bandit.json
+   ```
+   `bandit.json`은 저장소에 `metrics` 합계와 결과별 여섯 항목(파일·줄·검사 번호·이름·심각도·신뢰도)만 남긴다. 제외 경로에 `./`를 붙이면 제외되지 않는다.
 5. `gitleaks git .`(오탐은 `.gitleaksignore`), `image_checks.py`.
 6. `sudo soc-ctl verify`로 설치본이 설치 때의 sha256 목록과 같은지 확인.
 

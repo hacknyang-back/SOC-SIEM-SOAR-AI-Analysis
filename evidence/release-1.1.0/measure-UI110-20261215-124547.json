@@ -1,0 +1,52 @@
+{
+ "label": "UI110",
+ "seconds": 780,
+ "samples": 152,
+ "started": "2026-12-15T03:45:47+00:00",
+ "ended": "2026-12-15T03:58:51+00:00",
+ "mem_total_mib": 3868,
+ "mem_available_min_mib": 1436,
+ "swap_used_max_mib": 1617,
+ "swap_used_start_mib": 1548,
+ "rss_max_mib": {
+  "wazuh": 469.5,
+  "hnsoc_web": 153.1,
+  "hnsoc_ingest": 31.1,
+  "claude": 245.9
+ },
+ "load1_max": 4.185546875,
+ "cpus": 2,
+ "cpu_pct": {
+  "all": {
+   "avg": 71.8,
+   "p95": 86.4,
+   "max": 89.8
+  },
+  "wazuh": {
+   "avg": 6.9,
+   "p95": 22.1,
+   "max": 41.5
+  },
+  "hnsoc_web": {
+   "avg": 26.8,
+   "p95": 87.8,
+   "max": 92.6
+  },
+  "hnsoc_ingest": {
+   "avg": 0.3,
+   "p95": 1.4,
+   "max": 2.1
+  }
+ },
+ "eps_avg": 2.1,
+ "eps_max": 15.4,
+ "events_added": 1649,
+ "ingest_delay_p95_ms_worst": 1297,
+ "ingest_delay_p95_ms_median": 1016,
+ "oom_kills": 0,
+ "criteria": {
+  "mem_available_min>=300MiB": true,
+  "oom_kills==0": true,
+  "ingest_delay_p95<=10s": true
+ }
+}

@@ -1,0 +1,80 @@
+# 디스크 실측 — 2026-12-15 12:45 dev-linux-01, 설치본 v1.1.0
+## 제품 (du -sb, 바이트)
+77619930	/opt/hacknyang-soc
+54637391	/opt/hacknyang-soc/.venv
+2947537	/opt/hacknyang-soc/web
+2257901	/opt/hacknyang-soc/web/static/hn/fonts
+9620933	/opt/hacknyang-soc/docs
+1655392	/opt/hacknyang-soc/assets
+23185421	/opt/hacknyang-soc.prev
+36022	/etc/hacknyang-soc
+## 데이터 /var/lib/hacknyang-soc
+815298673	/var/lib/hacknyang-soc
+3655941	/var/lib/hacknyang-soc/backups
+220296	/var/lib/hacknyang-soc/measure
+796880896 /var/lib/hacknyang-soc/events.db
+32768 /var/lib/hacknyang-soc/events.db-shm
+4247752 /var/lib/hacknyang-soc/events.db-wal
+6012928 /var/lib/hacknyang-soc/soc.db
+32768 /var/lib/hacknyang-soc/soc.db-shm
+4177712 /var/lib/hacknyang-soc/soc.db-wal
+### 백업 파일
+144081 hnsoc-backup-20261211-145954.tar.gz
+246514 hnsoc-backup-20261211-170030.tar.gz
+616345 hnsoc-backup-20261215-110517-deploy.tar.gz
+633061 hnsoc-backup-20261215-112334-deploy.tar.gz
+653862 hnsoc-backup-20261215-114745-deploy.tar.gz
+669408 hnsoc-backup-20261215-120256-deploy.tar.gz
+688574 hnsoc-backup-20261215-122323-deploy.tar.gz
+## Wazuh Manager /var/ossec
+1318925927	/var/ossec
+28118974	/var/ossec/logs
+17913168	/var/ossec/logs/archives
+9479354	/var/ossec/logs/alerts
+73676400	/var/ossec/queue
+22707752	/var/ossec/ruleset
+611696357	/var/ossec/framework
+420866	/var/ossec/wodles
+44222184	/var/ossec/lib
+14765800	/var/ossec/var
+60272	/var/ossec/stats
+### Wazuh 로그 파일
+84166 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.gz
+499 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.json.sum
+96257 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.log.gz
+496 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-10.log.sum
+304841 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json.gz
+499 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.json.sum
+244087 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.log.gz
+496 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-11.log.sum
+537521 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.json.gz
+499 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.json.sum
+460147 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.log.gz
+496 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-14.log.sum
+4983023 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-15.json
+2754039 /var/ossec/logs/alerts/2026/Dec/ossec-alerts-15.log
+4983023 /var/ossec/logs/alerts/alerts.json
+2754039 /var/ossec/logs/alerts/alerts.log
+286502 /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.gz
+517 /var/ossec/logs/archives/2026/Dec/ossec-archive-10.json.sum
+390 /var/ossec/logs/archives/2026/Dec/ossec-archive-10.log.sum
+7896700 /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json.gz
+517 /var/ossec/logs/archives/2026/Dec/ossec-archive-11.json.sum
+390 /var/ossec/logs/archives/2026/Dec/ossec-archive-11.log.sum
+1410255 /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json.gz
+517 /var/ossec/logs/archives/2026/Dec/ossec-archive-14.json.sum
+390 /var/ossec/logs/archives/2026/Dec/ossec-archive-14.log.sum
+8304702 /var/ossec/logs/archives/2026/Dec/ossec-archive-15.json
+0 /var/ossec/logs/archives/2026/Dec/ossec-archive-15.log
+8304702 /var/ossec/logs/archives/archives.json
+0 /var/ossec/logs/archives/archives.log
+## 파일시스템
+/dev/sda3      41424257024 27322060800 11964989440   70% /
+wazuh-manager 4.14.11-1 Installed-Size 1215163 KiB
+## 건수(events.db)
+[{"d": "2026-12-10", "n": 7929, "alerts": 541, "test": 6243
+, {"d": "2026-12-11", "n": 484311, "alerts": 7771, "test": 463713
+, {"d": "2026-12-14", "n": 39835, "alerts": 12541, "test": 0
+, {"d": "2026-12-15", "n": 14299, "alerts": 4971, "test": 0
+]
+[{"n": 546374, "alerts": 25824}]
