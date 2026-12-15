@@ -193,7 +193,7 @@
               el('td', {}, el('span', { class: 'kind ' + r.kind }, kindName(r.kind))),
               el('td', {}, r.rule_level != null && r.rule_id ? el('span', { class: 'sev ' + r.sev }, r.rule_level) : ''),
               el('td', {}, r.agent_name || ''),
-              el('td', { class: 'msg' }, r.say ? [el('span', { class: 'what' }, r.say), el('span', { class: 'ident' }, el('span', { class: 'mono' }, 'rule ' + r.rule_id), ' · ' + (r.message || ''))]
+              el('td', { class: 'msg' }, r.say ? [el('span', { class: 'what' }, r.say), el('span', { class: 'ident', 'data-raw': '' }, el('span', { class: 'mono' }, 'rule ' + r.rule_id), ' · ' + (r.message || ''))]
                 : el('code', {}, (r.rule_desc ? r.rule_id + ' ' + r.rule_desc + ' — ' : '') + (r.message || '')))));
           }
           while (tbody.children.length > 300) tbody.lastChild.remove();
