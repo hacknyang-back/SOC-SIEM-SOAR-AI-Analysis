@@ -358,8 +358,9 @@ const steps = {
       const t0 = Date.now(), r = await get(S.admin, url);
       // 값의 반사는 브라우저가 HTML로 읽는 응답에서만 문제다(JSON 응답은 nosniff)
       const html = /text\/html/.test(r.headers['content-type'] || '');
-      // 오류 문구는 표의 행(수집된 로그 자체에 그런 글자가 있다)을 빼고 본다: 화면 틀과 JSON의 error 칸만
-      let frame = html ? r.body.replace(/<tbody[\s\S]*?<\/tbody>/g, '') : '';
+      // 오류 문구는 표의 행(수집된 로그 자체에 그런 글자가 있다)을 빼고 본다: 화면 틀과 JSON의 error 칸만.
+      // <tr>도 뺀다: 검증 상태 화면은 tbody 없이 점검 항목 이름("…Traceback·파일 경로가 없음")을 표로 보여 준다
+      let frame = html ? r.body.replace(/<tbody[\s\S]*?<\/tbody>/g, '').replace(/<tr[\s>][\s\S]*?<\/tr>/g, '') : '';
       if (!html) { try { const j = JSON.parse(r.body); frame = String(j.error || j.detail || ''); } catch (e) { frame = r.body.slice(0, 2000); } }
       if (r.status >= 500 || /Traceback|sqlite3\.|OperationalError|syntax error|no such (column|table)|1787569/.test(frame) || (html && /<script>s5x|<img src=x onerror=s5x/.test(r.body))) bad.push(`${r.status} ${url}`);
       if (Date.now() - t0 > 10000) slow.push(`${Date.now() - t0}ms ${url.slice(0, 90)}`);

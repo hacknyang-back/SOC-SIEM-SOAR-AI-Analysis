@@ -12,7 +12,7 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 03 | Enterprise UI/UX Redesign | 완료 (12-14: 로그인 재설계, 화면 감사, 재설계 B, 개요 화면 재배치. 커밋 `56a9fb1`) |
 | 04 | Deep Functional Audit & Remediation | 완료 (55/66 VERIFIED, 커밋 ef5092f) |
 | 05 | Security Assurance & Trust Center | 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8. 결함 7건 수정) |
-| 06 | Stable Baseline Release (v1.0.0) | 진행 중 — 코드·설치본은 1.0.0, 릴리스 전 점검이 중간에서 멈춤(아래 STEP 06 절). 태그·GitHub Release는 아직 없음 |
+| 06 | Stable Baseline Release (v1.0.0) | 완료 (12-15, `docs/STEP06_REPORT.md`). 태그 `v1.0.0`은 로컬에만 있고 태그 push·GitHub Release는 사용자 확인 대기 |
 | 07 | GitHub 공개 & README | 완료 (12-14, 06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | 예정 — 04의 "대상 없음" 항목 해소 |
 | 09 | Detection Engineering | 예정 — PLANNED 4개, 위험 점수 실증, Linux 에이전트 설치 스크립트의 비밀번호 인자, 방화벽 꺼진 Windows의 차단 오판 |
@@ -21,30 +21,18 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
 
-## STEP 06 — Stable Baseline Release (v1.0.0) — 진행 중, 2026-12-14 17:55에 사용자 지시로 중단
+## STEP 06 — Stable Baseline Release (v1.0.0) — 완료 2026-12-15 (게시만 남음)
 
-- **끝난 것**
-  - 버전 1.0.0(`soc/config.py`, README 배지·안내, CHANGELOG).
-  - 무결성: `install.sh`가 설치한 파일의 sha256 목록을 `/etc/hacknyang-soc/MANIFEST.sha256`(root 소유)에 쓰고 `sudo soc-ctl verify`가 대조한다. `verify_install.sh`에 포함(14항목 모두 PASS).
-  - 업그레이드·롤백: `soc-ctl update`가 직전 코드를 `/opt/hacknyang-soc.prev`에 보관하고 코드를 비운 뒤 새로 놓는다. `soc-ctl rollback`이 보관본으로 되돌린다. 설치본·보관본을 소스로 주면 거부한다.
-  - 이 VM에서 실제로 확인(`evidence/step06/upgrade-rollback.txt`): 0.1.0 → 1.0.0 update, rollback(0.1.0), 다시 1.0.0, 고친 파일 1개와 낯선 파일 1개를 verify가 짚음, update로 복구, 거부 4종. 단계마다 서비스 active·로그인 화면 200.
-  - 릴리스 묶음 절차(`docs/DEVELOPMENT.md` 7절), `evidence/`는 묶음에서 제외(`.gitattributes`). 시험 삼아 만든 묶음은 7.8 MB, 164개 파일.
-- **릴리스 전 점검 결과(설치본 v1.0.0 대상)**
-  - 자동 테스트 80건 통과.
-  - 화면 동작 회귀 207건: 통과 207, 실패 0(`evidence/step06/ui-regression.txt`).
-  - 화면 감사(41화면 × 8개 조합, 링크 1004, 폼 30): 가로 넘침·콘솔 오류·깨진 링크 0. 지적 8묶음은 모두 영어 화면에 나온 수집 로그 원문의 한글(한국어 Windows 이벤트 메시지 등)이라 화면 문구 결함이 아니다(`evidence/step06/screen-audit.txt`).
-  - 보안 점검 전체 재실행: **중간에 멈춤.** 권한·세션·CSRF·전송·큰 본문까지 51건 통과·실패 0, 주입(inj) 단계 도중에 중단했다. 남은 단계: inj, path, ssrf, xss, data, soar, ai, trust, login(5분 대기), 그리고 호스트·정적 검사. 결과 파일(`evidence/step05/step05-results.tsv`)은 재실행 전 것으로 되돌렸으므로 `docs/SECURITY_CHECKS.md`(PASS 153, 수정함 16, FAIL 0, 미확인 7)는 0.1.0 코드에서 낸 결과 그대로다.
-- **하지 않은 것**
-  - 실제 0.1.0 커밋(`b12d278`)에서 올리는 시험. 위 rollback 시험의 "0.1.0"은 버전 문자열만 0.1.0이고 새 `soc-ctl`·`install.sh`가 든 직전 배포본이었다.
-  - 갤러리 재촬영(왼쪽 아래 버전 표기가 그림에는 아직 v0.1.0), `docs/STEP06_REPORT.md`, 태그 `v1.0.0`, 릴리스 묶음과 SHA256SUMS, GitHub Release.
-- **지금 설치본**: v1.0.0, `soc-ctl verify` OK(166개). 저장소와의 차이는 그 뒤에 고친 `CHANGELOG.md`·`PROJECT_STATUS.md`뿐이다.
-- **남은 순서**
-  1. `sudo soc-ctl update $PWD` → `sudo soc-ctl verify`
-  2. 보안 점검 전체: 결과 파일을 비우고 `scripts/capture/run.sh step05.js $PWD/evidence/step05`(약 15분) → `host_checks.py`, `static_checks.py` → `report.py` → 이전 결과와 항목 비교
-  3. 다시 배포 → 갤러리 재촬영(`gallery.js`) → 그림 검사(`image_checks.py <tsv> docs/screenshots/readme/*.png`)
-  4. `b12d278`을 풀어 설치(진짜 0.1.0) → 1.0.0으로 update → verify
-  5. `docs/STEP06_REPORT.md`, README·ROADMAP의 06 상태 → 커밋 → 태그 `v1.0.0` → 묶음·SHA256SUMS
-  6. 태그 push와 GitHub Release는 사용자 확인 뒤
+상세는 `docs/STEP06_REPORT.md`, 증거는 `evidence/step06/`.
+
+- **만든 것**: 버전 1.0.0, 무결성 목록(`/etc/hacknyang-soc/MANIFEST.sha256`, root 600)과 `sudo soc-ctl verify`, `soc-ctl update`의 직전 코드 보관(`/opt/hacknyang-soc.prev`)·비우고 배치, `sudo soc-ctl rollback`, 릴리스 묶음 절차(`docs/DEVELOPMENT.md` 7절, `evidence/` 제외).
+- **실증**: 실제 0.1.0 커밋(`b12d278`)을 설치한 뒤 1.0.0으로 update → verify OK(166개) → 설치 점검 14 PASS. rollback과 재업그레이드, 고친 파일·낯선 파일 감지, 잘못된 소스 거부 4종(`evidence/step06/upgrade-rollback.txt`).
+- **릴리스 전 점검(설치본 v1.0.0)**: 자동 테스트 80, 화면 동작 207/207, 화면 감사 결함 0, 보안 점검 176항목 전부 재실행(PASS 153, 수정함 16, FAIL 0, 미확인 7), gitleaks 유출 0, 그림 검사 지적 0.
+- **재점검에서 나온 것**: 무결성 목록 파일 권한 644 → 600(호스트 검사 실패 1건, 고침). 주입 점검의 오탐 1건은 점검 스크립트를 고침(검증 상태 화면의 표가 점검 이름 "Traceback…"을 보여 줌).
+- **12-14에 중단한 보안 점검이 남긴 것**: 12-15에 확인, 시험 사건·워치리스트 0건이라 정리할 것이 없었다(시험 계정은 중단 직후 삭제됨).
+- **확인하지 못한 것**: 깨끗한 새 VM에 1.0.0을 처음 설치하는 것, update 중 끊기는 시간, DB까지 되돌리는 롤백. 무결성 목록은 `.venv`를 포함하지 않는다.
+- **사용자 확인 대기**: `main`과 태그 `v1.0.0` push, GitHub Release 게시(`dist/`의 묶음과 SHA256SUMS 첨부). 게시 뒤 다음은 로드맵 08(제품군 연동).
+- **그대로 열려 있는 것**: 사건 #3(12-11, 차단됨 상태), winuser 정리 블록(보류 지시), `tesseract-ocr` 패키지(그림 검사용으로 설치).
 
 ## STEP 07 — GitHub 공개 & README (2026-12-14, 사용자 지시로 06보다 먼저)
 

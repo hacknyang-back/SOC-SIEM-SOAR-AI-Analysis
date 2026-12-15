@@ -124,12 +124,13 @@ flowchart LR
 | 수집 범위 확장 | 2026-12-14 · `949c462` | Windows 4625·4720·4732가 문장·사건으로, 승인 뒤 Windows 방화벽 차단과 180초 뒤 자동 해제(85건 중 84 통과, 1건은 수정 뒤 재확인). Syslog 36줄·JSON 3줄 실수신. 제품이 없는 새 VM에 저장소만으로 약 5분 설치 |
 | 3노드 측정 | 2026-12-14 · `949c462` | SOC + Linux + Windows 5분: 가용 메모리 최저 1,823 MiB, OOM 0, 반입 지연 p95 1.3초 (부하 한계는 재지 않음) |
 | 기능 전수 검증 | 2026-12-14 · `ef5092f` | 미검증 행을 실제 엔진·로그로 실검증 **57건 통과**, 결함 4건 수정. 67행 중 56행 `VERIFIED` |
-| 보안 검증 | 2026-12-14 · `9c2b2dc`, `d963c40` | **176항목: PASS 153 · 수정함 16 · FAIL 0 · 미확인 7** (의존성 버전·해시 고정은 같은 날 뒤에 반영) |
+| 보안 검증 | 2026-12-15 · `v1.0.0` | **176항목: PASS 153 · 수정함 16 · FAIL 0 · 미확인 7** (12-14에 처음 실행, v1.0.0 설치본에서 전 항목 다시 실행) |
 | UI/UX 재설계 회귀 | 2026-12-14 · `56a9fb1` | 화면 감사 지적 30묶음 → 2(둘 다 로그 원문에 든 한글), 동작 회귀 207/207, 자동 테스트 80건 |
+| 릴리스 점검 | 2026-12-15 · `v1.0.0` | 실제 0.1.0 설치본을 1.0.0으로 올림 → 무결성 확인(166개 파일) → 되돌리기. 고친 파일·낯선 파일 감지. 동작 회귀 207/207, 화면 감사 결함 0, 자동 테스트 80건 |
 
 **검증하지 않은 것**: 실제 외부 센서(Suricata·방화벽 장비), Sysmon 이벤트 수집(설치 부담만 측정), 외부 제품 연동, Anthropic API·OpenAI 호환 Provider, 8시간 연속 실행, 보존 기한이 지난 실제 로그의 삭제, 재부팅 뒤 복원, 3노드 부하 한계, 방화벽이 꺼진 Windows에서의 차단 판정, 수동 침투 테스트·외부 감사.
 
-단계별 보고서: [STEP 01 최종 보고](docs/FINAL_REPORT_STEP01.md) · [화면 동작](docs/STEP02_REPORT.md) · [수집 확장](docs/STEP03_REPORT.md) · [기능 전수](docs/STEP04_REPORT.md) · [보안](docs/STEP05_REPORT.md) · [UI 전·후](docs/UI_BEFORE_AFTER.md)
+단계별 보고서: [STEP 01 최종 보고](docs/FINAL_REPORT_STEP01.md) · [화면 동작](docs/STEP02_REPORT.md) · [수집 확장](docs/STEP03_REPORT.md) · [기능 전수](docs/STEP04_REPORT.md) · [보안](docs/STEP05_REPORT.md) · [UI 전·후](docs/UI_BEFORE_AFTER.md) · [v1.0.0 릴리스](docs/STEP06_REPORT.md)
 
 ## Security & Trust
 
@@ -165,6 +166,7 @@ SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아�
 | **12-14** 개발 도구 보완 | 의존성 33개를 버전·해시로 고정, 개발·검증 도구 문서 | 새 환경에 해시 검증 설치 뒤 테스트 80건, 해시를 바꾼 파일은 설치 거부 |
 | **12-14** UI/UX 재설계 | 로그인 화면, 화면 감사, 상단·메뉴 브랜드 통일, 개요 화면 재배치 | 감사 지적 30묶음 → 2, 회귀 207/207 |
 | **12-14** GitHub 공개 | gitleaks로 전체 이력 검사 뒤 공개, README 정리 | 유출 0 |
+| **12-15** 안정 기준선 v1.0.0 | 무결성 목록과 `soc-ctl verify`, 직전 코드 보관과 `soc-ctl rollback`, 릴리스 전 전체 재점검 | 실제 0.1.0 → 1.0.0 업그레이드, 보안 176항목 FAIL 0 |
 
 개발 중 단계 이름과 실제 작업이 어긋난 적이 있습니다. "STEP 02"와 "STEP 03"이라는 이름으로 한 일은 각각 화면 동작 검증과 수집 범위 확장이었고, 지시서의 STEP 03(UI/UX 재설계)은 STEP 05 뒤에 했습니다. 위 표와 아래 로드맵은 지시서의 단계 이름을 기준으로 적었습니다. 날짜별 기록은 [PROJECT_STATUS](PROJECT_STATUS.md)에 있습니다.
 
@@ -177,7 +179,7 @@ SOC Nexus는 2026-12-10에 개발 지시서(v1.3)에서 시작했습니다. 아�
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
-| 06 | Stable Baseline Release (v1.0.0) | In progress (코드와 설치·무결성·롤백 도구는 1.0.0, 릴리스 전 보안 점검 재실행과 태그·Release가 남음) |
+| 06 | Stable Baseline Release (v1.0.0) | Completed |
 | 07 | GitHub 공개 & README | Completed (06보다 먼저 수행) |
 | 08 | HackNyang 제품군 연동 (FAC Aegis, LAC, KSC Scout) | Planned |
 | 09 | Detection Engineering (Sigma, 위협 인텔, 취약점 탐지, 드래그 편집기) | Planned |

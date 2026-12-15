@@ -10,7 +10,7 @@ STEP	단계	상태
 03	Enterprise UI/UX Redesign	✅ 완료 (2026-12-14: 로그인 재설계, 화면 감사, 브랜드 통일, 개요 화면 재배치, 커밋 56a9fb1. STEP 03 이름으로 먼저 한 수집 확장도 완료)
 04	Deep Functional Audit & Remediation	✅ 완료 (기능 56/67 VERIFIED, 결함 4건 수정, 커밋 ef5092f)
 05	Security Assurance & Trust Center	✅ 완료 (176항목: PASS 153, 수정함 15, FAIL 0, 미확인 8, 커밋 9c2b2dc·d963c40)
-06	Stable Baseline Release (v1.0.0)	예정
+06	Stable Baseline Release (v1.0.0)	✅ 완료 (2026-12-15, docs/STEP06_REPORT.md)
 07	GitHub 공개 & README 꾸미기	✅ 완료 (2026-12-14, 06보다 먼저 수행)
 08	HackNyang 제품군 연동	예정
 09	Detection Engineering	예정
@@ -18,7 +18,7 @@ STEP	단계	상태
 11	Soak & Scale (운영 내구성)	예정
 12	Red Team / Blue Team 통합 실증	예정
 13	Final Security & Regression → AI-Integrated Release (v2.0)	예정
-진행 순서: 05 → 03(UI/UX) → 07(먼저 수행) → 02 보완 → 06 → 08 → 09 → 10 → 11 → 12 → 13 (상태 갱신 2026-12-14)
+진행 순서: 05 → 03(UI/UX) → 07(먼저 수행) → 02 보완 → 06 → 08 → 09 → 10 → 11 → 12 → 13 (상태 갱신 2026-12-15)
 
 STEP별 범위
 01 · Core Product Development ✅
