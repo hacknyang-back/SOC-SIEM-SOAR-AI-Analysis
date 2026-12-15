@@ -1,0 +1,5 @@
+file	kind	sample
+docs/screenshots/readme/incident-ai.png	공인 IP	198.51.160.156
+docs/screenshots/readme/incident-timeline.png	공인 IP	198.51.160.156
+# 위 2건은 OCR이 글자를 틀리게 읽은 것이다. 그림에 찍힌 값은 198.51.100.156(RFC 5737 문서용 대역, gallery.js가 바꿔 넣은 값)이고 OCR이 100을 160으로 읽었다. 그림을 직접 확대해 확인했다.
+# 그림 60장(after 50, README 갤러리 10), 읽은 글자 78,789자, 대조한 실제 비밀값 8개: 비밀값·토큰·이메일·MAC 지적 0.

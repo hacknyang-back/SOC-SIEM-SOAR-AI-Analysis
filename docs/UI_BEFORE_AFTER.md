@@ -86,3 +86,48 @@
 - **개요 화면은 분석가가 보는 순서로**: ① 지금 처리할 일(가로 세 칸, 할 일이 있는 칸만 강조) ② 열린 사건과 수집 이상 ③ 숫자 카드 ④ 추이와 심각도 분포 ⑤ 많이 발생한 규칙·자산. 전에는 숫자 카드가 맨 위였다. 데이터와 링크는 그대로다.
 - 화면 감사(41개 화면 × 8개 조합): 지적 30묶음 → 2. 남은 둘은 로그 원문에 든 한글을 '미번역'으로 센 것이라 화면 문제가 아니다(`evidence/ui-redesign/audit-after/`). 화면 동작 회귀 207건 통과.
 
+## 8. Sentinel — 공통 디자인 체계(HADS)와 분홍 브랜드 (2026-12-15)
+
+제품 이름이 HackNyang SOC **Sentinel**로 바뀌었고, 전체 화면을 LAC와 같은 디자인 체계(HackNyang Admin Design System 1.0.0) 위에 올렸다.
+결정의 근거는 `docs/DECISIONS.md` 27번, 고치는 방법은 `docs/DEVELOPMENT.md` 8절. 전·후 모두 설치된 콘솔을 1366×768로 찍었고(전: v1.0.0, 후: v1.1.0) 값은 그 시점의 실제 데이터다.
+같은 이름의 그림 25쌍 × 라이트·다크가 `evidence/ui-redesign/sentinel/before/`와 `after/`에 있다(다크는 `_dark`).
+
+### 라이트
+
+| 화면 | 전 (v1.0.0) | 후 (v1.1.0) |
+|---|---|---|
+| 개요 | ![](../evidence/ui-redesign/sentinel/before/dashboard.png) | ![](../evidence/ui-redesign/sentinel/after/dashboard.png) |
+| 경보 센터(목록) | ![](../evidence/ui-redesign/sentinel/before/alerts_view_list_status_all_range_7d.png) | ![](../evidence/ui-redesign/sentinel/after/alerts_view_list_status_all_range_7d.png) |
+| 사건 상세 | ![](../evidence/ui-redesign/sentinel/before/incidents_3.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_3.png) |
+| 사건 상세 — 대응(승인 요청) | ![](../evidence/ui-redesign/sentinel/before/incidents_3_tab_response.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_3_tab_response.png) |
+| 대응 실행 상세 | ![](../evidence/ui-redesign/sentinel/before/runs_116.png) | ![](../evidence/ui-redesign/sentinel/after/runs_116.png) |
+| AI 분석 센터 | ![](../evidence/ui-redesign/sentinel/before/ai.png) | ![](../evidence/ui-redesign/sentinel/after/ai.png) |
+| 사건 상세 — AI 분석 | ![](../evidence/ui-redesign/sentinel/before/incidents_73_tab_ai.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_73_tab_ai.png) |
+| 검증 상태 | ![](../evidence/ui-redesign/sentinel/before/trust.png) | ![](../evidence/ui-redesign/sentinel/after/trust.png) |
+| 로그인 | ![](../evidence/ui-redesign/sentinel/before/login.png) | ![](../evidence/ui-redesign/sentinel/after/login.png) |
+
+### 다크
+
+| 화면 | 전 (v1.0.0) | 후 (v1.1.0) |
+|---|---|---|
+| 개요 | ![](../evidence/ui-redesign/sentinel/before/dashboard_dark.png) | ![](../evidence/ui-redesign/sentinel/after/dashboard_dark.png) |
+| 경보 센터(목록) | ![](../evidence/ui-redesign/sentinel/before/alerts_view_list_status_all_range_7d_dark.png) | ![](../evidence/ui-redesign/sentinel/after/alerts_view_list_status_all_range_7d_dark.png) |
+| 사건 상세 | ![](../evidence/ui-redesign/sentinel/before/incidents_3_dark.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_3_dark.png) |
+| 사건 상세 — 대응(승인 요청) | ![](../evidence/ui-redesign/sentinel/before/incidents_3_tab_response_dark.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_3_tab_response_dark.png) |
+| 대응 실행 상세 | ![](../evidence/ui-redesign/sentinel/before/runs_116_dark.png) | ![](../evidence/ui-redesign/sentinel/after/runs_116_dark.png) |
+| AI 분석 센터 | ![](../evidence/ui-redesign/sentinel/before/ai_dark.png) | ![](../evidence/ui-redesign/sentinel/after/ai_dark.png) |
+| 사건 상세 — AI 분석 | ![](../evidence/ui-redesign/sentinel/before/incidents_73_tab_ai_dark.png) | ![](../evidence/ui-redesign/sentinel/after/incidents_73_tab_ai_dark.png) |
+| 검증 상태 | ![](../evidence/ui-redesign/sentinel/before/trust_dark.png) | ![](../evidence/ui-redesign/sentinel/after/trust_dark.png) |
+| 로그인 | ![](../evidence/ui-redesign/sentinel/before/login_dark.png) | ![](../evidence/ui-redesign/sentinel/after/login_dark.png) |
+
+- **틀**: 남색 상단·메뉴 → HADS 셸(밝은 사이드바, 상단 띠, 아래 상태 줄). 수집·반입·AI 상태는 상태 줄로 내려갔고, 계정과 로그아웃은 사이드바 아래에 있다. 메뉴 32개에 선 아이콘이 붙었다.
+- **브랜드**: 청록 → 분홍. 워드마크의 "SOC", 지금 화면의 메뉴 아이콘, 링크, 포커스 링에만 쓴다. 버튼의 주 색은 잉크(검정)이고 상태·위험도에는 분홍을 쓰지 않는다. 마스코트는 고양이와 모니터.
+- **위험도 표식**: 테두리 알약 → 막대 수(1~4) + 색 + 글자. 색각 이상에서 주황과 노랑이 구분되지 않아 막대 수를 더했다.
+- **개요**: "지금 처리할 일"이 마스코트가 있는 카드로, 숫자 타일에 연결 비율 고리와 경보 추이 선이 들어갔다. 차트에 눈금과 축 숫자가 생겼고 경보 막대는 주황(위험도 '높음'과 같은 색)에서 보라로 바뀌었다.
+- **사건 상세**: 제목 아래 한 줄로 이어 쓰던 값이 상태·호스트·증거·관측 구간·담당 띠가 됐다. 위험 점수는 고리 게이지와 0~100 자(40·65·90 눈금)로, 구성 요소는 표로 보인다. 엔터티는 유형 아이콘이 붙은 목록이다. AI 분석 패널은 점선 테두리다(의견).
+- **대응 실행 상세**: 대상·요청자·승인자·시각·내용 해시가 사실 띠로 올라갔다. 승인 대기 중이면 승인 패널이 주의색 면으로 뜬다.
+- **검증 상태**: 13개 분야를 접는 묶음으로, 결과 수는 숫자 타일로.
+- **글꼴**: Pretendard Variable과 JetBrains Mono를 제품에 실었다. 전에는 보는 PC의 글꼴에 따라 달라졌다.
+- 확인(설치본 v1.1.0, 커밋 `286345a`): 화면 동작 회귀 207/207(`evidence/ui-redesign/sentinel/actions-207.txt`), 화면 감사 41개 화면 × 8개 조합 지적 0(`screen-audit.txt`), 자동 테스트 84건, 설치 점검 14 PASS, 심은 HTML이 실행되지 않는지와 검증 상태 화면 13건(`step05-xss-trust.txt`), 그림 검사(`image-check-2.tsv`).
+- 회귀와 감사가 찾아 고친 것 3건은 화면 개편 전부터 있던 결함이다(전 그림 `before/rules.png`에 같은 오류가 보인다): 탐지 규칙 표가 비던 것, `rule 11 · None`, 원문 로그의 번역 대상 표시.
+

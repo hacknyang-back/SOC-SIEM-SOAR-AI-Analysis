@@ -21,6 +21,19 @@ STEP 01~13. **진행 순서: 05 → 03(UI/UX) → 02 보완 → 06 → 07 → 08
 | 12 | Red Team / Blue Team 통합 실증 | 예정 |
 | 13 | Final Security & Regression → v2.0 | 예정 |
 
+## UI 2차 — Sentinel 화면 (2026-12-15, 완료. 브랜치 `ui/sentinel-hads`, push·태그 없음)
+
+사용자 지시: 이름을 HackNyang SOC **Sentinel**(센티넬)로, 공통 디자인 체계는 LAC v1.1.0의 `packages/hacknyang-design-system`(HADS 1.0.0, 원본 수정 금지), 브랜드 색은 분홍, 마스코트는 `assets/brand/soc-sentinel-card.png`의 고양이와 모니터, Pretendard 내장. 결정은 `docs/DECISIONS.md` 27번, 전후 그림은 `docs/UI_BEFORE_AFTER.md` 8절.
+
+- **만든 것**: `web/static/hn/`(패키지 원본 + 글꼴), `web/static/brand/sentinel.css`(분홍), `web/static/app.css` 전면 재작성(`--hn-*` 토큰만 사용), `web/static/icons.svg`(53종), HADS 셸로 바꾼 `base.html`, 개요·사건 상세·실행 상세·AI 분석·검증 상태·로그인 화면 재구성. 코드 버전 1.1.0(**태그 없음**, v1.0.0 태그와 묶음은 그대로).
+- **바꾸지 않은 이름**: 서비스 `hnsoc-*`, 경로 `/opt|/etc|/var/lib/hacknyang-soc`, `HNSOC_*`, `soc-ctl`, 쿠키, `deploy/wazuh/hacknyang_rules.xml`.
+- **설치본**: `sudo soc-ctl update`로 v1.1.0 배포. `soc-ctl verify` OK, 설치 점검 14 PASS.
+- **확인(설치본 v1.1.0, 코드 커밋 `286345a`)**: 자동 테스트 84, 화면 동작 207/207, 화면 감사 41개 화면 × 8개 조합 지적 0, 새 그림 115장 OCR 검사(비밀값·토큰·이메일 0. '공인 IP' 2건은 문서용 주소 198.51.100.156을 OCR이 틀리게 읽은 것). 증거: `evidence/ui-redesign/sentinel/`.
+- **회귀·감사가 찾아 고친 것 3건**(화면 개편 전부터 있던 결함, 오늘 데이터에서 드러남): 탐지 규칙 화면이 Wazuh API의 일부 응답(error 2)에서 비던 것(`WazuhError.partial`), 설명 없는 내부 경보의 `rule 11 · None`과 빈 제목, 로그 탐색·실시간 화면 원문 줄의 `data-raw`.
+- **하지 않은 것**: 보안 점검 176항목 전체 재실행(그중 `step05.js xss,trust` 13건만 다시 돌려 통과), gitleaks(푸시하지 않음), 1920보다 넓거나 800보다 좁은 화면의 눈 확인, 실제 브라우저(Firefox·Safari) 확인, 8시간 연속 실행.
+- **남은 의문**: 화면 감사를 다섯 번 돌리는 동안 `/explorer` 첫 응답이 두 번 2.7~2.8초로 잡혔다(기준 2초). 따로 잰 다섯 번은 0.8초(서버 응답 0.35초)였고 마지막 두 번의 감사에서는 잡히지 않았다. 원인을 찾지 못했다.
+- **개발용 DB에 남은 것**(설치본이 아니라 저장소의 `var/soc.db`·`var/events.db`, git 무시): 작업 중 테스트 묶음이 한 번 이 DB를 대상으로 돌았다(새 테스트 파일이 `soc.webcore`를 먼저 불러온 실수, 고침). 시험 계정 2개와 백업 파일 2개는 지웠다. 남은 것: 사건 #1이 종료로 바뀜, 사건 #10·#11과 실행 #10·#11, 증거 18행, 경보 상태 34행, 감사 기록 38행, 이벤트 21행. 지울지는 사용자 결정 대기.
+
 ## STEP 06 — Stable Baseline Release (v1.0.0) — 완료 2026-12-15 (게시만 남음)
 
 상세는 `docs/STEP06_REPORT.md`, 증거는 `evidence/step06/`.
