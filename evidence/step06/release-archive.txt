@@ -1,0 +1,16 @@
+# v1.0.0 릴리스 묶음으로 설치 — 2026-12-15 10:04 dev-linux-01
+# 태그 v1.0.0 = ac055ef, git archive(evidence 제외) → dist/hacknyang-soc-nexus-1.0.0.tar.gz
+묶음: 7800717바이트, 파일 166개
+510e5aeea48003006acef9a91382f757547a09ae27ceed9f3e652d4d9d080503  hacknyang-soc-nexus-1.0.0.tar.gz
+hacknyang-soc-nexus-1.0.0.tar.gz: 성공
+
+## 묶음을 풀어 sudo soc-ctl update <푼 폴더>
+update exit=0
+설치본: v1.0.0
+OK: v1.0.0, 파일 166개가 설치 때의 목록과 같습니다.
+verify exit=0
+verify_install PASS 14
+verify_install FAIL 0
+서비스: active active active  로그인 화면 200
+에이전트 Active: 3
+설치본과 태그의 파일 비교(evidence 제외): 0줄 차이
